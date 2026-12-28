@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\CustomerSite;
 use Modules\IspProvisioning\Models\ProvisioningStatusHistory;
 use App\Models\SiteAssignment;
+use App\Support\Plugins\PluginRepository;
 use Illuminate\Database\Seeder;
 
 class SiteAssignmentSeeder extends Seeder
@@ -29,7 +30,7 @@ class SiteAssignmentSeeder extends Seeder
 
     private function seedHistoryFor(SiteAssignment $assignment): void
     {
-        if (! class_exists(ProvisioningStatusHistory::class)) {
+        if (! app(PluginRepository::class)->isEnabled('panel/isp-provisioning')) {
             return;
         }
 

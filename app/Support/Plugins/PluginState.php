@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Support\Plugins;
+
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Env;
+
+/**
+ * Quali plugin sono attivi, in un file JSON e non nel database: la scelta va
+ * letta prima che i provider vengano registrati, quando il database può non
+ * essere ancora configurato (wizard) o raggiungibile.
+ *
+ * Se il file non esiste sono attivi tutti i plugin installati: è il caso di
+ * un'installazione nata prima di questa scelta, che non deve cambiare.
+ */
+class PluginState
+{
+    public function __construct(private readonly string $path) {}
+
+    public static function forStorage(string $storagePath): self
+    {
+        return new self(Env::get('PANEL_PLUGINS_FILE') ?: $storagePath.'/app/plugins.json');
+    }
+
+    /**
+     * @return list<string>|null Nomi dei pacchetti attivi, null se la scelta non è mai stata fatta.
+     */
+    public function enabled(): ?array
+    {
+        if (! is_file($this->path)) {
+            return null;
+        }
+
+        $content = json_decode((string) file_get_contents($this->path), true);
+
+        return is_array($content['enabled'] ?? null) ? array_values($content['enabled']) : null;
+    }
+
+    /**
+     * @param  list<string>  $packages
+     */
+    public function save(array $packages): void
+    {
+        $files = new Filesystem;
+        $files->ensureDirectoryExists(dirname($this->path));
+        $files->replace($this->path, json_encode(
+            ['enabled' => array_values($packages)],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        ));
+    }
+
+    public function forget(): void
+    {
+        (new Filesystem)->delete($this->path);
+    }
+}

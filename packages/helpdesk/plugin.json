@@ -1,0 +1,18 @@
+{
+    "name": "Assistenza",
+    "description": "Ticket dei clienti con kanban, team, scadenze SLA, note interne, attività e ricezione da una casella email.",
+    "icon": "help-circle",
+    "default": true,
+    "permissions": {
+        "tickets": {
+            "label": "Ticket assistenza",
+            "actions": {
+                "view": "Vedere",
+                "create": "Aprire",
+                "update": "Cambiare stato, priorità e assegnazione",
+                "reply": "Aggiungere risposte e note",
+                "configure": "Configurare team, stati, tipologie, SLA e casella email"
+            }
+        }
+    }
+}

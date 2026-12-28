@@ -2,18 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRecordTimeline;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasFactory;
+    use HasFactory, HasRecordTimeline;
 
     protected $fillable = [
         'name',
@@ -47,8 +47,13 @@ class Customer extends Model
             'has_connectivity_services' => 'boolean',
             'danea_synced_at' => 'datetime',
             'danea_excluded_at' => 'datetime',
-            'zammad_synced_at' => 'datetime',
         ];
+    }
+
+    /** @return list<string> */
+    protected function timelineFields(): array
+    {
+        return ['name', 'vat_number', 'email', 'phone', 'status'];
     }
 
     public function sites(): HasMany
@@ -113,9 +118,8 @@ class Customer extends Model
 
     /**
      * Sede operativa (site_type = 'operational') - se il cliente non ne ha
-     * ancora una configurata, mostriamo la sede legale al posto suo (vedi
-     * ZammadApiService::syncOrganization()): meglio un indirizzo vero, anche
-     * se è quello legale, che un campo vuoto.
+     * ancora una configurata, mostriamo la sede legale al posto suo: meglio
+     * un indirizzo vero, anche se è quello legale, che un campo vuoto.
      */
     public function operationalSite(): ?CustomerSite
     {

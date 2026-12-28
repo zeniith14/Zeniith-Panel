@@ -42,7 +42,7 @@ class WorkOrderLog extends Model
 
     private const FIELD_LABELS = [
         'title' => 'titolo', 'description' => 'descrizione', 'status' => 'stato', 'priority' => 'priorità',
-        'zammad_state' => 'stato Zammad', 'technician_id' => 'tecnico', 'scheduled_start' => 'inizio', 'scheduled_end' => 'fine', 'customer_site_id' => 'sede',
+        'technician_id' => 'tecnico', 'scheduled_start' => 'inizio', 'scheduled_end' => 'fine', 'customer_site_id' => 'sede',
     ];
 
     /** Riassunto in una riga dei dettagli dell'azione. */

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreWorkOrderRequest;
 use App\Http\Requests\UpdateWorkOrderRequest;
 use App\Http\Requests\UpdateWorkOrderStatusRequest;
-use App\Http\Requests\UpdateWorkOrderZammadStateRequest;
 use App\Http\Requests\WorkOrderListRequest;
 use App\Models\Customer;
 use App\Models\CustomerSite;
@@ -15,7 +14,6 @@ use App\Models\WorkOrderTimeEntry;
 use App\Services\WorkOrderAuditLog;
 use App\Services\WorkOrderListService;
 use App\Services\WorkOrderVisibilityService;
-use App\Support\Zammad\WorkOrderStates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -158,41 +156,26 @@ class WorkOrdersController extends Controller
         return back()->with('status', 'Stato aggiornato.');
     }
 
-    /** Elimina un ordine di lavoro senza ticket o con ticket annullato. */
     public function destroy(WorkOrder $workOrder): RedirectResponse
     {
         $this->abortUnlessVisible($workOrder);
-
-        if (! $workOrder->isDeletable()) {
-            return back()->with('delete_error', 'L\'ordine è collegato a un ticket Zammad non annullato: annulla prima il ticket.');
-        }
 
         $workOrder->delete();
 
         return redirect()->route('work-orders.index')->with('status', 'Ordine di lavoro eliminato.');
     }
 
-    /**
-     * Cambia lo stato Zammad dell'ordine (tutti gli stati del ticket, anche
-     * per riaprire un ordine chiuso o annullato). Lo stato "grosso" dell'ordine
-     * lo aggiorna WorkOrderObserver e il ticket viene aggiornato in background.
-     * Serve work_orders.complete se lo spostamento tocca chiuso/annullato/completato.
-     */
-    public function updateZammadState(UpdateWorkOrderZammadStateRequest $request, WorkOrder $workOrder): RedirectResponse
+    /** Riapre un ordine completato o annullato, rimettendolo in pianificazione. */
+    public function reopen(WorkOrder $workOrder): RedirectResponse
     {
         $this->abortUnlessVisible($workOrder);
-
-        $newState = $request->validated('zammad_state');
-        $closing = fn (string $state): bool => WorkOrderStates::statusFor($state) !== 'scheduled' && WorkOrderStates::statusFor($state) !== 'in_progress';
-        $touchesClosed = $workOrder->status === 'completed' || $workOrder->status === 'cancelled' || $closing($newState);
-
-        abort_unless(Auth::user()->can($touchesClosed ? 'work_orders.complete' : 'work_orders.move_status'), 403);
+        abort_unless(in_array($workOrder->status, ['completed', 'cancelled'], true), 409, 'L\'ordine è già aperto.');
 
         $before = $workOrder->only(WorkOrderAuditLog::trackedFields());
-        $workOrder->update(['zammad_state' => $newState]);
+        $workOrder->update(['status' => 'scheduled']);
         $this->audit->recordChanges($workOrder, $before);
 
-        return back()->with('status', 'Stato aggiornato.');
+        return back()->with('status', 'Ordine riaperto.');
     }
 
     /**

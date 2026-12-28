@@ -1,0 +1,17 @@
+{
+    "name": "Servizi e provisioning",
+    "description": "Attivazione e sospensione dei servizi PPPoE, credenziali e controllo delle connessioni.",
+    "icon": "bolt",
+    "default": true,
+    "permissions": {
+        "services": {
+            "label": "Servizi cliente e provisioning",
+            "actions": {
+                "view": "Vedere servizi e stato provisioning",
+                "manage": "Creare, modificare e cambiare stato servizi",
+                "credentials_view": "Vedere credenziali PPPoE",
+                "credentials_manage": "Ruotare credenziali PPPoE"
+            }
+        }
+    }
+}

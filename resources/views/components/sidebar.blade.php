@@ -1,14 +1,26 @@
 @php
     // Un solo livello nella barra: le voci con 'children' non portano a una
     // pagina, aprono accanto alla barra un secondo pannello con le sottovoci
-    // (stessa logica del menu di Zammad). Le voci senza 'children' sono link diretti.
+    // Le voci senza 'children' sono link diretti.
     $counts = app(\App\Services\NavigationCounts::class)->for(auth()->user());
 
     // Alcune voci puntano a route registrate da plugin opzionali
-    // (isp-network, danea-sync). Se il plugin non è installato la route
-    // non esiste: evitiamo un RouteNotFoundException che spaccherebbe
-    // l'intera sidebar, e quindi ogni pagina del gestionale.
-    $safeRoute = fn (string $name, array $params = []): string => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : '#';
+    // (isp-network, danea-sync). Se il plugin è spento la route non esiste:
+    // l'indirizzo resta null e la voce non viene mostrata (vedi $canSeeItem).
+    $safeRoute = fn (string $name, array $params = []): ?string => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : null;
+
+    // Voci dichiarate dai plugin attivi nel loro plugin.json.
+    $pluginNavGroups = app(\App\Support\Plugins\PluginRepository::class)->enabled()
+        ->flatMap(fn (\App\Support\Plugins\Plugin $plugin): array => array_map(fn (array $item): array => [
+            'key' => $item['route'],
+            'label' => $item['label'],
+            'icon' => $item['icon'] ?? $plugin->icon,
+            'href' => $safeRoute($item['route']),
+            'active' => request()->routeIs($item['active'] ?? $item['route']),
+            'permission' => $item['permission'] ?? null,
+        ], $plugin->menu))
+        ->values()
+        ->all();
 
     $onWorkOrderList = request()->routeIs('work-orders.index');
     $workOrderFilter = fn (string $key): ?string => $onWorkOrderList && filled(request($key)) ? (string) request($key) : null;
@@ -21,21 +33,24 @@
         'permission' => 'work_orders.view',
     ];
 
-    $ticketStateId = request()->routeIs('tickets.index') && filled(request('state_id')) ? (int) request('state_id') : null;
-    $ticketChildren = [[
-        'label' => 'Tutti i ticket',
-        'href' => route('tickets.index'),
-        'active' => request()->routeIs('tickets.*') && $ticketStateId === null,
-        'count' => $counts['tickets']['total'] ?? null,
-        'permission' => 'tickets.view',
-    ]];
-    foreach (($counts['tickets']['states'] ?? []) as $stateId => $state) {
+    // Il gruppo Ticket esiste solo se il plugin di assistenza è attivo.
+    $ticketView = request()->routeIs('tickets.index') ? (string) request('filter') : null;
+    $ticketChildren = [];
+    if (\Illuminate\Support\Facades\Route::has('tickets.index')) {
+        foreach (['' => ['Ticket aperti', 'open'], 'mine' => ['I miei ticket', 'mine'], 'unassigned' => ['Da assegnare', 'unassigned'], 'late' => ['Fuori SLA', 'late']] as $filter => [$label, $countKey]) {
+            $ticketChildren[] = [
+                'label' => $label,
+                'href' => route('tickets.index', array_filter(['filter' => $filter])),
+                'active' => $ticketView === $filter || ($filter === '' && request()->routeIs('tickets.show')),
+                'count' => $counts['tickets'][$countKey] ?? null,
+                'permission' => 'tickets.view',
+            ];
+        }
         $ticketChildren[] = [
-            'label' => $state['name'],
-            'href' => route('tickets.index', ['state_id' => $stateId]),
-            'active' => $ticketStateId === $stateId,
-            'count' => $state['count'],
-            'permission' => 'tickets.view',
+            'label' => 'Configurazione',
+            'href' => route('settings.helpdesk.index'),
+            'active' => request()->routeIs('settings.helpdesk.*'),
+            'permission' => 'tickets.configure',
         ];
     }
 
@@ -96,8 +111,8 @@
         ],
         [
             'key' => 'tickets',
-            'label' => 'Tickets',
-            'icon' => 'receipt',
+            'label' => 'Ticket',
+            'icon' => 'help-circle',
             'children' => $ticketChildren,
         ],
         [
@@ -135,6 +150,7 @@
                 ['label' => 'Catalogo Zeniith', 'href' => url('/settings/assignable-items?scope=internal'), 'disabled' => true],
             ],
         ],
+        ...$pluginNavGroups,
         [
             'key' => 'impostazioni',
             'label' => 'Impostazioni',
@@ -152,8 +168,9 @@
             'label' => 'Sistema',
             'icon' => 'wrench',
             'children' => [
-                ['label' => 'Database Danea', 'href' => route('system.danea-database.index'), 'active' => request()->routeIs('system.danea-database.*'), 'rootOnly' => true],
+                ['label' => 'Database Danea', 'href' => $safeRoute('system.danea-database.index'), 'active' => request()->routeIs('system.danea-database.*'), 'rootOnly' => true],
                 ['label' => 'Gestione utenti', 'href' => route('admin.users.index'), 'active' => request()->routeIs('admin.users.*'), 'rootOnly' => true],
+                ['label' => 'Plugin', 'href' => route('admin.plugins.index'), 'active' => request()->routeIs('admin.plugins.*'), 'rootOnly' => true],
                 ['label' => 'Azioni e permessi', 'href' => route('admin.roles.index'), 'active' => request()->routeIs('admin.roles.*'), 'rootOnly' => true],
                 ['label' => 'Log', 'href' => route('system.logs.index'), 'active' => request()->routeIs('system.logs.*'), 'rootOnly' => true],
             ],
@@ -170,6 +187,10 @@
     // la stessa regola del rootOnly: utili come promemoria per chi sviluppa
     // (root), solo rumore per un Tecnico/PM.
     $canSeeItem = function (array $item): bool {
+        if (! isset($item['href'])) {
+            return false;
+        }
+
         if (($item['rootOnly'] ?? false) || ($item['disabled'] ?? false)) {
             return auth()->user()?->isRoot() ?? false;
         }
@@ -186,8 +207,9 @@
             if (array_key_exists('children', $group)) {
                 $children = collect($group['children'])->filter($canSeeItem)->values()->all();
 
-                // Un gruppo rimasto senza sottovoci visibili non serve a nessuno.
-                if (empty($children)) {
+                // Un gruppo senza sottovoci visibili, o con solo segnaposto,
+                // non serve a nessuno.
+                if (collect($children)->every(fn (array $child): bool => $child['disabled'] ?? false)) {
                     return null;
                 }
 

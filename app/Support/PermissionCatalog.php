@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Support\Plugins\Plugin;
+use App\Support\Plugins\PluginRepository;
+
 /**
  * Elenco centrale di tutti i moduli/pagine dell'app e delle azioni possibili
  * su ognuno (vedere/creare/modificare/eliminare) - solo quelle che
@@ -11,7 +14,8 @@ namespace App\Support;
  * Ogni permesso spatie/laravel-permission viene chiamato "{modulo}.{azione}"
  * (es. "clients.create"). Usato sia dal seeder (PermissionSeeder) sia dalla
  * UI di creazione/modifica di una "azione" (ruolo) in Gestione utenti, così
- * i due posti non possono mai andare fuori sincrono.
+ * i due posti non possono mai andare fuori sincrono. Qui ci sono solo i
+ * moduli del core: quelli dei plugin stanno nei rispettivi plugin.json.
  */
 class PermissionCatalog
 {
@@ -21,45 +25,9 @@ class PermissionCatalog
     public static function modules(): array
     {
         return [
-            'leads' => [
-                'label' => 'Pipeline commerciale (lead)',
-                'actions' => [
-                    'view' => 'Vedere la pipeline',
-                    'create' => 'Creare lead',
-                    'edit' => 'Modificare, cambiare stadio e aggiungere note',
-                    'convert' => 'Convertire un lead in cliente',
-                    'delete' => 'Eliminare (solo se non ancora convertito)',
-                ],
-            ],
-            'analytics' => [
-                'label' => 'Dashboard analitica',
-                'actions' => ['view' => 'Vedere'],
-            ],
-            'billing' => [
-                'label' => 'Fatturazione (tracking interno)',
-                'actions' => [
-                    'view' => 'Vedere lo scadenziario',
-                    'create' => 'Creare fatture',
-                    'edit' => 'Registrare pagamenti e annullare fatture',
-                    'delete' => 'Eliminare (solo senza pagamenti registrati)',
-                ],
-            ],
             'clients' => [
                 'label' => 'Clienti',
-                'actions' => ['view' => 'Vedere', 'create' => 'Creare', 'edit' => 'Modificare'],
-            ],
-            'clients_credentials' => [
-                'label' => 'Credenziali PPPoE/IP (scheda cliente)',
-                'actions' => ['view' => 'Vedere'],
-            ],
-            'services' => [
-                'label' => 'Servizi cliente e provisioning',
-                'actions' => [
-                    'view' => 'Vedere servizi e stato provisioning',
-                    'manage' => 'Creare, modificare e cambiare stato servizi',
-                    'credentials_view' => 'Vedere credenziali PPPoE',
-                    'credentials_manage' => 'Ruotare credenziali PPPoE',
-                ],
+                'actions' => ['view' => 'Vedere', 'create' => 'Creare', 'edit' => 'Modificare', 'notes' => 'Scrivere note e gestire le attività'],
             ],
             'work_orders' => [
                 'label' => 'Ordini di lavoro',
@@ -75,16 +43,7 @@ class PermissionCatalog
                     'assign' => 'Creare e assegnare (tecnico, data, sede)',
                     'move_status' => 'Spostare tra pianificato/in corso/annullato',
                     'complete' => 'Segnare come completato',
-                    'delete' => 'Eliminare (solo senza ticket o con ticket annullato)',
-                ],
-            ],
-            'tickets' => [
-                'label' => 'Ticket assistenza',
-                'actions' => [
-                    'view' => 'Vedere',
-                    'create' => 'Aprire',
-                    'update' => 'Cambiare stato, priorità e assegnazione',
-                    'reply' => 'Aggiungere risposte e note',
+                    'delete' => 'Eliminare',
                 ],
             ],
             'intervention_reports' => [
@@ -93,14 +52,6 @@ class PermissionCatalog
             ],
             'assets' => [
                 'label' => 'Apparati (magazzino)',
-                'actions' => ['view' => 'Vedere'],
-            ],
-            'danea' => [
-                'label' => 'Fatturazione (Danea)',
-                'actions' => ['view' => 'Vedere'],
-            ],
-            'network_status' => [
-                'label' => 'Network Status',
                 'actions' => ['view' => 'Vedere'],
             ],
             'diagnostics' => [
@@ -136,19 +87,20 @@ class PermissionCatalog
                 'label' => 'Impostazioni: posizioni sedi',
                 'actions' => ['view' => 'Vedere', 'edit' => 'Modificare'],
             ],
-            'infrastructure' => [
-                'label' => 'Infrastruttura Zeniith',
-                'actions' => ['view' => 'Vedere', 'edit' => 'Gestire nodi, POP e rack'],
-            ],
-            'ip_inventory' => [
-                'label' => 'Infrastruttura: IP pubblici e subnet',
-                'actions' => ['view' => 'Vedere', 'edit' => 'Gestire blocchi, subnet e indirizzi'],
-            ],
-            'freeradius_settings' => [
-                'label' => 'Impostazioni: integrazione FreeRADIUS',
-                'actions' => ['view' => 'Vedere', 'edit' => 'Modificare', 'delete' => 'Eliminare'],
-            ],
+            ...self::pluginModules(),
         ];
+    }
+
+    /**
+     * I moduli dei plugin attivi, dichiarati in ogni plugin.json.
+     *
+     * @return array<string, array{label: string, actions: array<string, string>}>
+     */
+    private static function pluginModules(): array
+    {
+        return app(PluginRepository::class)->enabled()
+            ->flatMap(fn (Plugin $plugin): array => $plugin->permissions)
+            ->all();
     }
 
     /**

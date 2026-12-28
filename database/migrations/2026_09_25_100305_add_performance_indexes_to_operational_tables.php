@@ -20,19 +20,6 @@ return new class extends Migration
         Schema::table('customer_sites', function (Blueprint $table) {
             $table->index(['status', 'updated_at']);
         });
-
-        Schema::table('ip_blocks', function (Blueprint $table) {
-            $table->index('name');
-        });
-
-        Schema::table('ip_subnets', function (Blueprint $table) {
-            $table->index('cidr');
-            $table->index(['ip_block_id', 'cidr']);
-        });
-
-        Schema::table('ip_addresses', function (Blueprint $table) {
-            $table->index('created_at');
-        });
     }
 
     /**
@@ -48,19 +35,6 @@ return new class extends Migration
 
         Schema::table('customer_sites', function (Blueprint $table) {
             $table->dropIndex(['status', 'updated_at']);
-        });
-
-        Schema::table('ip_blocks', function (Blueprint $table) {
-            $table->dropIndex(['name']);
-        });
-
-        Schema::table('ip_subnets', function (Blueprint $table) {
-            $table->dropIndex(['cidr']);
-            $table->dropIndex(['ip_block_id', 'cidr']);
-        });
-
-        Schema::table('ip_addresses', function (Blueprint $table) {
-            $table->dropIndex(['created_at']);
         });
     }
 };

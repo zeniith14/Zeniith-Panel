@@ -18,6 +18,8 @@ class RouteAuthorizationAuditTest extends TestCase
     private const INSTALLER_ROUTES = [
         'install.database' => 'chiusa dopo l installazione',
         'install.database.store' => 'chiusa dopo l installazione',
+        'install.plugins' => 'chiusa dopo l installazione',
+        'install.plugins.store' => 'chiusa dopo l installazione',
         'install.admin' => 'chiusa dopo l installazione',
         'install.admin.store' => 'chiusa dopo l installazione',
     ];
@@ -47,7 +49,6 @@ class RouteAuthorizationAuditTest extends TestCase
         // lo chiude appena esiste un root (vedi InstallControllerTest).
         ...self::INSTALLER_ROUTES,
         // Autorizzazione dinamica dentro il controller.
-        'work-orders.update-zammad-state' => 'permesso work_orders.move_status/complete scelto in base allo stato Zammad di destinazione',
         'work-orders.update-status' => 'permesso work_orders.move_status/complete scelto in base allo stato di destinazione',
         'customer-folders.index' => 'permessi per cartella/elemento via FolderPermissionResolver',
         'customer-folders.show' => 'permessi per cartella via FolderPermissionResolver',
@@ -63,7 +64,7 @@ class RouteAuthorizationAuditTest extends TestCase
         'customer-folders.restore' => 'permessi per elemento via FolderPermissionResolver',
     ];
 
-    private const PROTECTION_PREFIXES = ['permission:', 'root', 'role:', 'can:', 'guest', 'danea.token', 'voice.token', 'zammad.token', 'mobile.token'];
+    private const PROTECTION_PREFIXES = ['permission:', 'root', 'role:', 'can:', 'guest', 'danea.token', 'voice.token', 'mobile.token'];
 
     /** @return list<LaravelRoute> */
     private function appRoutes(): array
@@ -109,7 +110,7 @@ class RouteAuthorizationAuditTest extends TestCase
         $exposed = [];
         foreach ($this->appRoutes() as $route) {
             $middleware = $route->gatherMiddleware();
-            $isPublic = $route->uri() === '/' || array_key_exists((string) $route->getName(), self::INSTALLER_ROUTES) || in_array('guest', $middleware, true) || $this->hasProtection(array_filter($middleware, fn ($m) => in_array($m, ['danea.token', 'voice.token', 'zammad.token', 'mobile.token'], true)));
+            $isPublic = $route->uri() === '/' || array_key_exists((string) $route->getName(), self::INSTALLER_ROUTES) || in_array('guest', $middleware, true) || $this->hasProtection(array_filter($middleware, fn ($m) => in_array($m, ['danea.token', 'voice.token', 'mobile.token'], true)));
             $authenticated = in_array('auth', $middleware, true) || in_array('root', $middleware, true);
             if (! $isPublic && ! $authenticated && ! str_starts_with($route->uri(), 'verify-email/') && $route->getName() !== null) {
                 $exposed[] = implode('|', $route->methods()).' '.$route->uri();

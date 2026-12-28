@@ -114,4 +114,20 @@ class LeadControllerTest extends TestCase
 
         $this->assertDatabaseHas('leads', ['id' => $lead->id]);
     }
+
+    public function test_the_lead_history_appears_in_the_customer_record(): void
+    {
+        $customer = Customer::factory()->create();
+        $lead = Lead::factory()->create(['customer_id' => $customer->id, 'estimated_value' => 4800]);
+        $lead->activities()->create(['type' => 'note', 'content' => 'Chiede due sedi']);
+
+        $this->actingAs(User::factory()->create(['role' => 'root']))
+            ->get(route('clients.show', $customer))
+            ->assertOk()
+            ->assertSee('Trattative')
+            ->assertSee('4.800 €');
+        $this->getJson(route('clients.record.show', $customer))
+            ->assertJsonFragment(['title' => 'Trattativa aperta'])
+            ->assertJsonFragment(['title' => 'Nota sulla trattativa', 'body' => 'Chiede due sedi']);
+    }
 }

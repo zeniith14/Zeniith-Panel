@@ -209,14 +209,15 @@ arrivare dritto all'app.
 ### 2.4-bis Completare l'installazione dal browser
 
 Ora che l'app è raggiungibile (passo precedente), aprila nel browser: ti porta
-automaticamente al wizard di installazione (`/install`), in due passi:
+automaticamente al wizard di installazione (`/install`), in tre passi:
 
 1. **Database** - scegli MySQL (locale, host `db` - già quello di default), MySQL/MariaDB
    cloud, oppure PostgreSQL su un provider gratuito come Supabase o Neon. Il wizard testa
    la connessione per davvero prima di salvarla, poi lancia da solo `migrate` + il seed dei
    soli permessi (equivalente a `php artisan db:seed --class=PermissionSeeder --force`,
    **mai** quello con i dati demo).
-2. **Utente root** - nome, email, password: è l'unico modo per crearlo. Una volta fatto,
+2. **Plugin** - scegli quali attivare; si possono cambiare dopo da Sistema → Plugin.
+3. **Utente root** - nome, email, password: è l'unico modo per crearlo. Una volta fatto,
    il wizard si chiude per sempre - nessun modo di tornarci o crearne un secondo da qui.
 
 Se preferisci comunque farlo da riga di comando (es. per uno script di deploy
@@ -347,18 +348,19 @@ Customer (cliente)
   lavoro" / "Credenziali PPPoE-IP" / "Audit & Sicurezza" / "Apparati installati".
 - **Ordini di lavoro** (`/work-orders`) - board Kanban con drag & drop reale (cambia lo
   stato dell'intervento trascinando la card) + vista calendario.
-- **Tickets** (`/tickets`) - integrazione operativa con Zammad: elenco e filtri per
-  cliente/stato, apertura ticket, conversazione, note interne, tempo impiegato,
-  assegnazione, priorità, gruppo e chiusura. I ticket restano archiviati in Zammad; il
-  gestionale li presenta senza creare un secondo archivio concorrente. Una risposta
-  pubblica parte tramite il canale email di Zammad; una nota interna resta visibile solo
-  agli operatori.
-
-Per attivare il modulo Tickets, nel `.env` del gestionale configura `ZAMMAD_URL` e
-`ZAMMAD_API_TOKEN`. Il token Zammad deve avere almeno `ticket.agent` e il permesso per
-creare/aggiornare le organizzazioni. Dopo il deploy esegui una volta
-`php artisan db:seed --class=PermissionSeeder` e assegna i permessi `tickets.*` alle
-azioni del team da **Azioni e permessi**.
+- **Ticket** (`/tickets`, plugin `panel/helpdesk`) - assistenza clienti dentro il pannello,
+  senza programmi esterni: kanban ed elenco, conversazione con note interne e allegati,
+  tempo lavorato, attività da fare, collegamento a cliente, sede, servizio e ordini di
+  lavoro. Una risposta parte per email solo se l'operatore lo sceglie; una nota interna
+  non esce mai dal pannello.
+  - *Configurazione* (permesso `tickets.configure`): team con orario di lavoro e regola di
+    assegnazione, stati della kanban, tipologie, tempi SLA e casella email. Le scadenze
+    contano solo le ore di lavoro del team e si fermano negli stati "in attesa".
+  - *Ricezione via email*: ogni team può avere una casella IMAP. Lo scheduler la legge ogni
+    minuto (`php artisan helpdesk:fetch-mail`): un'email nuova apre un ticket, la risposta a
+    una nostra email torna nel ticket giusto. I messaggi restano nella casella così come sono
+    e quelli arrivati prima del collegamento non vengono importati.
+  - Per spedire le risposte serve un `MAIL_MAILER` vero nel `.env`: con `log` non parte nulla.
 - **Diagnostica Rete** (`/clients/{id}/diagnostics`) - mostra, per ogni sede
   configurata, i dati live da Zabbix (uptime, CPU, traffico) e FreeRADIUS (sessione
   PPPoE attiva, IP assegnato). Si configura dalla scheda cliente, bottone
@@ -862,7 +864,7 @@ guidati/wizard), che richiede altre decisioni di prodotto prima di partire.
 L'interfaccia attuale (menu laterale, tab dentro la scheda cliente) funziona ma è
 cresciuta un pezzo alla volta: oggi la barra laterale ha 6 voci principali più 6 sezioni
 "Impostazioni/Infrastruttura/Documenti/Integrazioni/Sistema" collassabili, molte delle
-quali contengono solo voci disabilitate ("Tickets", "Documenti", quasi tutta
+quali contengono solo voci disabilitate ("Documenti", quasi tutta
 "Infrastruttura Zeniith", metà di "Integrazioni") - vetrine di funzioni non ancora
 costruite, mescolate a quelle vere. Chi deve solo "aprire la scheda di un cliente e
 compilare un rapporto di intervento" si trova davanti un menu con 15+ voci, la maggior
@@ -876,7 +878,7 @@ l'**organizzazione**, non l'estetica dei singoli pezzi.
 ### Direzione proposta
 
 1. **Menu per ruolo, non per funzionalità.** ✅ Fatto. Le voci `disabled` (stub, nessuna
-   funzionalità vera dietro: "Tickets", "Documenti", quasi tutta "Infrastruttura Zeniith")
+   funzionalità vera dietro: "Documenti", quasi tutta "Infrastruttura Zeniith")
    e le sezioni rimaste senza nulla dentro (es. "Catalogo clienti", vuota da sempre) ora
    si vedono solo da root - un Tecnico/PM passa da un menu con 10 voci (metà grigie) a
    sole 4 voci reali. Root le vede ancora tutte, come promemoria di cosa manca.
@@ -898,6 +900,10 @@ l'**organizzazione**, non l'estetica dei singoli pezzi.
    unita a "Fatturazione (Danea)" come ipotizzato all'inizio: Danea non ha contenuto
    nella scheda cliente, vive come pagina a sé (`/danea`) - unirla lì avrebbe significato
    spostare una funzionalità, non solo riorganizzare la vista.
+   Oggi la scheda si apre su "Panoramica" (cronologia, note e attività da fare, con dati e
+   sedi a lato); le altre due aree sono "Sedi e connettività" e "Assistenza e apparati".
+   Contatori ed eventi arrivano dalle `CustomerRecordSource` di core e plugin
+   (`app/Support/CustomerRecord`).
 
 ### Il pezzo "CRM": gestione team con anteprima di cosa vede ogni persona
 

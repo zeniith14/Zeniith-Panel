@@ -4,18 +4,22 @@ use App\Http\Middleware\AuthenticateMobileToken;
 use App\Http\Middleware\EnsureAppIsInstalled;
 use App\Http\Middleware\EnsureUserIsRoot;
 use App\Http\Middleware\VerifyVoiceAiToken;
-use App\Http\Middleware\VerifyZammadWebhookToken;
 use App\Support\EnvFileWriter;
+use App\Support\Plugins\PluginPackageManifest;
+use App\Support\Plugins\PluginRepository;
+use App\Support\Plugins\PluginState;
 use App\Support\SensitiveInput;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\PackageManifest;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -25,7 +29,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'voice.token' => VerifyVoiceAiToken::class,
-            'zammad.token' => VerifyZammadWebhookToken::class,
             'root' => EnsureUserIsRoot::class,
             'mobile.token' => AuthenticateMobileToken::class,
             'permission' => PermissionMiddleware::class,
@@ -87,3 +90,15 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
     })->create();
+
+// I plugin spenti non vengono caricati: va deciso qui, prima che Laravel
+// registri i provider dei pacchetti.
+$app->singleton(PluginState::class, fn (Application $app): PluginState => PluginState::forStorage($app->storagePath()));
+$app->singleton(PackageManifest::class, fn (Application $app): PluginPackageManifest => new PluginPackageManifest(
+    new Filesystem, $app->basePath(), $app->getCachedPackagesPath(), $app->make(PluginState::class),
+));
+$app->singleton(PluginRepository::class, fn (Application $app): PluginRepository => new PluginRepository(
+    $app->make(PackageManifest::class)->pluginPaths(), $app->make(PluginState::class),
+));
+
+return $app;

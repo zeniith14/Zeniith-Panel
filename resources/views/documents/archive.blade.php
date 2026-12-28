@@ -43,8 +43,12 @@
                 <option value="{{ $value }}" @selected(($filters['type'] ?? '') === $value)>{{ $label }}</option>
             @endforeach
         </select>
+        @if ($filterCustomer)
+            <input type="hidden" name="customer_id" value="{{ $filterCustomer->id }}">
+            <span class="inline-flex items-center rounded-xl bg-brand-50 px-3 text-sm font-medium text-brand-700">Cliente: {{ $filterCustomer->name }}</span>
+        @endif
         <button class="rounded-xl bg-ink-800 px-4 py-2.5 text-sm font-medium text-white">Filtra</button>
-        @if (($filters['q'] ?? '') !== '' || ($filters['type'] ?? '') !== '')
+        @if (($filters['q'] ?? '') !== '' || ($filters['type'] ?? '') !== '' || $filterCustomer)
             <a href="{{ route('documents.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-medium text-ink-500 hover:bg-ink-50">Azzera</a>
         @endif
     </form>

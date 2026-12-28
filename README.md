@@ -25,12 +25,23 @@ plugin (`Model::resolveRelationUsing()`), e ogni punto del core che la
 consuma controlla prima se la relazione/rotta esiste (`isRelation()`,
 `Route::has()`). Il risultato è che il core continua a funzionare, con le
 sezioni interessate semplicemente assenti dall'interfaccia, anche se uno o
-più plugin non sono installati.
+più plugin non sono installati o sono spenti.
+
+I plugin si scelgono nel wizard di installazione e si accendono o spengono in
+qualunque momento da **Sistema → Plugin** (solo root). Di un plugin spento non
+viene caricato il Service Provider, quindi non esistono rotte, menu, permessi
+né migrazioni; i suoi dati restano nel database e tornano visibili quando lo
+si riaccende. La scelta è salvata in `storage/app/plugins.json`: se il file
+non c'è, sono attivi tutti i plugin installati.
 
 ### Plugin disponibili
 
 | Pacchetto | Cosa fa |
 |---|---|
+| `panel/analytics` | Dashboard di business: ricavi ricorrenti, clienti persi e, se attivi, dati di fatturazione e pipeline. |
+| `panel/billing` | Scadenziario interno di fatture e pagamenti. Non emette fatture elettroniche. |
+| `panel/helpdesk` | Assistenza clienti: ticket con kanban, team, SLA, note interne e ricezione via email. |
+| `panel/crm-pipeline` | Pipeline commerciale: lead per stadio, attività e conversione in cliente. |
 | `panel/danea-sync` | Sincronizzazione anagrafiche clienti da Danea EasyFatt (Firebird): import contatti, profili, stato sync. |
 | `panel/isp-network` | Infrastruttura di rete fisica (PoP, rack, nodi, link, uplink), BRAS/RADIUS (NetworkKit, FreeRADIUS NAS) e IPAM (blocchi, subnet, indirizzi, assegnazioni IP). |
 | `panel/isp-provisioning` | Orchestrazione servizi: ciclo di vita del provisioning PPPoE (job in coda + adapter di rete pluggable) e controllo live dei servizi (sessioni/traffico/ping sul BRAS). Dipende da `isp-network`. |
@@ -40,7 +51,8 @@ Ogni plugin vive sotto `packages/<nome>/` con questa struttura:
 
 ```
 packages/<nome>/
-├── composer.json
+├── composer.json         # dipendenze, anche verso altri plugin
+├── plugin.json           # nome, descrizione, icona, permessi, voci di menu
 ├── src/                  # Modules\<Nome>\... (controller, servizi, modelli, job, ...)
 ├── database/migrations/
 ├── database/factories/
@@ -48,6 +60,27 @@ packages/<nome>/
 ├── routes/web.php
 └── tests/{Feature,Unit}/
 ```
+
+`plugin.json` è ciò che rende un pacchetto un plugin: basta aggiungerlo a un
+pacchetto installato con Composer perché compaia nell'elenco.
+
+```json
+{
+    "name": "Assistenza",
+    "description": "Una frase che spiega a cosa serve.",
+    "icon": "phone",
+    "default": true,
+    "permissions": {
+        "helpdesk": { "label": "Assistenza", "actions": { "view": "Vedere" } }
+    },
+    "menu": [
+        { "label": "Assistenza", "route": "helpdesk.index", "active": "helpdesk.*", "permission": "helpdesk.view" }
+    ]
+}
+```
+
+`default` indica se è già selezionato nel wizard, `icon` è un nome tra quelli di
+`resources/views/components/icon.blade.php`. `permissions` e `menu` sono facoltativi.
 
 ## Requisiti
 
@@ -80,8 +113,10 @@ Da lì, senza mai dover aprire o modificare `.env` a mano:
 1. **Database** — scegli sqlite, MySQL locale (Docker) o MySQL/MariaDB su
    un server cloud (vedi anche ".env.example" per i dettagli di ogni
    opzione). Il wizard testa davvero la connessione prima di salvarla, poi
-   lancia le migrazioni.
-2. **Account amministratore** — nome, email, password: questo sarà l'unico
+   crea le tabelle del core.
+2. **Plugin** — scegli quali attivare, anche nessuno. Quelli richiesti da un
+   altro plugin vengono selezionati da soli.
+3. **Account amministratore** — nome, email, password: questo sarà l'unico
    modo per creare il primo utente root. Una volta creato, il wizard si
    chiude per sempre (nessun modo di tornare indietro o crearne un secondo
    da qui).

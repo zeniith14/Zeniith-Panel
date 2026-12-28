@@ -601,24 +601,20 @@ class WorkOrdersControllerTest extends TestCase
         $this->assertModelMissing($workOrder);
     }
 
-    public function test_a_work_order_with_a_cancelled_ticket_can_be_deleted(): void
+    public function test_a_closed_work_order_can_be_reopened_only_with_the_complete_permission(): void
     {
-        $root = User::factory()->create(['role' => 'root']);
-        $workOrder = WorkOrder::factory()->create(['zammad_ticket_id' => 42, 'status' => 'cancelled', 'zammad_state' => 'annullato']);
+        $user = User::factory()->create(['role' => 'user']);
+        $user->givePermissionTo('work_orders.view', 'work_orders.move_status');
+        $completed = WorkOrder::factory()->create(['technician_id' => $user->id, 'status' => 'completed']);
+        $cancelled = WorkOrder::factory()->create(['technician_id' => $user->id, 'status' => 'cancelled']);
 
-        $this->actingAs($root)->delete(route('work-orders.destroy', $workOrder))->assertRedirect(route('work-orders.index'));
+        $this->actingAs($user)->patch(route('work-orders.reopen', $cancelled))->assertForbidden();
 
-        $this->assertModelMissing($workOrder);
-    }
+        $user->givePermissionTo('work_orders.complete');
+        $this->actingAs($user)->patch(route('work-orders.reopen', $cancelled))->assertRedirect();
+        $this->actingAs($user)->patch(route('work-orders.reopen', $completed))->assertRedirect();
 
-    public function test_a_work_order_with_a_live_ticket_cannot_be_deleted(): void
-    {
-        $root = User::factory()->create(['role' => 'root']);
-        $workOrder = WorkOrder::factory()->create(['zammad_ticket_id' => 42, 'status' => 'scheduled', 'zammad_state' => 'open']);
-
-        $this->actingAs($root)->delete(route('work-orders.destroy', $workOrder))->assertSessionHas('delete_error');
-
-        $this->assertModelExists($workOrder);
+        $this->assertSame(['scheduled', 'scheduled'], [$completed->fresh()->status, $cancelled->fresh()->status]);
     }
 
     public function test_deleting_requires_the_delete_permission(): void

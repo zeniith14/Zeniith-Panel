@@ -14,8 +14,9 @@ return new class extends Migration
         Schema::table('site_assignments', function (Blueprint $table) {
             $table->foreignId('service_plan_id')->nullable()->after('customer_site_id')
                 ->constrained()->nullOnDelete();
-            $table->foreignId('ip_assignment_id')->nullable()->after('service_plan_id')
-                ->constrained()->nullOnDelete();
+            // La chiave esterna verso ip_assignments la aggiunge il plugin
+            // isp-network: senza, quella tabella non esiste.
+            $table->foreignId('ip_assignment_id')->nullable()->after('service_plan_id');
             $table->foreignId('asset_assignment_id')->nullable()->after('ip_assignment_id')
                 ->constrained()->nullOnDelete();
             $table->unsignedSmallInteger('vlan_id')->nullable()->after('label');
@@ -38,7 +39,7 @@ return new class extends Migration
             $table->dropConstrainedForeignId('updated_by_id');
             $table->dropConstrainedForeignId('created_by_id');
             $table->dropConstrainedForeignId('asset_assignment_id');
-            $table->dropConstrainedForeignId('ip_assignment_id');
+            $table->dropColumn('ip_assignment_id');
             $table->dropConstrainedForeignId('service_plan_id');
             $table->dropColumn('vlan_id');
         });

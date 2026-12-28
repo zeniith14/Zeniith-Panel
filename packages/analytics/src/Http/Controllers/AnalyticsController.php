@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\ServicePlan;
 use App\Models\SiteAssignment;
+use App\Support\Plugins\PluginRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -16,18 +17,18 @@ use Modules\CrmPipeline\Models\Lead;
  * Dashboard di business letta a runtime dai dati esistenti - non introduce
  * nessuna tabella propria. Le sezioni "Fatturato" e "Pipeline" dipendono
  * rispettivamente dai plugin billing e crm-pipeline: se uno dei due non è
- * installato (class_exists false) la relativa sezione viene semplicemente
+ * attivo la relativa sezione viene semplicemente
  * saltata, non deve rompere il resto della dashboard.
  */
 class AnalyticsController extends Controller
 {
-    public function index(): View
+    public function index(PluginRepository $plugins): View
     {
         return view('analytics::dashboard.index', [
             'mrrByPlan' => $this->mrrByPlan(),
             'churn' => $this->churnApprox(),
-            'billing' => class_exists(Invoice::class) ? $this->billingSummary() : null,
-            'pipeline' => class_exists(Lead::class) ? $this->pipelineSummary() : null,
+            'billing' => $plugins->isEnabled('panel/billing') ? $this->billingSummary() : null,
+            'pipeline' => $plugins->isEnabled('panel/crm-pipeline') ? $this->pipelineSummary() : null,
         ]);
     }
 

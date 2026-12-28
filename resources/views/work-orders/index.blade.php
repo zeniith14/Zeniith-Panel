@@ -139,9 +139,6 @@
                 <a href="{{ route('work-orders.index') }}" title="Azzera i filtri" aria-label="Azzera i filtri" class="inline-flex items-center rounded-xl border border-ink-200 px-3 text-sm text-ink-600 hover:bg-ink-50">✕</a>
             </div>
         </form>
-        @if (session('delete_error'))
-            <p class="mb-3 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">{{ session('delete_error') }}</p>
-        @endif
         @if ($errors->has('to') || $errors->has('from'))
             <p class="mb-3 text-sm text-critical-700">{{ $errors->first('to') ?: $errors->first('from') }}</p>
         @endif
@@ -200,7 +197,7 @@
                                 <td class="px-4 py-3">
                                     <span class="zn-badge {{ $statusMeta[$workOrder->status]['class'] ?? 'bg-ink-100 text-ink-500' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $statusMeta[$workOrder->status]['dot'] ?? 'bg-ink-400' }}"></span>
-                                        {{ $workOrder->zammad_state ? ucfirst($workOrder->zammad_state) : ($statusMeta[$workOrder->status]['label'] ?? ucfirst($workOrder->status)) }}
+                                        {{ $statusMeta[$workOrder->status]['label'] ?? ucfirst($workOrder->status) }}
                                     </span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-ink-600">{{ $workOrder->technicianDisplayName() ?? 'Da assegnare' }}</td>
@@ -237,7 +234,7 @@
                                             <a href="{{ route('intervention-reports.create', $workOrder) }}" title="{{ $workOrder->interventionReport ? 'Vedi rapporto' : 'Compila rapporto' }}" aria-label="{{ $workOrder->interventionReport ? 'Vedi rapporto' : 'Compila rapporto' }}" class="{{ $iconButton }} bg-neutral-900"><x-icon name="document" class="h-4 w-4" /></a>
                                         @endcan
 
-                                        @if ($canDelete && $workOrder->isDeletable())
+                                        @if ($canDelete)
                                             <form method="POST" action="{{ route('work-orders.destroy', $workOrder) }}" onsubmit="return confirm('Eliminare definitivamente l\'ordine {{ $workOrder->code }}?')">
                                                 @csrf @method('DELETE')
                                                 <button title="Elimina" aria-label="Elimina" class="{{ $iconButton }} bg-critical-500"><x-icon name="trash" class="h-4 w-4" /></button>

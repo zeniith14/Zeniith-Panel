@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('customer_sites', function (Blueprint $table) {
-            $table->string('site_type', 20)->default('operational')->after('parent_id');
+            // La crea anche il core, che la usa pure senza questo plugin.
+            if (! Schema::hasColumn('customer_sites', 'site_type')) {
+                $table->string('site_type', 20)->default('operational')->after('parent_id');
+            }
+
             $table->string('danea_site_key', 100)->nullable()->after('site_type');
             $table->string('danea_destination_id', 100)->nullable()->after('danea_site_key');
             $table->json('danea_data')->nullable()->after('danea_destination_id');

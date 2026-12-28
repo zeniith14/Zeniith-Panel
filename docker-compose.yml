@@ -151,7 +151,7 @@ services:
 
     # Worker della coda (QUEUE_CONNECTION=database): esegue i job in
     # background - sincronizzazione allarmi Zabbix, provisioning PPPoE,
-    # geocoding, sync Zammad. Senza questo container restano fermi nella
+    # geocoding, email. Senza questo container restano fermi nella
     # tabella "jobs". --max-time riavvia il processo ogni ora (poi Docker
     # lo rilancia) così un deploy o una fuga di memoria non lo lasciano
     # con codice vecchio.

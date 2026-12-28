@@ -17,7 +17,7 @@
             <h2 class="text-xl font-light text-ink-800">{{ $workOrder->title }}</h2>
             <p class="text-sm text-ink-500">{{ $workOrder->site?->customer?->name }} · {{ $workOrder->site?->name }} · {{ $workOrder->technicianDisplayName() ?? 'Da assegnare' }}</p>
         </div>
-        <span class="zn-badge bg-ink-100 text-ink-700">{{ $workOrder->zammad_state ?? $workOrder->status }}</span>
+        <span class="zn-badge bg-ink-100 text-ink-700">{{ ['scheduled' => 'Pianificato', 'in_progress' => 'In corso', 'completed' => 'Completato', 'cancelled' => 'Annullato'][$workOrder->status] ?? $workOrder->status }}</span>
     </div>
 
     @if (session('status'))<div class="mt-4 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700">{{ session('status') }}</div>@endif
@@ -50,20 +50,8 @@
             </ul>
         </section>
 
-        <section class="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
-            <h3 class="font-semibold text-ink-900">Ticket Zammad</h3>
-            @if ($workOrder->zammad_ticket_id)
-                <p class="mt-2 text-sm">Ticket <strong>#{{ $workOrder->zammad_ticket_number ?? $workOrder->zammad_ticket_id }}</strong></p>
-                @can('work_orders.log')
-                    <form method="POST" action="{{ route('work-orders.ticket.unlink', $workOrder) }}" class="mt-3">@csrf @method('DELETE')<button class="text-sm font-medium text-critical-600">Scollega</button></form>
-                @endcan
-            @else
-                <p class="mt-2 text-sm text-ink-500">Nessun ticket collegato.</p>
-                @can('work_orders.log')
-                    <form method="POST" action="{{ route('work-orders.ticket.link', $workOrder) }}" class="mt-3 flex gap-2">@csrf<input name="zammad_ticket_id" type="number" min="1" required placeholder="ID ticket" class="{{ $control }}"><button class="{{ $button }}">Collega</button></form>
-                @endcan
-            @endif
-        </section>
+        {{-- Presente solo se il plugin di assistenza è attivo. --}}
+        @includeIf('helpdesk::work-orders.tickets')
 
         <section class="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
             <h3 class="font-semibold text-ink-900">Descrizione</h3>
@@ -75,32 +63,12 @@
         $transitions = ['scheduled' => ['in_progress' => 'Segna in corso', 'cancelled' => 'Annulla ordine'], 'in_progress' => ['scheduled' => 'Rimetti in pianificazione', 'completed' => 'Segna completato', 'cancelled' => 'Annulla ordine']][$workOrder->status] ?? [];
         $allowed = collect($transitions)->filter(fn ($label, $to) => $to === 'completed' ? $canComplete : $canMoveStatus);
     @endphp
-    @if ($canMoveStatus || $canComplete)
-        <section class="mt-6 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
-            <h3 class="font-semibold text-ink-900">Stato Zammad</h3>
-            <p class="mt-1 text-xs text-ink-500">Lo stesso stato del ticket: cambiandolo qui si aggiorna anche Zammad, e viceversa.</p>
-            <form method="POST" action="{{ route('work-orders.update-zammad-state', $workOrder) }}" class="mt-3 flex flex-wrap gap-2">
-                @csrf @method('PATCH')
-                <select name="zammad_state" class="{{ $control }} max-w-xs">
-                    @foreach (\App\Support\Zammad\WorkOrderStates::ZAMMAD as $state)
-                        <option value="{{ $state }}" @selected(($workOrder->zammad_state ?? \App\Support\Zammad\WorkOrderStates::zammadStateFor($workOrder->status)) === $state)>{{ $state }}</option>
-                    @endforeach
-                </select>
-                <button class="{{ $button }}">Aggiorna stato</button>
-            </form>
-            @if ($workOrder->intervention_mode || $workOrder->zammad_group)
-                <p class="mt-3 text-xs text-ink-500">{{ $workOrder->intervention_mode }}@if ($workOrder->intervention_mode && $workOrder->zammad_group) · @endif{{ $workOrder->zammad_group }}</p>
-            @endif
-            @if ($workOrder->zammad_owner_email)
-                <p class="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-700">Su Zammad il ticket è assegnato a {{ $workOrder->zammad_owner_name }} ({{ $workOrder->zammad_owner_email }}), che non ha un utente nel gestionale: crealo per assegnargli l'ordine.</p>
-            @endif
-            @unless ($workOrder->customer_site_id)
-                <p class="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-700">Cliente da associare: modifica l'ordine dall'elenco e scegli la sede.</p>
-            @endunless
-        </section>
-    @endif
+    @unless ($workOrder->customer_site_id)
+        <p class="mt-6 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-700">Cliente da associare: modifica l'ordine dall'elenco e scegli la sede.</p>
+    @endunless
 
-    @if ($allowed->isNotEmpty())
+    @php($canReopen = $canComplete && in_array($workOrder->status, ['completed', 'cancelled'], true))
+    @if ($allowed->isNotEmpty() || $canReopen)
         <section class="mt-6 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
             <h3 class="font-semibold text-ink-900">Stato dell'ordine</h3>
             <div class="mt-3 flex flex-wrap gap-2">
@@ -111,6 +79,12 @@
                         <button class="rounded-lg border px-3 py-2 text-sm font-medium {{ $to === 'completed' ? 'border-success-200 bg-success-50 text-success-700' : ($to === 'cancelled' ? 'border-critical-200 text-critical-700' : 'border-ink-200 text-ink-700') }}">{{ $label }}</button>
                     </form>
                 @endforeach
+                @if ($canReopen)
+                    <form method="POST" action="{{ route('work-orders.reopen', $workOrder) }}">
+                        @csrf @method('PATCH')
+                        <button class="rounded-lg border border-ink-200 px-3 py-2 text-sm font-medium text-ink-700">Riapri ordine</button>
+                    </form>
+                @endif
             </div>
         </section>
     @endif

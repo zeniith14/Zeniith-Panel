@@ -24,10 +24,6 @@ Schedule::command('customers:geocode-sites')->daily();
 // cosi' dashboard e mappa restano istantanee ma sempre aggiornate.
 Schedule::job(new SyncZabbixAlertsJob)->everyTwoMinutes()->name('sync-zabbix-alerts')->withoutOverlapping();
 
-// Rete di sicurezza per il webhook di Zammad: recupera i ticket modificati
-// mentre il webhook non arrivava.
-Schedule::command('zammad:sync-work-orders')->everyFiveMinutes()->withoutOverlapping();
-
 // I documenti cliente rimangono recuperabili per 30 giorni; trascorso il
 // periodo, vengono rimossi anche i file fisici privati associati.
 Schedule::command('customer-folders:purge-trash --days=30')->daily()->withoutOverlapping();

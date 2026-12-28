@@ -9,6 +9,7 @@ use App\Models\SiteAssignment;
 use App\Models\SystemAlert;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\Plugins\PluginRepository;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,6 +21,8 @@ class MapPointsService
 {
     /** Priorità dello stato servizio mostrato in mappa (il migliore vince). */
     private const SERVICE_RANK = ['active' => 0, 'provisioning' => 1, 'validating' => 2, 'pending' => 3, 'suspended' => 4, 'error' => 5, 'released' => 6];
+
+    public function __construct(private readonly PluginRepository $plugins) {}
 
     /**
      * @param  Collection<int, CustomerSite>  $sites
@@ -132,7 +135,7 @@ class MapPointsService
      */
     private function nodePoints(): array
     {
-        if (! class_exists(InfrastructurePop::class)) {
+        if (! $this->plugins->isEnabled('panel/isp-network')) {
             return [];
         }
 
@@ -150,7 +153,7 @@ class MapPointsService
      */
     private function brasPoints(): array
     {
-        if (! class_exists(NetworkAccessServer::class)) {
+        if (! $this->plugins->isEnabled('panel/isp-network')) {
             return [];
         }
 

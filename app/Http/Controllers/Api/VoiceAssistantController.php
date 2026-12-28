@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\FindCustomerByPhone;
 use App\Actions\FindCustomerBySpokenName;
+use App\Actions\FindOperatorBySpokenName;
 use App\Actions\OpenSecretaryTicket;
 use App\Actions\OpenVoiceTicket;
 use App\Http\Controllers\Controller;
@@ -16,7 +17,6 @@ use App\Http\Requests\StoreVoiceTicketRequest;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Services\FreeRadiusService;
-use App\Services\ZammadApiService;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -76,16 +76,16 @@ class VoiceAssistantController extends Controller
     }
 
     /**
-     * Cerca un operatore Zammad dal nome detto a voce - usato dal segretario
+     * Cerca un utente del pannello dal nome detto a voce - usato dal segretario
      * per assegnare il ticket senza dover conoscere gli id degli utenti.
      */
-    public function findOperator(FindVoiceOperatorRequest $request, ZammadApiService $zammad): JsonResponse
+    public function findOperator(FindVoiceOperatorRequest $request, FindOperatorBySpokenName $find): JsonResponse
     {
-        $operator = $zammad->searchUser($request->string('name')->toString());
+        $operator = $find($request->string('name')->toString());
 
         return response()->json($operator === null
             ? ['status' => 'none']
-            : ['status' => 'found', 'operator' => $operator]);
+            : ['status' => 'found', 'operator' => $operator->only(['id', 'name'])]);
     }
 
     /** Ticket dettato dal segretario vocale: titolo e descrizione a voce, cliente cercato in anagrafica. */
@@ -102,7 +102,7 @@ class VoiceAssistantController extends Controller
         );
 
         if (isset($result['error'])) {
-            return response()->json(['message' => $result['error']], $result['error'] === 'zammad_ticket_not_created' ? 502 : 422);
+            return response()->json(['message' => $result['error']], $result['error'] === 'ticket_not_created' ? 502 : 422);
         }
 
         return response()->json($result, 201);
@@ -125,7 +125,7 @@ class VoiceAssistantController extends Controller
         );
 
         if (isset($result['error'])) {
-            return response()->json(['message' => $result['error']], $result['error'] === 'zammad_ticket_not_created' ? 502 : 422);
+            return response()->json(['message' => $result['error']], $result['error'] === 'ticket_not_created' ? 502 : 422);
         }
 
         return response()->json($result, 201);

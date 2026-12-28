@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PluginsController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\SystemLogController;
 use App\Http\Controllers\Admin\UsersController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Auth\MapController;
 use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustomerFolderController;
+use App\Http\Controllers\CustomerRecordController;
 use App\Http\Controllers\CustomerSiteController;
 use App\Http\Controllers\CustomerSiteDiagnosticsController;
 use App\Http\Controllers\DashboardController;
@@ -26,20 +28,21 @@ use App\Http\Controllers\Settings\CustomerSitePositionsController;
 use App\Http\Controllers\Settings\DocumentPlaceholdersController;
 use App\Http\Controllers\Settings\WorkOrderOperationTemplateController;
 use App\Http\Controllers\SystemAlertWorkOrderController;
-use App\Http\Controllers\TicketsController;
 use App\Http\Controllers\WorkOrderActivityController;
 use App\Http\Controllers\WorkOrdersController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
 
-// Wizard di installazione: database (passo 1) e creazione del root (passo
-// 2), interamente da browser. Protetto da EnsureAppIsInstalled (vedi
+// Wizard di installazione: database (passo 1), plugin (passo 2) e creazione
+// del root (passo 3), interamente da browser. Protetto da EnsureAppIsInstalled (vedi
 // bootstrap/app.php) che reindirizza qui qualunque richiesta finché
 // l'installazione non è completa, e dai controlli dentro InstallController
 // che bloccano queste rotte per sempre una volta completata.
 Route::get('/install', [InstallController::class, 'showDatabase'])->name('install.database');
 Route::post('/install', [InstallController::class, 'storeDatabase'])->name('install.database.store');
+Route::get('/install/plugins', [InstallController::class, 'showPlugins'])->name('install.plugins');
+Route::post('/install/plugins', [InstallController::class, 'storePlugins'])->name('install.plugins.store');
 Route::get('/install/admin', [InstallController::class, 'showAdmin'])->name('install.admin');
 Route::post('/install/admin', [InstallController::class, 'storeAdmin'])->name('install.admin.store');
 
@@ -103,6 +106,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::delete('/admin/roles/{role}', [RolesController::class, 'destroy'])
             ->name('admin.roles.destroy');
+
+        Route::get('/admin/plugins', [PluginsController::class, 'index'])
+            ->name('admin.plugins.index');
+
+        Route::post('/admin/plugins/enable', [PluginsController::class, 'enable'])
+            ->name('admin.plugins.enable');
+
+        Route::post('/admin/plugins/disable', [PluginsController::class, 'disable'])
+            ->name('admin.plugins.disable');
 
         Route::get('/system/logs', [SystemLogController::class, 'index'])
             ->name('system.logs.index');
@@ -185,12 +197,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:clients.view')
         ->name('clients.show');
 
+    // Scheda cliente: cronologia, note e attività (pagina React, risposte JSON).
+    Route::prefix('/clients/{customer}/record')->name('clients.record.')->group(function () {
+        Route::get('/', [CustomerRecordController::class, 'show'])->middleware('permission:clients.view')->name('show');
+
+        Route::middleware('permission:clients.notes')->group(function () {
+            Route::post('/notes', [CustomerRecordController::class, 'storeNote'])->name('notes.store');
+            Route::delete('/notes/{note}', [CustomerRecordController::class, 'destroyNote'])->name('notes.destroy');
+            Route::post('/activities', [CustomerRecordController::class, 'storeActivity'])->name('activities.store');
+            Route::put('/activities/{activity}', [CustomerRecordController::class, 'updateActivity'])->name('activities.update');
+            Route::patch('/activities/{activity}/completed', [CustomerRecordController::class, 'completeActivity'])->name('activities.complete');
+            Route::delete('/activities/{activity}', [CustomerRecordController::class, 'destroyActivity'])->name('activities.destroy');
+        });
+    });
+
     Route::middleware('permission:clients.edit')->scopeBindings()->group(function () {
         Route::post('/clients/{customer}/sites', [CustomerSiteController::class, 'store'])->name('clients.sites.store');
         Route::put('/clients/{customer}/sites/{site}', [CustomerSiteController::class, 'update'])->name('clients.sites.update');
         Route::delete('/clients/{customer}/sites/{site}', [CustomerSiteController::class, 'destroy'])->name('clients.sites.destroy');
     });
-
 
     Route::prefix('/clients/{customer}/sites/{site}/services/{assignment}/contracts')->name('contracts.')->scopeBindings()->group(function () {
         Route::get('/', [ContractController::class, 'index'])->middleware('permission:documents.view')->name('index');
@@ -266,8 +291,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/timer/stop', [WorkOrderActivityController::class, 'stopTimer'])->name('timer.stop');
         Route::post('/time-entries', [WorkOrderActivityController::class, 'storeTimeEntry'])->name('time-entries.store');
         Route::post('/notes', [WorkOrderActivityController::class, 'storeNote'])->name('notes.store');
-        Route::post('/ticket', [WorkOrderActivityController::class, 'linkTicket'])->name('ticket.link');
-        Route::delete('/ticket', [WorkOrderActivityController::class, 'unlinkTicket'])->name('ticket.unlink');
     });
 
     Route::get('/work-orders/{workOrder}/attachments/{attachment}', [WorkOrderActivityController::class, 'downloadAttachment'])
@@ -276,30 +299,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:work_orders.view')
         ->name('work-orders.attachments.download');
 
-
-    Route::get('/tickets', [TicketsController::class, 'index'])
-        ->middleware('permission:tickets.view')
-        ->name('tickets.index');
-
-    Route::post('/tickets', [TicketsController::class, 'store'])
-        ->middleware('permission:tickets.create')
-        ->name('tickets.store');
-
-    Route::get('/tickets/{ticketId}', [TicketsController::class, 'show'])
-        ->whereNumber('ticketId')
-        ->middleware('permission:tickets.view')
-        ->name('tickets.show');
-
-    Route::put('/tickets/{ticketId}', [TicketsController::class, 'update'])
-        ->whereNumber('ticketId')
-        ->middleware('permission:tickets.update')
-        ->name('tickets.update');
-
-    Route::post('/tickets/{ticketId}/articles', [TicketsController::class, 'storeArticle'])
-        ->whereNumber('ticketId')
-        ->middleware('permission:tickets.reply')
-        ->name('tickets.articles.store');
-
     // Nessun middleware 'permission:...' qui: quale permesso serve dipende
     // dallo stato di destinazione (e di partenza) della richiesta, non è
     // statico come sulle altre rotte - vedi il controllo dentro
@@ -307,9 +306,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/work-orders/{workOrder}/status', [WorkOrdersController::class, 'updateStatus'])
         ->name('work-orders.update-status');
 
-    // Come sopra: il permesso (move_status o complete) dipende dallo stato scelto.
-    Route::patch('/work-orders/{workOrder}/zammad-state', [WorkOrdersController::class, 'updateZammadState'])
-        ->name('work-orders.update-zammad-state');
+    Route::patch('/work-orders/{workOrder}/reopen', [WorkOrdersController::class, 'reopen'])
+        ->middleware('permission:work_orders.complete')
+        ->name('work-orders.reopen');
 
     Route::get('/work-orders/{workOrder}/report/create', [InterventionReportsController::class, 'create'])
         ->middleware('permission:intervention_reports.create')
@@ -318,7 +317,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/work-orders/{workOrder}/report', [InterventionReportsController::class, 'store'])
         ->middleware('permission:intervention_reports.create')
         ->name('intervention-reports.store');
-
 
     Route::get('/clients/{customer}/diagnostics', [DiagnosticsController::class, 'show'])
         ->middleware('permission:diagnostics.view')
@@ -332,11 +330,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:assets.view')
         ->name('assets.index');
 
-
     Route::get('/map', [MapController::class, 'map'])
         ->middleware('permission:map.view')
         ->name('map');
-
 
     // Posizioni sedi
     Route::get('/settings/customer-site-positions', [CustomerSitePositionsController::class, 'index'])
@@ -350,7 +346,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/settings/customer-site-positions/{site}/geocode', [CustomerSitePositionsController::class, 'geocode'])
         ->middleware('permission:site_positions.edit')
         ->name('settings.customer-site-positions.geocode');
-
 
     /*
     |--------------------------------------------------------------------------

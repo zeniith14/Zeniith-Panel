@@ -46,4 +46,17 @@ class DocumentsArchiveTest extends TestCase
 
         $response->assertOk()->assertSee('Preventivo Beta')->assertDontSee('Contratto Beta');
     }
+
+    public function test_it_filters_by_customer(): void
+    {
+        $customer = Customer::factory()->create(['name' => 'Gamma S.r.l.']);
+        Document::factory()->create(['customer_id' => $customer->id, 'title' => 'Contratto Gamma']);
+        Document::factory()->create(['title' => 'Contratto Delta']);
+
+        $this->actingAs($this->userWith('documents.view'))
+            ->get(route('documents.index', ['customer_id' => $customer->id]))
+            ->assertOk()
+            ->assertSee('Contratto Gamma')
+            ->assertDontSee('Contratto Delta');
+    }
 }

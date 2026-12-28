@@ -1,0 +1,14 @@
+{
+    "name": "Danea EasyFatt",
+    "description": "Importa le anagrafiche dei clienti da Danea EasyFatt. Serve solo se usi già Danea.",
+    "icon": "refresh-cw",
+    "default": false,
+    "permissions": {
+        "danea": {
+            "label": "Fatturazione (Danea)",
+            "actions": {
+                "view": "Vedere"
+            }
+        }
+    }
+}

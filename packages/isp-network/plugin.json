@@ -1,0 +1,42 @@
+{
+    "name": "Rete",
+    "description": "POP, rack, nodi e collegamenti, BRAS e FreeRADIUS, blocchi IP, subnet e assegnazioni.",
+    "icon": "server",
+    "default": true,
+    "permissions": {
+        "clients_credentials": {
+            "label": "Credenziali PPPoE/IP (scheda cliente)",
+            "actions": {
+                "view": "Vedere"
+            }
+        },
+        "network_status": {
+            "label": "Network Status",
+            "actions": {
+                "view": "Vedere"
+            }
+        },
+        "infrastructure": {
+            "label": "Infrastruttura Zeniith",
+            "actions": {
+                "view": "Vedere",
+                "edit": "Gestire nodi, POP e rack"
+            }
+        },
+        "ip_inventory": {
+            "label": "Infrastruttura: IP pubblici e subnet",
+            "actions": {
+                "view": "Vedere",
+                "edit": "Gestire blocchi, subnet e indirizzi"
+            }
+        },
+        "freeradius_settings": {
+            "label": "Impostazioni: integrazione FreeRADIUS",
+            "actions": {
+                "view": "Vedere",
+                "edit": "Modificare",
+                "delete": "Eliminare"
+            }
+        }
+    }
+}

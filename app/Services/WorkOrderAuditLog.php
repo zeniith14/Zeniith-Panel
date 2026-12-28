@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 class WorkOrderAuditLog
 {
     /** Campi dell'ordine di cui si tiene traccia nelle modifiche. */
-    private const TRACKED = ['title', 'description', 'status', 'zammad_state', 'priority', 'technician_id', 'scheduled_start', 'scheduled_end', 'customer_site_id'];
+    private const TRACKED = ['title', 'description', 'status', 'priority', 'technician_id', 'scheduled_start', 'scheduled_end', 'customer_site_id'];
 
     /**
      * @param  array<string, mixed>  $meta
@@ -48,7 +48,7 @@ class WorkOrderAuditLog
             return;
         }
 
-        if (in_array(array_keys($changes), [['status'], ['status', 'zammad_state']], true)) {
+        if (array_keys($changes) === ['status']) {
             $this->record($workOrder, 'status_changed', $changes['status'], $user);
 
             return;

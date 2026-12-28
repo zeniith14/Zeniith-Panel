@@ -1,0 +1,14 @@
+{
+    "name": "Analisi",
+    "description": "Ricavi ricorrenti per piano, clienti persi e, se attivi, dati di fatturazione e pipeline.",
+    "icon": "bar-chart",
+    "default": true,
+    "permissions": {
+        "analytics": {
+            "label": "Dashboard analitica",
+            "actions": {
+                "view": "Vedere"
+            }
+        }
+    }
+}

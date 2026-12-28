@@ -3,7 +3,6 @@
 namespace Modules\DaneaSync;
 
 use App\Models\Customer;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\DaneaSync\Http\Middleware\VerifyDaneaSyncToken;
@@ -16,9 +15,8 @@ use Modules\DaneaSync\Models\DaneaCustomerProfile;
  * l'endpoint /api/danea/sync protetto da token.
  *
  * Senza questo plugin installato, il core continua a funzionare: i punti
- * di core che arricchiscono i dati cliente con quelli Danea (vedi
- * ZammadApiService, CreateZammadSecretaryContacts) controllano prima se
- * la relazione esiste (Customer::isRelation('daneaProfile')).
+ * di core che arricchiscono i dati cliente con quelli Danea controllano
+ * prima se la relazione esiste (Customer::isRelation('daneaProfile')).
  */
 class DaneaSyncServiceProvider extends ServiceProvider
 {

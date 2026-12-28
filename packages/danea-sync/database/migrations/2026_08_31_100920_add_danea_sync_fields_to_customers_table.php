@@ -16,7 +16,11 @@ return new class extends Migration
             $table->string('danea_extra1')->nullable()->after('danea_internal_id');
             $table->boolean('has_connectivity_services')->default(false)->after('danea_extra1');
             $table->timestamp('danea_synced_at')->nullable()->after('has_connectivity_services');
-            $table->timestamp('danea_excluded_at')->nullable()->after('danea_synced_at');
+
+            // La crea anche il core, che la usa pure senza questo plugin.
+            if (! Schema::hasColumn('customers', 'danea_excluded_at')) {
+                $table->timestamp('danea_excluded_at')->nullable()->after('danea_synced_at');
+            }
         });
     }
 

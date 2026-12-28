@@ -18,8 +18,6 @@ class WorkOrder extends Model
     use HasFactory;
 
     protected $fillable = [
-        'zammad_ticket_id',
-        'zammad_ticket_number',
         'customer_site_id',
         'work_order_operation_template_id',
         'title',
@@ -27,11 +25,6 @@ class WorkOrder extends Model
         'scheduled_start',
         'scheduled_end',
         'status',
-        'zammad_state',
-        'zammad_group',
-        'intervention_mode',
-        'zammad_owner_name',
-        'zammad_owner_email',
         'priority',
         'technician_name',
         'technician_id',
@@ -45,9 +38,6 @@ class WorkOrder extends Model
         'paused_at',
         'operation_closed_at',
     ];
-
-    /** Impostato dalla sincronizzazione: la modifica arriva da Zammad e non va rimandata indietro. */
-    public bool $skipZammadPush = false;
 
     protected function casts(): array
     {
@@ -118,7 +108,7 @@ class WorkOrder extends Model
         static::created(function (WorkOrder $workOrder): void {
             $workOrder->forceFill(['code' => sprintf('WO-%s-%06d', now()->format('Y'), $workOrder->id)])->saveQuietly();
 
-            // Un ordine nato da un ticket Zammad può non avere ancora il cliente: il
+            // Un ordine può non avere ancora il cliente: il
             // fascicolo si crea appena viene associato (vedi hook 'updated').
             if ($workOrder->customer_site_id !== null) {
                 app(WorkOrderFolderService::class)->ensure($workOrder);
@@ -190,12 +180,6 @@ class WorkOrder extends Model
             ->sum(fn (WorkOrderTimeEntry $entry) => max(0, (int) $entry->started_at->diffInSeconds(now())));
 
         return $closed + $running;
-    }
-
-    /** Eliminabile se non è legato a un ticket, oppure il ticket è annullato. */
-    public function isDeletable(): bool
-    {
-        return $this->zammad_ticket_id === null || mb_strtolower((string) $this->zammad_state) === 'annullato';
     }
 
     public function technicianDisplayName(): ?string

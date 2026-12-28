@@ -42,39 +42,13 @@ return [
         'token' => env('AUDIT_INGEST_TOKEN'),
     ],
 
-    // Integrazione col ticketing Zammad già in uso (non ne creiamo uno
-    // nuovo): ogni Cliente diventa un'Organizzazione su Zammad. Token da
-    // Admin -> Il mio profilo -> Token API su un utente con permessi
-    // sulle Organizzazioni.
-    'zammad' => [
-        'url' => env('ZAMMAD_URL'),
-        'token' => env('ZAMMAD_API_TOKEN'),
-        'verify_ssl' => env('ZAMMAD_VERIFY_SSL', true),
-        'ca_path' => env('ZAMMAD_CA_PATH'),
-        'webhook_token' => env('ZAMMAD_WEBHOOK_TOKEN'),
-        // Gruppo su cui aprire il ticket di un ordine di lavoro creato a mano.
-        'work_order_group' => env('ZAMMAD_WORK_ORDER_GROUP', 'Operatori::Supporto Tecnico'),
-    ],
-
     // Assistente vocale AI (GUI-CHIAMATE): token bearer statico per gli
-    // endpoint /api/voice/*, più i valori fissi con cui apre i ticket
-    // Zammad. I nomi interni dei campi personalizzati (tipo ticket, modalità
-    // intervento) e l'utente proprietario si possono forzare da env; se
-    // vuoti vengono cercati via API Zammad per etichetta/nome.
+    // endpoint /api/voice/*, più tipologia e assegnatario dei ticket che apre.
+    // La tipologia deve esistere tra quelle configurate nell'assistenza.
     'voice_ai' => [
         'token' => env('VOICE_AI_TOKEN'),
-        'zammad_group' => env('VOICE_AI_ZAMMAD_GROUP', 'Operatori'),
-        'zammad_owner_name' => env('VOICE_AI_ZAMMAD_OWNER', 'Operatore'),
-        'zammad_owner_id' => env('VOICE_AI_ZAMMAD_OWNER_ID'),
-        'zammad_priority' => env('VOICE_AI_ZAMMAD_PRIORITY', '2 normal'),
-        'zammad_type_field' => env('VOICE_AI_ZAMMAD_TYPE_FIELD'),
-        'ticket_type' => env('VOICE_AI_TICKET_TYPE', 'Internet'),
-        'zammad_mode_field' => env('VOICE_AI_ZAMMAD_MODE_FIELD'),
-        'intervention_mode' => env('VOICE_AI_INTERVENTION_MODE', 'Remoto'),
-        // Stato del ticket del segretario vocale in base alla modalità scelta
-        // a voce: da remoto resta aperto, in sede passa in lavorazione.
-        'state_remote' => env('VOICE_AI_STATE_REMOTE', 'open'),
-        'state_on_site' => env('VOICE_AI_STATE_ON_SITE', 'In lavorazione'),
+        'ticket_type' => env('VOICE_AI_TICKET_TYPE', 'Guasto'),
+        'ticket_assignee' => env('VOICE_AI_TICKET_ASSIGNEE'),
     ],
 
     'relay' => [

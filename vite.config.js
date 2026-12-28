@@ -13,7 +13,7 @@ const pluginEntries = readdirSync('packages')
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', ...pluginEntries],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/customer-record/main.tsx', ...pluginEntries],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

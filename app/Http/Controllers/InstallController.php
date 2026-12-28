@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Support\EnvFileWriter;
 use App\Support\InstallationStatus;
+use App\Support\Plugins\PluginManager;
+use App\Support\Plugins\PluginRepository;
+use App\Support\Plugins\PluginState;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,21 +15,28 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Pdo\Mysql;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
 
 /**
- * Wizard di installazione in due passi, interamente da browser: niente
+ * Wizard di installazione in tre passi, interamente da browser: niente
  * .env da modificare a mano. Passo 1 sceglie e verifica il database
  * (sqlite, MySQL locale o MySQL/MariaDB cloud - stessa scelta descritta
  * in .env.example, qui però testata dal vivo prima di salvarla) e lancia
- * le migrazioni; passo 2 crea l'utente root. Dopo il passo 2 il middleware
+ * le migrazioni del core; passo 2 sceglie i plugin e crea le loro tabelle;
+ * passo 3 crea l'utente root. Dopo il passo 3 il middleware
  * EnsureAppIsInstalled chiude per sempre l'accesso a queste rotte.
  */
 class InstallController extends Controller
 {
+    public function __construct(
+        private readonly PluginRepository $plugins,
+        private readonly PluginState $pluginState,
+    ) {}
+
     public function showDatabase(): View|RedirectResponse
     {
         if (InstallationStatus::isInstalled()) {
@@ -143,12 +153,65 @@ class InstallController extends Controller
                     Artisan::call('key:generate', ['--force' => true]);
                 }
 
-                Artisan::call('migrate', ['--force' => true]);
-                Artisan::call('db:seed', ['--class' => 'PermissionSeeder', '--force' => true]);
+                $this->migrateCore();
             });
         } catch (LockTimeoutException) {
             return back()->withInput()->withErrors([
                 'db_connection' => 'Installazione già in corso: attendi un paio di minuti e riprova.',
+            ]);
+        }
+
+        return redirect()->route('install.plugins');
+    }
+
+    /**
+     * Solo le tabelle del core: quelle dei plugin arrivano dopo la scelta del
+     * passo 2.
+     */
+    private function migrateCore(): void
+    {
+        $this->pluginState->save([]);
+
+        Artisan::call('migrate', ['--path' => database_path('migrations'), '--realpath' => true, '--force' => true]);
+        Artisan::call('db:seed', ['--class' => 'PermissionSeeder', '--force' => true]);
+
+        // Nessuna scelta fatta: showAdmin() e storeAdmin() rimandano al passo 2.
+        $this->pluginState->forget();
+    }
+
+    public function showPlugins(): View|RedirectResponse
+    {
+        if ($redirect = $this->redirectUnlessDatabaseStepIsDone()) {
+            return $redirect;
+        }
+
+        $plugins = $this->plugins->all();
+
+        return view('install.plugins', [
+            'repository' => $this->plugins,
+            'plugins' => $plugins,
+            'selected' => old('plugins', $this->pluginState->enabled() ?? $plugins->where('isDefault', true)->keys()->all()),
+        ]);
+    }
+
+    public function storePlugins(Request $request, PluginManager $manager): RedirectResponse
+    {
+        if ($redirect = $this->redirectUnlessDatabaseStepIsDone()) {
+            return $redirect;
+        }
+
+        $data = $request->validate([
+            'plugins' => ['nullable', 'array'],
+            'plugins.*' => ['string', Rule::in($this->plugins->all()->keys())],
+        ]);
+
+        try {
+            $manager->enableOnly($data['plugins'] ?? []);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withInput()->withErrors([
+                'plugins' => 'Preparazione dei plugin non riuscita: '.$e->getMessage(),
             ]);
         }
 
@@ -157,12 +220,8 @@ class InstallController extends Controller
 
     public function showAdmin(): View|RedirectResponse
     {
-        if (InstallationStatus::isInstalled()) {
-            return redirect()->route('login');
-        }
-
-        if (! InstallationStatus::isDatabaseReady()) {
-            return redirect()->route('install.database');
+        if ($redirect = $this->redirectUnlessPluginStepIsDone()) {
+            return $redirect;
         }
 
         return view('install.admin');
@@ -170,12 +229,8 @@ class InstallController extends Controller
 
     public function storeAdmin(Request $request): RedirectResponse
     {
-        if (InstallationStatus::isInstalled()) {
-            return redirect()->route('login');
-        }
-
-        if (! InstallationStatus::isDatabaseReady()) {
-            return redirect()->route('install.database');
+        if ($redirect = $this->redirectUnlessPluginStepIsDone()) {
+            return $redirect;
         }
 
         $data = $request->validate([
@@ -201,6 +256,21 @@ class InstallController extends Controller
         auth()->login($user);
 
         return redirect()->route('dashboard')->with('status', 'Installazione completata. Benvenuto in Zeniith Panel.');
+    }
+
+    private function redirectUnlessDatabaseStepIsDone(): ?RedirectResponse
+    {
+        return match (true) {
+            InstallationStatus::isInstalled() => redirect()->route('login'),
+            ! InstallationStatus::isDatabaseReady() => redirect()->route('install.database'),
+            default => null,
+        };
+    }
+
+    private function redirectUnlessPluginStepIsDone(): ?RedirectResponse
+    {
+        return $this->redirectUnlessDatabaseStepIsDone()
+            ?? ($this->pluginState->enabled() === null ? redirect()->route('install.plugins') : null);
     }
 
     /**

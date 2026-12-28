@@ -96,7 +96,11 @@ class RolesController extends Controller
     {
         DB::transaction(function () use ($request, $role) {
             $role->update(['name' => $request->validated('name')]);
-            $role->syncPermissions($request->validated('permissions') ?? []);
+
+            // Quelli che la pagina non mostra (es. di un plugin spento) non
+            // sono stati tolti dall'utente: restano assegnati.
+            $hidden = $role->permissions->pluck('name')->diff(PermissionCatalog::allPermissionNames());
+            $role->syncPermissions([...$request->validated('permissions') ?? [], ...$hidden]);
         });
 
         return redirect()

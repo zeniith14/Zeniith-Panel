@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Models\Customer;
+use App\Models\CustomerSite;
+use App\Models\RecordActivity;
 use App\Models\SiteAssignment;
 use App\Models\User;
 use App\Support\CustomerFolderManager;
+use App\Support\CustomerRecord\CustomerRecordRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +20,7 @@ class ClientsController extends Controller
 {
     public function __construct(
         private readonly CustomerFolderManager $folderManager,
+        private readonly CustomerRecordRegistry $recordRegistry,
     ) {}
 
     public function index(Request $request): View
@@ -73,14 +77,14 @@ class ClientsController extends Controller
         ]);
     }
 
-    public function show(Customer $customer): View
+    public function show(Request $request, Customer $customer): View
     {
         $customer->load([
             'sites' => fn ($query) => $query->orderBy('site_type')->orderBy('name'),
             'sites.assignments' => fn ($query) => $query->orderBy('service_type'),
             'sites.workOrders' => fn ($query) => $query->orderByDesc('scheduled_start'),
             'sites.workOrders.interventionReport',
-            'sites.ipAssignments.ipAddress',
+            ...((new CustomerSite)->isRelation('ipAssignments') ? ['sites.ipAssignments.ipAddress'] : []),
             'sites.activeAssetAssignments.asset.profile',
             'systemAlerts' => fn ($query) => $query
                 ->where('title', 'Minaccia rilevata (Safety Scanner)')
@@ -92,7 +96,15 @@ class ClientsController extends Controller
         return view('clients.show', [
             'customer' => $customer,
             'folderRoot' => $this->folderManager->rootFor($customer),
-            'assignableUsers' => User::query()->orderBy('name')->get(['id', 'name']),
+            'counters' => $this->recordRegistry->counters($customer, $request->user()),
+            'recordConfig' => [
+                'baseUrl' => route('clients.record.show', $customer),
+                'canWrite' => $request->user()->can('clients.notes'),
+                'userId' => $request->user()->id,
+                'users' => User::query()->orderBy('name')->get(['id', 'name']),
+                'activityTypes' => RecordActivity::TYPES,
+                'icons' => config('icons'),
+            ],
         ]);
     }
 

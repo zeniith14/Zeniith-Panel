@@ -76,7 +76,7 @@
         <div class="rounded-2xl border border-dashed border-ink-200 bg-ink-50/50 px-6 py-4 text-sm text-ink-600">
             <x-icon name="signal" class="mr-1.5 inline h-4 w-4 text-ink-400" />
             La diagnostica di rete (Zabbix/RADIUS) si configura <strong>per singola sede</strong>, non qui: vai alla tab
-            <a href="{{ route('clients.show', $customer) }}" class="font-medium text-brand-600 hover:underline">Sedi e servizi</a>
+            <a href="{{ route('clients.show', $customer) }}#sedi" class="font-medium text-brand-600 hover:underline">Sedi e servizi</a>
             nella scheda cliente.
         </div>
     @endif

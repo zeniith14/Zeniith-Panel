@@ -2,25 +2,17 @@
 
 namespace Tests\Unit;
 
-use App\Jobs\SyncCustomerToZammadJob;
 use App\Models\Customer;
 use App\Models\User;
 use App\Support\CustomerFolderManager;
 use App\Support\FolderPermissionResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class FolderPermissionResolverTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        Queue::fake([SyncCustomerToZammadJob::class]);
-    }
 
     public function test_root_always_has_manage_access(): void
     {

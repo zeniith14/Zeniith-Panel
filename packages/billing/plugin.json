@@ -1,0 +1,17 @@
+{
+    "name": "Fatturazione",
+    "description": "Scadenziario interno di fatture e pagamenti dei clienti. Non emette fatture elettroniche.",
+    "icon": "credit-card",
+    "default": true,
+    "permissions": {
+        "billing": {
+            "label": "Fatturazione (tracking interno)",
+            "actions": {
+                "view": "Vedere lo scadenziario",
+                "create": "Creare fatture",
+                "edit": "Registrare pagamenti e annullare fatture",
+                "delete": "Eliminare (solo senza pagamenti registrati)"
+            }
+        }
+    }
+}

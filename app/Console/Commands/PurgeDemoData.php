@@ -66,7 +66,8 @@ class PurgeDemoData extends Command
         // stessa tramite parent_id).
         Schema::disableForeignKeyConstraints();
 
-        foreach (self::TABLES as $table) {
+        // Le tabelle di un plugin mai attivato non esistono.
+        foreach (array_filter(self::TABLES, Schema::hasTable(...)) as $table) {
             DB::table($table)->truncate();
             $this->line("  Svuotata: {$table}");
         }

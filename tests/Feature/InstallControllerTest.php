@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\EnsureAppIsInstalled;
 use App\Models\User;
+use App\Support\Plugins\PluginState;
 use Illuminate\Foundation\Providers\FoundationServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +18,7 @@ use Tests\TestCase;
  * database), perché scrive davvero nel file .env del progetto
  * (EnvFileWriter) - farlo girare dentro la suite di test sovrascriverebbe
  * l'.env reale di chi lancia "php artisan test". I test seguenti coprono
- * invece il cancello (EnsureAppIsInstalled) e il passo 2 (creazione root),
+ * invece il cancello (EnsureAppIsInstalled) e il passo 3 (creazione root),
  * che non toccano il filesystem.
  */
 class InstallControllerTest extends TestCase
@@ -29,6 +30,14 @@ class InstallControllerTest extends TestCase
         parent::setUp();
 
         $this->withMiddleware(EnsureAppIsInstalled::class);
+        $this->app->make(PluginState::class)->save([]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->app->make(PluginState::class)->forget();
+
+        parent::tearDown();
     }
 
     public function test_any_page_redirects_to_the_installer_when_no_root_user_exists(): void
@@ -43,9 +52,44 @@ class InstallControllerTest extends TestCase
 
         $this->get(route('install.database'))->assertRedirect(route('login'));
         $this->get(route('install.admin'))->assertRedirect(route('login'));
+        $this->get(route('install.plugins'))->assertRedirect(route('login'));
+        $this->post(route('install.plugins.store'), ['plugins' => []])->assertRedirect(route('login'));
         $this->post(route('install.database.store'), ['db_type' => 'sqlite'])->assertRedirect(route('login'));
         $this->post(route('install.admin.store'))->assertRedirect(route('login'));
         $this->assertSame(1, User::query()->count());
+    }
+
+    public function test_the_admin_step_waits_for_the_plugin_choice(): void
+    {
+        $this->app->make(PluginState::class)->forget();
+
+        $this->get(route('install.admin'))->assertRedirect(route('install.plugins'));
+        $this->post(route('install.admin.store'), $this->adminData())->assertRedirect(route('install.plugins'));
+
+        $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_the_plugin_step_enables_the_chosen_plugins_and_what_they_require(): void
+    {
+        $this->get(route('install.plugins'))->assertOk()->assertSee('Servizi e provisioning');
+
+        $this->post(route('install.plugins.store'), ['plugins' => ['panel/isp-provisioning']])
+            ->assertRedirect(route('install.admin'));
+
+        $this->assertEqualsCanonicalizing(
+            ['panel/isp-network', 'panel/isp-provisioning'],
+            $this->app->make(PluginState::class)->enabled(),
+        );
+    }
+
+    public function test_the_plugin_step_accepts_no_plugins_and_rejects_unknown_ones(): void
+    {
+        $this->post(route('install.plugins.store'), ['plugins' => ['panel/inesistente']])
+            ->assertSessionHasErrors('plugins.0');
+
+        $this->post(route('install.plugins.store'))->assertRedirect(route('install.admin'));
+
+        $this->assertSame([], $this->app->make(PluginState::class)->enabled());
     }
 
     public function test_the_admin_step_creates_a_root_user_and_logs_them_in(): void

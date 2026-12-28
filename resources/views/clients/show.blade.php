@@ -18,6 +18,12 @@
         'error' => ['label' => 'Errore', 'class' => 'bg-critical-50 text-critical-700'],
     ];
 
+    $customerStatusMeta = [
+        'active' => ['label' => 'Attivo', 'class' => 'bg-success-50 text-success-700'],
+        'suspended' => ['label' => 'Sospeso', 'class' => 'bg-warning-50 text-warning-700'],
+        'archived' => ['label' => 'Archiviato', 'class' => 'bg-ink-100 text-ink-600'],
+    ];
+
     $workOrderMeta = [
         'scheduled' => ['label' => 'Pianificato', 'class' => 'bg-info-50 text-info-700'],
         'in_progress' => ['label' => 'In corso', 'class' => 'bg-warning-50 text-warning-700'],
@@ -50,8 +56,8 @@
 
     @php
         $tourSteps = [
-            ['selector' => '[data-tour="client-header"]', 'title' => 'Scheda cliente', 'text' => 'Anagrafica, contatti e numero di sedi. Da qui apri anche la Diagnostica Rete e la modifica dei dati, se hai i permessi.'],
-            ['selector' => '[data-tour="client-tabs"]', 'title' => 'Le sezioni del cliente', 'text' => 'Raggruppate in 3 aree: Anagrafica & sedi, Assistenza (ordini di lavoro, agenti, apparati), Audit & Sicurezza. Quest\'ultima è visibile solo con un permesso specifico.'],
+            ['selector' => '[data-tour="client-header"]', 'title' => 'Scheda cliente', 'text' => 'Nome e stato del cliente. Da qui scrivi una nota, pianifichi un\'attività e apri cartelle, report e modifica dei dati, se hai i permessi.'],
+            ['selector' => '[data-tour="client-tabs"]', 'title' => 'Le sezioni del cliente', 'text' => 'Panoramica con cronologia, note e attività da fare; poi Sedi e connettività, e Assistenza e apparati.'],
             ['selector' => '[data-tour="client-sites"]', 'title' => 'Sedi e servizi', 'text' => 'Ogni sede del cliente, con i servizi attivi e il loro stato. Da qui, se hai i permessi, configuri anche Zabbix/RADIUS per ogni sede.'],
         ];
     @endphp
@@ -72,69 +78,35 @@
     @endif
 
     {{-- Header cliente --}}
-    <div data-tour="client-header" class="mb-6 flex flex-col gap-6 rounded-2xl border border-ink-200 bg-white p-6 shadow-sm shadow-ink-900/5 sm:flex-row sm:items-center sm:justify-between">
+    <div data-tour="client-header" class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink-200 bg-white px-6 py-5 shadow-sm shadow-ink-900/5">
         <div class="flex items-center gap-4">
             <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-500 text-lg font-semibold text-white">
                 {{ strtoupper(substr($customer->name, 0, 2)) }}
             </span>
             <div>
-                <h2 class="text-xl font-light text-ink-800">{{ $customer->name }}</h2>
-                <p class="mt-0.5 text-sm text-ink-500">
-                    {{ $customer->vat_number ?? '-' }} · Cod. Danea {{ $customer->danea_code ?? '-' }}
+                <h2 class="text-xl font-semibold text-ink-900">{{ $customer->name }}</h2>
+                <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-600">
+                    <span class="zn-badge {{ $customerStatusMeta[$customer->status]['class'] ?? 'bg-ink-100 text-ink-600' }}">{{ $customerStatusMeta[$customer->status]['label'] ?? $customer->status }}</span>
+                    @if ($customer->created_at) Cliente dal {{ $customer->created_at->translatedFormat('j F Y') }} @endif
                 </p>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4 text-sm text-ink-600 sm:gap-6">
-            <div>
-                <p class="text-xs uppercase tracking-wide text-ink-400">Email</p>
-                <p class="font-medium">{{ $customer->email ?? '-' }}</p>
-            </div>
-            <div>
-                <p class="text-xs uppercase tracking-wide text-ink-400">Telefono</p>
-                <p class="font-medium">{{ $customer->phone ?? '-' }}</p>
-            </div>
-            <div>
-                <p class="text-xs uppercase tracking-wide text-ink-400">Sedi</p>
-                <p class="font-medium">{{ $customer->sites->count() }}</p>
-            </div>
-        </div>
-
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
             @can('view', $folderRoot)
                 <a
                     href="{{ route('customer-folders.index', $customer) }}"
-                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
+                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
                 >
                     <x-icon name="folder" class="h-4 w-4" />
                     Cartelle
                 </a>
             @endcan
-            @can('documents.view')
-                <a
-                    href="{{ route('quotes.index', $customer) }}"
-                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
-                >
-                    <x-icon name="receipt" class="h-4 w-4" />
-                    Preventivi
-                </a>
-            @endcan
-            @can('billing.view')
-                @if (\Illuminate\Support\Facades\Route::has('billing.invoices.index'))
-                    <a
-                        href="{{ route('billing.invoices.index', ['customer_id' => $customer->id]) }}"
-                        class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
-                    >
-                        <x-icon name="credit-card" class="h-4 w-4" />
-                        Fatturazione
-                    </a>
-                @endif
-            @endcan
             @can('services.control')
                 @if (\Illuminate\Support\Facades\Route::has('clients.control.index'))
                     <a
                         href="{{ route('clients.control.index', $customer) }}"
-                        class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
+                        class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
                     >
                         <x-icon name="bolt" class="h-4 w-4" />
                         Controllo servizi
@@ -144,7 +116,7 @@
             @can('monitoring_reports.view')
                 <a
                     href="{{ route('monitoring-reports.index', $customer) }}"
-                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
+                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
                 >
                     <x-icon name="receipt" class="h-4 w-4" />
                     Report Zabbix
@@ -153,48 +125,143 @@
             @can('clients.edit')
                 <a
                     href="{{ route('clients.edit', $customer) }}"
-                    class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
                 >
                     <x-icon name="cog" class="h-4 w-4" />
                     Modifica
                 </a>
             @endcan
+            @can('clients.notes')
+                <button
+                    type="button"
+                    @click="$dispatch('customer-tab', 'overview'); $dispatch('customer-record:compose', 'activity')"
+                    class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
+                >
+                    <x-icon name="clock" class="h-4 w-4" />
+                    Pianifica attività
+                </button>
+                <button
+                    type="button"
+                    @click="$dispatch('customer-tab', 'overview'); $dispatch('customer-record:compose', 'note')"
+                    class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+                >
+                    <x-icon name="edit" class="h-4 w-4" />
+                    Scrivi nota
+                </button>
+            @endcan
         </div>
     </div>
 
-    {{-- Tabs (Alpine): 3 aree invece delle 6 di prima - ogni area raggruppa
-         sezioni che si consultano insieme nella pratica (una sede e le sue
-         credenziali di connessione; un intervento, l'agente installato e
-         gli apparati sul campo), non solo "una tabella per ogni tabella
-         che avevamo". Vedi sezione 9 della guida per il ragionamento. --}}
-    <div x-data="{ tab: 'profile' }">
-        <div data-tour="client-tabs" class="mb-5 flex gap-1 rounded-xl bg-ink-100/70 p-1 sm:inline-flex">
-            <button
-                @click="tab = 'profile'"
-                type="button"
-                class="relative rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200"
-                :class="tab === 'profile' ? 'text-ink-900' : 'text-ink-500 hover:text-ink-700'"
-            >
-                <span x-show="tab === 'profile'" x-transition class="absolute inset-0 rounded-lg bg-white shadow-sm shadow-ink-900/10"></span>
-                <span class="relative">Anagrafica & sedi</span>
-            </button>
-            <button
-                @click="tab = 'assistance'"
-                type="button"
-                class="relative rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200"
-                :class="tab === 'assistance' ? 'text-ink-900' : 'text-ink-500 hover:text-ink-700'"
-            >
-                <span x-show="tab === 'assistance'" x-transition class="absolute inset-0 rounded-lg bg-white shadow-sm shadow-ink-900/10"></span>
-                <span class="relative">Assistenza
-                    <span class="ml-1 rounded-full bg-brand-100 px-1.5 py-0.5 text-xs font-semibold text-brand-700">{{ $allWorkOrders->count() + $allAssetAssignments->count() }}</span>
-                </span>
-            </button>
+    {{-- Record collegati: i contatori arrivano dal core e dai plugin attivi
+         (App\Support\CustomerRecord), solo per i moduli che l'utente può aprire. --}}
+    @if ($counters->isNotEmpty())
+        <nav aria-label="Record collegati" class="mb-5 flex flex-wrap gap-px overflow-hidden rounded-xl border border-ink-200 bg-ink-200">
+            @foreach ($counters as $counter)
+                <a href="{{ $counter->url }}" class="block min-w-0 grow basis-32 bg-white px-4 py-2.5 transition-colors duration-150 hover:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500">
+                    <span class="flex items-center gap-1.5 text-xs text-ink-600">
+                        <x-icon :name="$counter->icon" class="h-4 w-4 shrink-0 text-brand-500" />
+                        <span class="truncate">{{ $counter->label }}</span>
+                    </span>
+                    <span class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                        <span class="text-lg font-semibold tabular-nums text-ink-900">{{ $counter->count }}</span>
+                        @if ($counter->detail)
+                            <span class="text-xs {{ $counter->alert ? 'font-semibold text-critical-600' : 'text-ink-600' }}">{{ $counter->detail }}</span>
+                        @endif
+                    </span>
+                </a>
+            @endforeach
+        </nav>
+    @endif
+
+    {{-- Aree della scheda. L'ultima aperta si ricorda per questo cliente: dopo
+         aver salvato una sede si torna alle sedi, non alla panoramica. --}}
+    <div
+        x-data="{
+            tab: 'overview',
+            key: 'customer-tab-{{ $customer->id }}',
+            init() {
+                const wanted = location.hash === '#sedi' ? 'profile' : sessionStorage.getItem(this.key);
+                if (['overview', 'profile', 'assistance'].includes(wanted)) this.tab = wanted;
+                this.$watch('tab', (value) => sessionStorage.setItem(this.key, value));
+            },
+        }"
+        @customer-tab.window="tab = $event.detail"
+    >
+        <div data-tour="client-tabs" class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-ink-100/70 p-1 sm:inline-flex">
+            @foreach (['overview' => ['Panoramica', null], 'profile' => ['Sedi e connettività', $customer->sites->count()], 'assistance' => ['Assistenza e apparati', $allWorkOrders->count() + $allAssetAssignments->count()]] as $tabKey => [$tabLabel, $tabCount])
+                <button
+                    @click="tab = '{{ $tabKey }}'"
+                    type="button"
+                    :aria-pressed="tab === '{{ $tabKey }}'"
+                    class="relative whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200"
+                    :class="tab === '{{ $tabKey }}' ? 'text-ink-900' : 'text-ink-600 hover:text-ink-800'"
+                >
+                    <span x-show="tab === '{{ $tabKey }}'" x-transition.opacity.duration.150ms class="absolute inset-0 rounded-lg bg-white shadow-sm shadow-ink-900/10"></span>
+                    <span class="relative">{{ $tabLabel }}
+                        @if ($tabCount)
+                            <span class="ml-1 rounded-full bg-brand-100 px-1.5 py-0.5 text-xs font-semibold text-brand-700">{{ $tabCount }}</span>
+                        @endif
+                    </span>
+                </button>
+            @endforeach
+        </div>
+
+        {{-- Panoramica: cronologia, note e attività (isola React) con i dati a lato --}}
+        <div x-show="tab === 'overview'" class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <section aria-label="Attività del cliente" class="min-w-0 rounded-xl border border-ink-200 bg-white">
+                <div id="customer-record" x-ignore data-config="{{ json_encode($recordConfig) }}">
+                    <noscript><p class="p-5 text-sm">Per vedere la cronologia serve JavaScript attivo nel browser.</p></noscript>
+                </div>
+            </section>
+
+            <aside aria-label="Dati del cliente" class="min-w-0 divide-y divide-ink-100 rounded-xl border border-ink-200 bg-white text-sm">
+                <section class="px-4 py-3.5">
+                    <h3 class="mb-2 font-semibold text-ink-900">Dati principali</h3>
+                    <dl class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 [overflow-wrap:anywhere]">
+                        <dt class="text-ink-600">Email</dt>
+                        <dd>@if ($customer->email)<a href="mailto:{{ $customer->email }}" class="text-brand-600 hover:underline">{{ $customer->email }}</a>@else - @endif</dd>
+                        <dt class="text-ink-600">Telefono</dt>
+                        <dd>@if ($customer->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $customer->phone) }}" class="text-brand-600 hover:underline">{{ $customer->phone }}</a>@else - @endif</dd>
+                        <dt class="text-ink-600">Partita IVA</dt>
+                        <dd>{{ $customer->vat_number ?? '-' }}</dd>
+                        @if ($customer->danea_code)
+                            <dt class="text-ink-600">Cod. Danea</dt>
+                            <dd>{{ $customer->danea_code }}</dd>
+                        @endif
+                    </dl>
+                </section>
+                <section class="px-4 py-3.5">
+                    <div class="mb-1 flex items-center justify-between gap-2">
+                        <h3 class="font-semibold text-ink-900">Sedi e servizi</h3>
+                        <button type="button" @click="tab = 'profile'" class="text-xs font-medium text-brand-600 hover:underline">Gestisci</button>
+                    </div>
+                    <ul class="divide-y divide-ink-100">
+                        @forelse ($customer->sites as $site)
+                            <li class="py-2">
+                                <p class="flex items-center justify-between gap-2">
+                                    <span class="min-w-0 truncate font-medium text-ink-900">{{ $site->name }}</span>
+                                    <span class="zn-badge shrink-0 {{ $statusMeta[$site->status]['class'] ?? 'bg-ink-100 text-ink-600' }}">{{ $statusMeta[$site->status]['label'] ?? ucfirst($site->status) }}</span>
+                                </p>
+                                @if ($siteAddress = collect([$site->address, $site->city])->filter()->implode(', '))
+                                    <p class="mt-0.5 text-xs text-ink-600">{{ $siteAddress }}</p>
+                                @endif
+                                @if ($site->assignments->isNotEmpty())
+                                    <p class="mt-0.5 text-xs text-ink-600">{{ $site->assignments->map(fn ($assignment) => $assignment->label ?? $assignment->service_type)->implode(', ') }}</p>
+                                @endif
+                            </li>
+                        @empty
+                            <li class="py-2 text-ink-600">Nessuna sede registrata.</li>
+                        @endforelse
+                    </ul>
+                </section>
+            </aside>
         </div>
 
         {{-- Tab "Anagrafica & sedi", sotto-sezione 1: Sedi e servizi --}}
         <div
             id="sedi" data-tour="client-sites"
             x-show="tab === 'profile'"
+            x-cloak
             x-transition:enter="transition ease-spring duration-250"
             x-transition:enter-start="opacity-0 translate-y-2"
             x-transition:enter-end="opacity-100 translate-y-0"
@@ -252,14 +319,16 @@
                                     <x-icon name="signal" class="h-3.5 w-3.5" />
                                     Zabbix/RADIUS
                                 </button>
-                                <button
-                                    type="button"
-                                    @click="$dispatch('open-modal', 'site-ucm-{{ $site->id }}')"
-                                    class="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 py-1 text-xs font-medium text-ink-600 transition hover:bg-ink-50"
-                                >
-                                    <x-icon name="phone" class="h-3.5 w-3.5" />
-                                    Centralino UCM
-                                </button>
+                                @if (\Illuminate\Support\Facades\Route::has('clients.sites.ucm.update'))
+                                    <button
+                                        type="button"
+                                        @click="$dispatch('open-modal', 'site-ucm-{{ $site->id }}')"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 py-1 text-xs font-medium text-ink-600 transition hover:bg-ink-50"
+                                    >
+                                        <x-icon name="phone" class="h-3.5 w-3.5" />
+                                        Centralino UCM
+                                    </button>
+                                @endif
                                 @if ($site->hasUcmIntegration() && \Illuminate\Support\Facades\Route::has('clients.sites.ucm-extensions'))
                                     <a
                                         href="{{ route('clients.sites.ucm-extensions', [$customer, $site]) }}"
@@ -466,21 +535,8 @@
             @endforeach
         @endcan
 
-        @can('tickets.view')
-            <div
-                x-show="tab === 'assistance'"
-                x-cloak
-                class="rounded-2xl border border-brand-100 bg-brand-50/60 p-5 shadow-sm"
-            >
-                <div class="flex flex-wrap items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-600 shadow-sm"><x-icon name="receipt" class="h-5 w-5" /></span>
-                        <div><h3 class="text-sm font-semibold text-ink-900">Ticket assistenza</h3><p class="text-xs text-ink-500">Richieste, conversazioni e stato lavorazione collegati al cliente.</p></div>
-                    </div>
-                    <a href="{{ route('tickets.index', ['customer_id' => $customer->id]) }}" class="rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700">Apri elenco ticket</a>
-                </div>
-            </div>
-        @endcan
+        {{-- Presente solo se il plugin di assistenza è attivo. --}}
+        @includeIf('helpdesk::clients.tickets')
 
         {{-- Tab "Assistenza", sotto-sezione 1: Ordini di lavoro --}}
         <div
@@ -533,6 +589,7 @@
         @can('clients_credentials.view')
         <div
             x-show="tab === 'profile'"
+            x-cloak
             x-transition:enter="transition ease-spring duration-250"
             x-transition:enter-start="opacity-0 translate-y-2"
             x-transition:enter-end="opacity-100 translate-y-0"
@@ -661,3 +718,7 @@
     </div>
 
 @endsection
+
+@push('scripts')
+    @vite('resources/js/customer-record/main.tsx')
+@endpush

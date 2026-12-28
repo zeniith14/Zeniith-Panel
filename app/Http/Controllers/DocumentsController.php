@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Document;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,6 +35,10 @@ class DocumentsController extends Controller
             $query->where('type', $request->string('type'));
         }
 
+        if ($request->filled('customer_id')) {
+            $query->where('customer_id', $request->integer('customer_id'));
+        }
+
         $documents = $query->latest()->paginate(20)->withQueryString();
 
         $kpis = Document::query()->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type');
@@ -43,7 +48,8 @@ class DocumentsController extends Controller
             'kpis' => $kpis,
             'unassignedCount' => Document::query()->whereNull('customer_id')->count(),
             'typeLabels' => self::TYPE_LABELS,
-            'filters' => $request->only('q', 'type'),
+            'filters' => $request->only('q', 'type', 'customer_id'),
+            'filterCustomer' => $request->filled('customer_id') ? Customer::query()->find($request->integer('customer_id'), ['id', 'name']) : null,
         ]);
     }
 }

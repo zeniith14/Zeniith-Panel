@@ -11,7 +11,7 @@ sono detti, e non apre ticket/interventi da solo.
 Obiettivo: quando arriva una chiamata, il bot deve riconoscere il numero,
 salutare il cliente per nome, accorgersi se il gestionale segnala già un
 guasto per lui, fare qualche domanda di verifica di base, e alla fine aprire
-da solo un ticket Zammad + un ordine di lavoro con un riassunto di cosa si
+da solo un ticket + un ordine di lavoro con un riassunto di cosa si
 sono detti - tutto visibile poi nella scheda cliente del gestionale.
 
 Decisioni prese con l'utente:
@@ -57,12 +57,12 @@ voice-api/voice_api.py (/process)
   → alla chiusura chiamata (fine_chiamata=true o timeout sessione):
       POST gestionale /api/voice/calls/{call_id}/finalize
       {transcript, summary, customer_site_id}
-      → il gestionale crea il ticket Zammad + il WorkOrder collegato,
+      → il gestionale crea il ticket + il WorkOrder collegato,
         torna il numero ticket
        ↓
 Gestionale (scheda cliente, nuova tab/sezione "Telefonate AI")
   → elenco chiamate: data/ora, sede, riassunto, trascrizione, esito,
-    link al ticket Zammad e all'ordine di lavoro creati
+    link al ticket e all'ordine di lavoro creati
 ```
 
 ## Lato gestionale (Laravel)
@@ -79,7 +79,7 @@ env `VOICE_AI_TOKEN`) - stesso pattern di `audit.token`/`agent.token`/
 `caller_number`, `started_at`, `ended_at`, `transcript` (json, array di
 `{role, text, at}`), `summary` (text), `outcome` (string:
 `resolved_self_service`/`ticket_created`/`unmatched`/`hangup`),
-`zammad_ticket_id` (nullable), `work_order_id` (nullable, FK).
+`ticket_id` (nullable), `work_order_id` (nullable, FK).
 Modello `VoiceCall` con relazioni `customer()`, `customerSite()`,
 `workOrder()`.
 
@@ -105,12 +105,10 @@ in `routes/api.php`:
   bot tenerla aggiornata).
 - `POST /api/voice/calls/{voiceCall}/finalize` — riceve `transcript`,
   `summary`, `customer_site_id` (se non già impostata). Se c'è un
-  `customer_id` e una `customer_site_id` risolta: crea il ticket Zammad
-  riusando **esattamente** la logica già in
-  `TicketsController::store()`/`ZammadApiService::createTicket()` (stesso
-  flusso `guess:<email>`, stessa sincronizzazione organizzazione) - se il
-  cliente non ha un'email utilizzabile, salta la creazione Zammad ma crea
-  comunque il WorkOrder e lo segnala nella risposta; crea un `WorkOrder`
+  `customer_id` e una `customer_site_id` risolta: crea il ticket
+  con `App\Contracts\TicketDesk`, a cui risponde il plugin di assistenza - se
+  il plugin è spento, crea comunque il WorkOrder e lo segnala nella risposta;
+  crea un `WorkOrder`
   (customer_site_id, title breve dal riassunto, description = summary
   completo, status di default, `technician_id` null = pool non assegnato,
   stesso pattern già usato per gli ordini creati da un `SystemAlert` in
@@ -123,7 +121,7 @@ Ordini di lavoro - `resources/views/clients/show.blade.php`) "Telefonate AI":
 elenco chiamate di quel cliente con data/ora, sede, badge esito colorato
 (stesso stile `zn-badge` delle altre sezioni), riassunto sempre visibile,
 trascrizione completa dentro un `<details>` (stesso pattern già usato per
-"Presenze per PC"), link al ticket Zammad/ordine di lavoro se creati.
+"Presenze per PC"), link al ticket/ordine di lavoro se creati.
 Permesso: riusa `clients.view` (dato scoped al cliente, stesso criterio di
 Safety Scanner/Presenze - nessun nuovo permesso dedicato).
 
@@ -191,6 +189,6 @@ non si tocca quella logica, si aggiunge la macchina a stati SOPRA.
   cliente) - `php artisan test --filter=VoiceAssistantApiTest`.
 - Test manuale end-to-end con una chiamata reale (o simulata via `curl` su
   `/process` con un file audio di prova) una volta collegato il dialplan:
-  verificare saluto corretto, domanda sede se serve, ticket Zammad e
+  verificare saluto corretto, domanda sede se serve, ticket e
   ordine di lavoro creati, e che compaiano nella scheda cliente.
 

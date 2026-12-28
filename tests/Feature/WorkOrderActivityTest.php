@@ -7,7 +7,6 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderTimeEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -97,19 +96,6 @@ class WorkOrderActivityTest extends TestCase
             'body' => 'x', 'files' => [UploadedFile::fake()->create('virus.exe', 10)],
         ])->assertSessionHasErrors('files.0');
         $this->assertDatabaseCount('work_order_notes', 0);
-    }
-
-    public function test_a_ticket_can_be_linked_and_unlinked(): void
-    {
-        config(['services.zammad.url' => 'https://zammad.example', 'services.zammad.token' => 't']);
-        Http::fake(['zammad.example/api/v1/tickets/55' => Http::response(['id' => 55, 'number' => '260055'])]);
-        [$user, $workOrder] = $this->technicianWithOrder('work_orders.log');
-
-        $this->actingAs($user)->post(route('work-orders.ticket.link', $workOrder), ['zammad_ticket_id' => 55])->assertRedirect();
-        $this->assertSame('260055', $workOrder->fresh()->zammad_ticket_number);
-
-        $this->actingAs($user)->delete(route('work-orders.ticket.unlink', $workOrder))->assertRedirect();
-        $this->assertNull($workOrder->fresh()->zammad_ticket_id);
     }
 
     public function test_activity_routes_require_permissions_and_visibility(): void

@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\User;
+use App\Support\PermissionCatalog;
+use App\Support\Plugins\PluginRepository;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
@@ -35,7 +37,7 @@ class DatabaseSeeder extends Seeder
         // lettura, ordini di lavoro, rapporti di intervento) - niente
         // credenziali di rete, audit, fatturazione o impostazioni.
         $tecnico = Role::create(['name' => 'Tecnico', 'guard_name' => 'web']);
-        $tecnico->syncPermissions([
+        $tecnico->syncPermissions(array_intersect([
             'clients.view',
             'work_orders.view',
             'work_orders.move_status',
@@ -44,7 +46,7 @@ class DatabaseSeeder extends Seeder
             'assets.view',
             'network_status.view',
             'map.view',
-        ]);
+        ], PermissionCatalog::allPermissionNames()));
 
         // Un secondo utente di prova con l'azione "Tecnico" sopra, per
         // testare la vista "limitata" senza dover creare un account apposta.
@@ -73,7 +75,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SiteAssignmentSeeder::class,
             WorkOrderSeeder::class,
-            IpNetworkSeeder::class,
+            ...(app(PluginRepository::class)->isEnabled('panel/isp-network') ? [IpNetworkSeeder::class] : []),
             AssetInventorySeeder::class,
             NetworkDiagnosticsSeeder::class,
         ]);

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\SyncCustomerToZammadJob;
 use App\Models\Customer;
 use App\Models\CustomerFolderItem;
 use App\Models\User;
@@ -11,7 +10,6 @@ use App\Support\CustomerFolderManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -25,7 +23,6 @@ class CustomerFolderControllerTest extends TestCase
     {
         parent::setUp();
 
-        Queue::fake([SyncCustomerToZammadJob::class]);
         $this->driveRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'zeniith-customer-folders-'.Str::uuid();
         config(['filesystems.customer_drive_root' => $this->driveRoot]);
     }

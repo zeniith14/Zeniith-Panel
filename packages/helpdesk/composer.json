@@ -1,0 +1,17 @@
+{
+    "name": "panel/helpdesk",
+    "description": "Assistenza clienti: ticket con vista kanban ed elenco, team, stati configurabili, scadenze SLA, conversazione con note interne, attività e collegamento a ordini di lavoro.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "directorytree/imapengine": "^1.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Helpdesk\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Helpdesk\\HelpdeskServiceProvider"] }
+    }
+}

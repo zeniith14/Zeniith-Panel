@@ -1,6 +1,6 @@
 <x-guest-layout>
     <h1 class="mb-1 text-center text-lg font-semibold text-ink-900">Crea l'account amministratore</h1>
-    <p class="mb-6 text-center text-sm text-ink-500">Passo 2 di 2 — questo sarà l'utente root, può fare tutto nel gestionale.</p>
+    <p class="mb-6 text-center text-sm text-ink-500">Passo 3 di 3 — questo sarà l'utente root, può fare tutto nel gestionale.</p>
 
     <form
         method="POST"

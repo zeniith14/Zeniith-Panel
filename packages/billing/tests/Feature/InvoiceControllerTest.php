@@ -77,4 +77,24 @@ class InvoiceControllerTest extends TestCase
 
         $this->actingAs($admin)->delete(route('billing.invoices.destroy', $invoice))->assertForbidden();
     }
+
+    public function test_invoices_appear_in_the_customer_record_only_with_the_permission(): void
+    {
+        $customer = Customer::factory()->create();
+        $invoice = Invoice::factory()->create([
+            'customer_id' => $customer->id, 'number' => null, 'description' => 'Canone gennaio', 'amount' => 1250, 'status' => 'unpaid', 'due_date' => '2020-01-31',
+        ]);
+        $invoice->payments()->create(['amount' => 50, 'paid_at' => now()]);
+
+        $admin = User::factory()->create(['role' => 'root']);
+        $this->actingAs($admin)->get(route('clients.show', $customer))->assertOk()->assertSee('1 scaduta');
+        $this->getJson(route('clients.record.show', $customer))
+            ->assertJsonFragment(['title' => 'Fattura', 'text' => 'Canone gennaio, 1.250,00 €, scadenza 31/01/2020'])
+            ->assertJsonFragment(['title' => 'Pagamento registrato', 'text' => '50,00 €']);
+
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('clients.view');
+        $this->actingAs($viewer)->get(route('clients.show', $customer))->assertOk()->assertDontSee('1 scaduta');
+        $this->getJson(route('clients.record.show', $customer))->assertJsonMissing(['title' => 'Pagamento registrato']);
+    }
 }

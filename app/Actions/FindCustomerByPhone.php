@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\Customer;
+use App\Support\Plugins\PluginRepository;
 use Modules\DaneaSync\Models\DaneaCustomerContact;
 use Modules\DaneaSync\Models\DaneaCustomerProfile;
 
@@ -16,6 +17,8 @@ class FindCustomerByPhone
 {
     /** Sotto questa lunghezza non è un numero ("anonymous", cifre sparse): un interno di 3 cifre si cerca, ma solo con confronto esatto. */
     private const MIN_DIGITS = 3;
+
+    public function __construct(private readonly PluginRepository $plugins) {}
 
     /**
      * @return array{status: 'found'|'ambiguous'|'none', customers: list<Customer>}
@@ -76,9 +79,9 @@ class FindCustomerByPhone
                 $numbers[$customer->id] = $this->split((string) $customer->phone);
             });
 
-        // Dati Danea solo se il plugin danea-sync e' installato: senza,
+        // Dati Danea solo se il plugin danea-sync è attivo: senza,
         // la ricerca resta comunque funzionante sui soli dati del core.
-        if (class_exists(DaneaCustomerProfile::class)) {
+        if ($this->plugins->isEnabled('panel/danea-sync')) {
             DaneaCustomerProfile::query()->whereNotNull('customer_id')->get(['customer_id', 'phone', 'mobile'])
                 ->each(function (DaneaCustomerProfile $profile) use (&$numbers): void {
                     if (isset($numbers[$profile->customer_id])) {
@@ -87,7 +90,7 @@ class FindCustomerByPhone
                 });
         }
 
-        if (class_exists(DaneaCustomerContact::class)) {
+        if ($this->plugins->isEnabled('panel/danea-sync')) {
             DaneaCustomerContact::query()->get(['customer_id', 'phone', 'mobile'])
                 ->each(function (DaneaCustomerContact $contact) use (&$numbers): void {
                     if (isset($numbers[$contact->customer_id])) {

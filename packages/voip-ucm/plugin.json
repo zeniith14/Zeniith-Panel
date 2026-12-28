@@ -1,0 +1,6 @@
+{
+    "name": "Centralino Grandstream UCM",
+    "description": "Collega il centralino di una sede: interni, dipendenti e statistiche delle chiamate.",
+    "icon": "phone",
+    "default": false
+}

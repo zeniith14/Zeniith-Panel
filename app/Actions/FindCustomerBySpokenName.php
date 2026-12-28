@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\Customer;
+use App\Support\Plugins\PluginRepository;
 use Modules\DaneaSync\Models\DaneaCustomerContact;
 use Modules\DaneaSync\Models\DaneaCustomerProfile;
 use Illuminate\Support\Str;
@@ -35,6 +36,8 @@ class FindCustomerBySpokenName
 
     /** Forme societarie scritte anche con i puntini ("S.R.L.", "s.p.a.", "S. r. l."). */
     private const LEGAL_FORMS_PATTERN = '/\b(s\.?\s?r\.?\s?l\.?s?|s\.?\s?p\.?\s?a\.?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?)(?=\W|$)/';
+
+    public function __construct(private readonly PluginRepository $plugins) {}
 
     /**
      * @return array{status: 'found'|'ambiguous'|'none', matches: list<array{customer: Customer, score: int}>}
@@ -94,9 +97,9 @@ class FindCustomerBySpokenName
                 $names[$customer->id][] = (string) $customer->name;
             });
 
-        // Dati Danea solo se il plugin danea-sync e' installato: senza,
+        // Dati Danea solo se il plugin danea-sync è attivo: senza,
         // la ricerca resta comunque funzionante sui soli dati del core.
-        if (class_exists(DaneaCustomerProfile::class)) {
+        if ($this->plugins->isEnabled('panel/danea-sync')) {
             DaneaCustomerProfile::query()->whereNotNull('customer_id')->whereNotNull('contact')->get(['customer_id', 'contact'])
                 ->each(function (DaneaCustomerProfile $profile) use (&$names): void {
                     if (isset($names[$profile->customer_id]) && trim((string) $profile->contact) !== '') {
@@ -105,7 +108,7 @@ class FindCustomerBySpokenName
                 });
         }
 
-        if (class_exists(DaneaCustomerContact::class)) {
+        if ($this->plugins->isEnabled('panel/danea-sync')) {
             DaneaCustomerContact::query()->whereNotNull('name')->get(['customer_id', 'name'])
                 ->each(function (DaneaCustomerContact $contact) use (&$names): void {
                     if (isset($names[$contact->customer_id]) && trim((string) $contact->name) !== '') {

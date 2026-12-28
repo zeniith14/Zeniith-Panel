@@ -1,6 +1,6 @@
 <x-guest-layout>
     <h1 class="mb-1 text-center text-lg font-semibold text-ink-900">Configura il database</h1>
-    <p class="mb-6 text-center text-sm text-ink-500">Passo 1 di 2 — dove vuoi che vivano i dati di Zeniith Panel?</p>
+    <p class="mb-6 text-center text-sm text-ink-500">Passo 1 di 3 — dove vuoi che vivano i dati di Zeniith Panel?</p>
 
     @if ($errors->has('db_connection'))
         <div class="mb-5 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">

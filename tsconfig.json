@@ -16,5 +16,5 @@
         "isolatedModules": true,
         "noEmit": true
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.js", "packages/*/resources/js/**/*.ts", "packages/*/resources/js/**/*.tsx"]
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "resources/js/**/*.js", "packages/*/resources/js/**/*.ts", "packages/*/resources/js/**/*.tsx"]
 }

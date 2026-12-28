@@ -12,6 +12,7 @@
     "require": {
         "php": "^8.4",
         "panel/danea-sync": "@dev",
+        "panel/helpdesk": "@dev",
         "panel/isp-network": "@dev",
         "panel/isp-provisioning": "@dev",
         "panel/voip-ucm": "@dev",
