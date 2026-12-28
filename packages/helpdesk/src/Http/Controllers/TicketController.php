@@ -122,7 +122,10 @@ class TicketController extends Controller
 
         $customers = Customer::query()
             ->when($request->filled('id'), fn (Builder $query) => $query->whereKey($request->integer('id')))
-            ->when($request->filled('q'), fn (Builder $query) => $query->whereLike('name', '%'.addcslashes($request->string('q')->toString(), '%_\\').'%'))
+            ->when($request->filled('q'), function (Builder $query) use ($request): void {
+                $like = '%'.addcslashes($request->string('q')->toString(), '%_\\').'%';
+                $query->where(fn (Builder $match) => $match->whereLike('name', $like)->orWhereLike('code', $like));
+            })
             ->with(['sites.assignments.servicePlan:id,name'])
             ->orderBy('name')->limit(12)->get();
 

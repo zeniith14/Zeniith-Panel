@@ -95,14 +95,21 @@ class MailIntake
         ]);
 
         $ticket = Message::query()->whereIn('email_message_id', $references)->latest('id')->first()?->ticket;
-        if ($ticket !== null || ! preg_match('/\bTK-\d{4}-\d{6,}\b/', $subject, $match)) {
+        if ($ticket !== null) {
             return $ticket;
         }
 
-        $ticket = Ticket::query()->with('customer')->where('number', $match[0])->first();
-        $known = array_map(mb_strtolower(...), [...Contact::emails($ticket?->contact_email), ...Contact::emails($ticket?->customer?->email)]);
+        // Il formato dei numeri si può cambiare: si provano tutte le parole
+        // dell'oggetto che potrebbero essere un codice.
+        preg_match_all('/[A-Za-z0-9](?:[A-Za-z0-9\-\/._]*[A-Za-z0-9])?/', $subject, $words);
+        $codes = array_filter($words[0], fn (string $word): bool => strlen($word) >= 4 && preg_match('/\d/', $word) === 1);
 
-        return in_array($from, $known, true) ? $ticket : null;
+        return Ticket::query()->with('customer')->whereIn('number', $codes)->latest('id')->get()
+            ->first(fn (Ticket $ticket): bool => in_array(
+                $from,
+                array_map(mb_strtolower(...), [...Contact::emails($ticket->contact_email), ...Contact::emails($ticket->customer?->email)]),
+                true,
+            ));
     }
 
     /** Il cliente con quell'indirizzo, solo se è uno e uno soltanto. */

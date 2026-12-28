@@ -4,10 +4,9 @@ namespace Modules\Analytics\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\ServicePlan;
 use App\Models\SiteAssignment;
 use App\Support\Plugins\PluginRepository;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Billing\Models\Invoice;
@@ -37,9 +36,9 @@ class AnalyticsController extends Controller
      * piani sui site assignment attivi. È quello che oggi fatturiamo "a
      * regime", non quanto incassato - per quello c'è la sezione billing.
      *
-     * @return \Illuminate\Support\Collection<int, array{plan: string, mrr: float, count: int}>
+     * @return Collection<int, array{plan: string, mrr: float, count: int}>
      */
-    private function mrrByPlan(): \Illuminate\Support\Collection
+    private function mrrByPlan(): Collection
     {
         return SiteAssignment::query()
             ->where('status', 'active')
@@ -86,8 +85,8 @@ class AnalyticsController extends Controller
             return [
                 'label' => $month->translatedFormat('M Y'),
                 'invoiced' => (float) Invoice::query()
-                    ->whereYear('created_at', $month->year)
-                    ->whereMonth('created_at', $month->month)
+                    ->whereYear('issued_at', $month->year)
+                    ->whereMonth('issued_at', $month->month)
                     ->sum('amount'),
                 'collected' => (float) DB::table('invoice_payments')
                     ->whereYear('paid_at', $month->year)

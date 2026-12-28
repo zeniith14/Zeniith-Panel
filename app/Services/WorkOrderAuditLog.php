@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 class WorkOrderAuditLog
 {
     /** Campi dell'ordine di cui si tiene traccia nelle modifiche. */
-    private const TRACKED = ['title', 'description', 'status', 'priority', 'technician_id', 'scheduled_start', 'scheduled_end', 'customer_site_id'];
+    private const TRACKED = ['code', 'title', 'description', 'status', 'priority', 'technician_id', 'scheduled_start', 'scheduled_end', 'customer_site_id'];
 
     /**
      * @param  array<string, mixed>  $meta

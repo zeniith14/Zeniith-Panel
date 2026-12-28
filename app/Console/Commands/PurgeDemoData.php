@@ -42,6 +42,7 @@ class PurgeDemoData extends Command
         'intervention_reports',
         'documents',
         'work_orders',
+        'external_identifiers',
         'customer_sites',
         'customers',
     ];

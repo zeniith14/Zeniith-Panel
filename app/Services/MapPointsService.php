@@ -2,15 +2,14 @@
 
 namespace App\Services;
 
+use App\Contracts\NetworkOverview;
 use App\Models\CustomerSite;
-use Modules\IspNetwork\Models\InfrastructurePop;
-use Modules\IspNetwork\Models\NetworkAccessServer;
 use App\Models\SiteAssignment;
 use App\Models\SystemAlert;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Support\Plugins\PluginRepository;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Costruisce i punti della mappa per livello (clienti, POP/nodi, BRAS/NAS,
@@ -22,8 +21,6 @@ class MapPointsService
     /** Priorità dello stato servizio mostrato in mappa (il migliore vince). */
     private const SERVICE_RANK = ['active' => 0, 'provisioning' => 1, 'validating' => 2, 'pending' => 3, 'suspended' => 4, 'error' => 5, 'released' => 6];
 
-    public function __construct(private readonly PluginRepository $plugins) {}
-
     /**
      * @param  Collection<int, CustomerSite>  $sites
      * @return array<string, list<array<string, mixed>>>
@@ -31,10 +28,10 @@ class MapPointsService
     public function build(Collection $sites, User $user): array
     {
         $hasIpAssignment = (new SiteAssignment)->isRelation('ipAssignment');
-        $hasCustomerServicesRoute = \Illuminate\Support\Facades\Route::has('customer-services.index');
+        $hasCustomerServicesRoute = Route::has('customer-services.index');
 
         $sites->loadMissing([
-            'customer:id,name,danea_code,status',
+            'customer:id,name,code,status',
             'assignments:id,customer_site_id,service_plan_id,ip_assignment_id,service_type,label,status',
             'assignments.servicePlan:id,name',
             ...($hasIpAssignment ? [
@@ -79,7 +76,7 @@ class MapPointsService
                 'lat' => (float) $site->lat,
                 'lng' => (float) $site->lng,
                 'customer_name' => $site->customer?->name ?? 'Cliente',
-                'customer_code' => $site->customer?->danea_code,
+                'customer_code' => $site->customer?->code,
                 'site_name' => $site->name ?: 'Sede',
                 'address' => $site->fullAddress() ?? 'Indirizzo non disponibile',
                 'client_url' => $canOpenCustomer && $site->customer ? route('clients.show', $site->customer) : null,
@@ -116,53 +113,20 @@ class MapPointsService
             }
         }
 
+        $network = app()->bound(NetworkOverview::class) ? app(NetworkOverview::class) : null;
+
         return [
             'customers' => $customerPoints,
             'alarms' => $alarmPoints,
             'workorders' => $workOrderPoints,
-            'pops' => $this->nodePoints(),
-            'bras' => $this->brasPoints(),
+            // Livelli di rete: solo se un plugin attivo li fornisce.
+            'pops' => $network?->popPoints() ?? [],
+            'bras' => $network?->brasPoints() ?? [],
         ];
     }
 
     private function bestAssignment(CustomerSite $site): ?SiteAssignment
     {
         return $site->assignments->sortBy(fn (SiteAssignment $assignment) => self::SERVICE_RANK[$assignment->status] ?? 9)->first();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function nodePoints(): array
-    {
-        if (! $this->plugins->isEnabled('panel/isp-network')) {
-            return [];
-        }
-
-        return InfrastructurePop::query()->whereNotNull('latitude')->whereNotNull('longitude')
-            ->withCount('nodes')->orderBy('name')->get()
-            ->map(fn (InfrastructurePop $pop) => [
-                'id' => $pop->id, 'lat' => (float) $pop->latitude, 'lng' => (float) $pop->longitude,
-                'code' => $pop->slug, 'name' => $pop->name, 'status' => $pop->status, 'pops' => $pop->nodes_count,
-                'address' => collect([$pop->address, $pop->city])->filter()->implode(', '),
-            ])->all();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function brasPoints(): array
-    {
-        if (! $this->plugins->isEnabled('panel/isp-network')) {
-            return [];
-        }
-
-        return NetworkAccessServer::query()->with(['pop:id,name,latitude,longitude', 'managementIps'])->get()
-            ->filter(fn (NetworkAccessServer $nas) => $nas->pop?->latitude !== null && $nas->pop->longitude !== null)
-            ->map(fn (NetworkAccessServer $nas) => [
-                'id' => $nas->id, 'lat' => (float) $nas->pop->latitude, 'lng' => (float) $nas->pop->longitude,
-                'name' => $nas->name, 'status' => $nas->status, 'pop' => $nas->pop->name,
-                'management_ip' => $nas->managementIps->firstWhere('is_primary', true)?->management_ip ?? $nas->management_ip,
-            ])->values()->all();
     }
 }

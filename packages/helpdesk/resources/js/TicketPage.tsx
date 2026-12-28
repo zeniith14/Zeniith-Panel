@@ -104,7 +104,20 @@ export function TicketPage({ api, id, config, onBack, notify }: Props) {
             <div ref={heading} tabIndex={-1} aria-label={`Ticket ${ticket.number}`} className="mb-4 mt-2 outline-none">
                 <p className="flex items-center gap-2 text-xs text-ink-600">
                     <PriorityMark priority={ticket.priority} name={priority} />
-                    <span className="tabular-nums">{ticket.number}</span>
+                    {config.can.update ? (
+                        <SavedInput
+                            aria-label="Numero del ticket"
+                            title="Clicca per correggere il numero"
+                            required
+                            maxLength={30}
+                            size={Math.max(ticket.number.length, 12)}
+                            value={ticket.number}
+                            onSave={(number) => void run(api.update(id, { number }))}
+                            className={`-mx-1 rounded-md border-0 bg-transparent px-1 py-0.5 text-xs tabular-nums text-ink-600 hover:bg-ink-100 focus:bg-white ${FOCUS}`}
+                        />
+                    ) : (
+                        <span className="tabular-nums">{ticket.number}</span>
+                    )}
                     <span>{config.stages.find((stage) => stage.id === ticket.stage_id)?.name}</span>
                 </p>
                 {config.can.update ? (

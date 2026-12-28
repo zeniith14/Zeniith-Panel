@@ -26,6 +26,7 @@ use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\Settings\ContractSectionsController;
 use App\Http\Controllers\Settings\CustomerSitePositionsController;
 use App\Http\Controllers\Settings\DocumentPlaceholdersController;
+use App\Http\Controllers\Settings\SequencesController;
 use App\Http\Controllers\Settings\WorkOrderOperationTemplateController;
 use App\Http\Controllers\SystemAlertWorkOrderController;
 use App\Http\Controllers\WorkOrderActivityController;
@@ -225,6 +226,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('/clients/{customer}/quotes')->name('quotes.')->group(function () {
         Route::get('/', [QuoteController::class, 'index'])->middleware('permission:documents.view')->name('index');
         Route::post('/', [QuoteController::class, 'store'])->middleware('permission:documents.create')->name('store');
+        Route::put('/{quote}/number', [QuoteController::class, 'updateNumber'])->middleware('permission:documents.create')->name('number.update');
     });
 
     Route::get('/documents', [DocumentsController::class, 'index'])->middleware('permission:documents.view')->name('documents.index');
@@ -251,6 +253,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [ContractSectionsController::class, 'store'])->name('store');
         Route::put('/{section}', [ContractSectionsController::class, 'update'])->name('update');
         Route::delete('/{section}', [ContractSectionsController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('/settings/sequences')->name('settings.sequences.')->middleware('permission:sequences.edit')->group(function () {
+        Route::get('/', [SequencesController::class, 'index'])->name('index');
+        Route::put('/{key}', [SequencesController::class, 'update'])->name('update');
     });
 
     Route::prefix('/settings/document-placeholders')->name('settings.document-placeholders.')->middleware('permission:documents.templates_manage')->group(function () {

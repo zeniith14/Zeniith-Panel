@@ -6,7 +6,7 @@
 
     @php
         $tourSteps = [
-            ['selector' => '[data-tour="client-form-anagrafica"]', 'title' => 'Anagrafica', 'text' => 'Ragione sociale, P.IVA, contatti. Il codice Danea si può lasciare vuoto: se il cliente arriva da Danea viene sincronizzato automaticamente.'],
+            ['selector' => '[data-tour="client-form-anagrafica"]', 'title' => 'Anagrafica', 'text' => 'Ragione sociale, P.IVA, contatti. Il codice cliente si può lasciare vuoto: lo assegna la numerazione.'],
             ['selector' => '[data-tour="client-form-audit"]', 'title' => 'Agente di monitoraggio', 'text' => 'Il bot per questo cliente: attiva solo i moduli che paga (ore, sicurezza, diagnostica di rete, OSINT). La configurazione Zabbix vera e propria si fa dopo, per sede, dalla scheda cliente.'],
         ];
     @endphp

@@ -14,7 +14,7 @@
         @pageshow.window="if ($event.persisted) submitting = false"
         @submit="if (submitting) { $event.preventDefault(); return; } submitting = true; stepIndex = 0; setInterval(() => { stepIndex = (stepIndex + 1) % steps.length }, 1400)"
         x-data="{
-            location: '{{ in_array(old('db_type'), ['mysql', 'pgsql']) ? 'local' : 'device' }}',
+            location: @js(old('db_location', 'device')),
             engine: '{{ old('db_type') === 'pgsql' ? 'pgsql' : (old('db_type') === 'mysql' ? 'mysql' : 'sqlite') }}',
             hostInput: '{{ old('db_host') }}',
             portInput: '{{ old('db_port') }}',
@@ -23,6 +23,9 @@
             passwordInput: '',
             sslCaInput: '{{ old('db_ssl_ca') }}',
             sslModeInput: '{{ old('db_sslmode', 'require') }}',
+
+            connectors: @js(old('connectors', [])),
+            allows(databases) { return this.location !== 'cloud' && databases.includes(this.engine) },
 
             submitting: false,
             stepIndex: 0,
@@ -43,6 +46,7 @@
         }"
     >
         @csrf
+        <input type="hidden" name="db_location" x-bind:value="location">
         <input type="hidden" name="db_type" x-bind:value="dbType">
         <input type="hidden" name="db_host" x-bind:value="finalHost">
         <input type="hidden" name="db_port" x-bind:value="finalPort">
@@ -186,6 +190,33 @@
                 <x-input-error :messages="$errors->get('db_sslmode')" class="mt-2" />
             </div>
         </div>
+
+        {{-- Collegamenti a programmi che lavorano solo su un database locale:
+             si scelgono qui e non compaiono tra i plugin. --}}
+        @if ($connectors->isNotEmpty())
+            <fieldset class="mt-6">
+                <legend class="block text-sm font-medium text-ink-700">Collegamenti <span class="font-normal text-ink-500">(facoltativi)</span></legend>
+                @foreach ($connectors as $connector)
+                    <label
+                        class="mt-1 flex items-start gap-3 rounded-xl border p-4 transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent-300 motion-reduce:transition-none"
+                        :class="! allows(@js($connector->databases)) ? 'cursor-not-allowed border-ink-100 bg-ink-50/50' : (connectors.includes(@js($connector->package)) ? 'cursor-pointer border-brand-600 bg-brand-50/50' : 'cursor-pointer border-ink-200 hover:border-ink-300')"
+                    >
+                        <input
+                            type="checkbox" name="connectors[]" value="{{ $connector->package }}"
+                            x-model="connectors" :disabled="! allows(@js($connector->databases))"
+                            aria-describedby="connector-{{ $loop->index }}-hint"
+                            class="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-400"
+                        >
+                        <span>
+                            <span class="block text-sm font-medium text-ink-800">{{ $connector->name }}</span>
+                            <span class="block text-xs text-ink-500">{{ $connector->description }}</span>
+                            <span id="connector-{{ $loop->index }}-hint" class="mt-1 block text-xs text-ink-600">Disponibile solo con un database locale SQLite o MySQL.</span>
+                        </span>
+                    </label>
+                @endforeach
+                <x-input-error :messages="$errors->get('connectors')" class="mt-2" />
+            </fieldset>
+        @endif
 
         <div class="mt-6">
             <x-primary-button class="w-full" x-bind:disabled="submitting">

@@ -15,6 +15,7 @@ use App\Models\SiteAssignment;
 use App\Models\WorkOrder;
 use App\Services\Documents\ContractGeneratorService;
 use App\Services\Documents\MissingPlaceholderDataException;
+use App\Support\DocumentFolderArchiver;
 use App\Support\Documents\ContractGenerationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
@@ -76,11 +77,15 @@ class ContractController extends Controller
         );
     }
 
-    public function download(Document $document, DocumentVersion $version): StreamedResponse
+    public function download(Document $document, DocumentVersion $version, DocumentFolderArchiver $archiver): StreamedResponse
     {
         abort_unless(Storage::disk('local')->exists($version->path), 404);
 
-        return Storage::disk('local')->download($version->path, sprintf('%s-%d-v%d.pdf', $document->type, $document->id, $version->version_number));
+        $filename = $document->number !== null
+            ? $archiver->filename($document, $version)
+            : sprintf('%s-%d-v%d.pdf', $document->type, $document->id, $version->version_number);
+
+        return Storage::disk('local')->download($version->path, $filename);
     }
 
     public function email(EmailDocumentVersionRequest $request, Document $document, DocumentVersion $version): RedirectResponse
@@ -88,6 +93,11 @@ class ContractController extends Controller
         abort_unless(Storage::disk('local')->exists($version->path), 404);
 
         Mail::to($request->string('to')->toString())->send(new DocumentVersionMail($version, $request->string('note')->toString() ?: null));
+
+        // Il cliente ha ricevuto quel numero: da qui in poi non cambia più.
+        if ($document->number !== null && $document->number_locked_at === null) {
+            $document->update(['number_locked_at' => now()]);
+        }
 
         return back()->with('status', "Documento inviato a {$request->input('to')}.");
     }

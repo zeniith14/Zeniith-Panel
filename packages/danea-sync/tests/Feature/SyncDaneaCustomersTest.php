@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
-use Modules\DaneaSync\Actions\SyncDaneaCustomers;
 use App\Models\Customer;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Modules\DaneaSync\Actions\SyncDaneaCustomers;
+use Modules\DaneaSync\Models\DaneaSyncRun;
+use Modules\DaneaSync\Support\DaneaLink;
 use Tests\TestCase;
 
 class SyncDaneaCustomersTest extends TestCase
@@ -38,7 +42,7 @@ class SyncDaneaCustomersTest extends TestCase
 
         $this->assertSame(1, $result['created']);
         $this->assertSame(0, $result['updated']);
-        $this->assertDatabaseHas('customers', ['danea_code' => 'C001', 'name' => 'Cliente Test']);
+        $this->assertSame('Cliente Test', DaneaLink::query(Customer::class)->where('external_code', 'C001')->sole()->entity->name);
     }
 
     public function test_it_updates_an_existing_customer_instead_of_duplicating_it(): void
@@ -50,30 +54,30 @@ class SyncDaneaCustomersTest extends TestCase
 
         $this->assertSame(0, $result['created']);
         $this->assertSame(1, $result['updated']);
-        $this->assertSame(1, Customer::query()->where('danea_code', 'C002')->count());
-        $this->assertDatabaseHas('customers', ['danea_code' => 'C002', 'name' => 'Nome Nuovo']);
+        $this->assertSame(1, DaneaLink::query(Customer::class)->where('external_code', 'C002')->count());
+        $this->assertSame('Nome Nuovo', DaneaLink::query(Customer::class)->where('external_code', 'C002')->sole()->entity->name);
     }
 
     public function test_it_recovers_instead_of_duplicating_when_another_sync_wins_the_race(): void
     {
-        // Riproduce il bug trovato in code review il 14/09/2026, in modo
-        // deterministico: l'evento "saving" scatta proprio nell'istante tra
-        // il firstOrNew() (che non trova ancora il cliente) e l'INSERT vero
-        // e proprio - iniettiamo lì la riga concorrente, così la nostra
-        // save() incontra DAVVERO il vincolo unique appena aggiunto, non
-        // solo in teoria. upsertCustomer() deve ritentare una volta, trovare
-        // il cliente appena creato dall'altro processo e aggiornarlo -
-        // niente eccezione propagata, niente riga duplicata.
+        // L'altra sincronizzazione salva cliente e collegamento proprio tra la
+        // ricerca (che non li trova) e l'inserimento: il vincolo di unicità
+        // ferma il doppione e il secondo tentativo aggiorna quello esistente.
         $raceTriggered = false;
         Customer::saving(function (Customer $customer) use (&$raceTriggered): void {
-            if ($raceTriggered || $customer->danea_code !== 'C003' || $customer->exists) {
+            if ($raceTriggered || $customer->exists) {
                 return;
             }
             $raceTriggered = true;
-
-            Customer::withoutEvents(
-                fn () => Customer::factory()->create(['danea_code' => 'C003', 'name' => 'Creato Da Un Altro Processo'])
-            );
+            $winner = fn () => DaneaLink::save(Customer::factory()->create(['name' => 'Creato Da Un Altro Processo']), 'C003');
+            $winner();
+            // L'annullamento del tentativo toglie anche la riga concorrente,
+            // che nella realtà sta in un'altra connessione: la si rimette.
+            Event::listen(TransactionRolledBack::class, function () use ($winner): void {
+                if (DaneaLink::query(Customer::class)->where('external_code', 'C003')->doesntExist()) {
+                    $winner();
+                }
+            });
         });
 
         $action = app(SyncDaneaCustomers::class);
@@ -82,20 +86,17 @@ class SyncDaneaCustomersTest extends TestCase
         $this->assertTrue($raceTriggered, 'La corsa simulata non è scattata: il test non ha verificato nulla.');
         $this->assertSame(0, $result['created']);
         $this->assertSame(1, $result['updated']);
-        $this->assertSame(1, Customer::query()->where('danea_code', 'C003')->count());
-        $this->assertDatabaseHas('customers', ['danea_code' => 'C003', 'name' => 'Nome Dalla Sincronizzazione']);
+        $this->assertSame(1, DaneaLink::query(Customer::class)->where('external_code', 'C003')->count());
+        $this->assertSame('Nome Dalla Sincronizzazione', DaneaLink::query(Customer::class)->where('external_code', 'C003')->sole()->entity->name);
     }
 
     public function test_the_database_rejects_a_true_duplicate_danea_code(): void
     {
-        // Prova diretta del vincolo unique aggiunto alla migration: non
-        // passa dall'azione, verifica solo che il database stesso non
-        // permetta più due righe con lo stesso danea_code.
-        Customer::factory()->create(['danea_code' => 'C004']);
+        DaneaLink::save(Customer::factory()->create(), 'C004');
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        Customer::factory()->create(['danea_code' => 'C004']);
+        DaneaLink::save(Customer::factory()->create(), 'C004');
     }
 
     /**
@@ -116,10 +117,11 @@ class SyncDaneaCustomersTest extends TestCase
 
         $this->assertSame(1, $result['created']);
         $this->assertSame(1, $result['failed']);
-        $this->assertDatabaseHas('customers', ['danea_code' => 'C010']);
-        $this->assertDatabaseMissing('customers', ['danea_code' => 'C011']);
+        $this->assertSame(1, DaneaLink::query(Customer::class)->where('external_code', 'C010')->count());
+        $this->assertSame(0, DaneaLink::query(Customer::class)->where('external_code', 'C011')->count());
+        $this->assertDatabaseCount('customers', 1);
 
-        $run = \Modules\DaneaSync\Models\DaneaSyncRun::query()->latest('id')->first();
+        $run = DaneaSyncRun::query()->latest('id')->first();
         $this->assertSame(1, $run->failed_count);
         $this->assertSame('C011', $run->failed_rows[0]['danea_code']);
     }

@@ -18,6 +18,7 @@
         ];
 
         $workOrdersById = $workOrders->getCollection()->keyBy('id')->map(fn ($wo) => [
+            'code' => $wo->code,
             'id' => $wo->id,
             'customer_site_id' => $wo->customer_site_id,
             'title' => $wo->title,
@@ -373,6 +374,13 @@
                                     @endforeach
                                 </select>
                             </div>
+
+                            @if (app(\App\Support\Sequences\SequenceGenerator::class)->isEditable('work_order'))
+                                <div class="md:col-span-2">
+                                    <label for="edit-code" class="mb-1.5 block text-sm font-medium text-ink-700">Codice</label>
+                                    <input type="text" id="edit-code" name="code" required maxlength="30" x-model="editing.code" class="w-full rounded-xl border border-ink-200 px-3 py-2.5 font-mono text-sm text-ink-800 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60">
+                                </div>
+                            @endif
 
                             <div class="md:col-span-2">
                                 <label class="mb-1.5 block text-sm font-medium text-ink-700">Titolo</label>

@@ -5,15 +5,16 @@ namespace Modules\DaneaSync\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerSite;
-use Modules\DaneaSync\Models\DaneaCustomerContact;
-use Modules\DaneaSync\Models\DaneaCustomerProfile;
-use Modules\DaneaSync\Models\DaneaSyncCommand;
-use Modules\DaneaSync\Models\DaneaSyncRun;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Modules\DaneaSync\Models\DaneaCustomerContact;
+use Modules\DaneaSync\Models\DaneaCustomerProfile;
+use Modules\DaneaSync\Models\DaneaSyncCommand;
+use Modules\DaneaSync\Models\DaneaSyncRun;
+use Modules\DaneaSync\Support\DaneaLink;
 
 class DaneaDatabaseController extends Controller
 {
@@ -27,10 +28,11 @@ class DaneaDatabaseController extends Controller
         $profiles = DaneaCustomerProfile::query()
             ->with([
                 'customer.sites' => fn ($query) => $query
-                    ->whereNotNull('danea_site_key')
-                    ->whereNull('danea_excluded_at')
+                    ->whereHas('daneaLink', fn (Builder $link) => $link->whereNull('removed_at'))
+                    ->with('externalIdentifiers')
                     ->orderBy('site_type')
                     ->orderBy('name'),
+                'customer.externalIdentifiers',
                 'customer.daneaContacts' => fn ($query) => $query->orderBy('name'),
             ])
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -53,13 +55,12 @@ class DaneaDatabaseController extends Controller
             'profileCount' => DaneaCustomerProfile::query()->count(),
             'lastSync' => DaneaSyncRun::query()->latest('completed_at')->first(),
             'pendingCommand' => DaneaSyncCommand::query()->where('status', 'pending')->oldest()->first(),
-            'connectivityCount' => Customer::query()
-                ->whereNotNull('danea_synced_at')
-                ->where('has_connectivity_services', true)
+            'connectivityCount' => DaneaLink::query(Customer::class)
+                ->whereNotNull('synced_at')
+                ->where('data->connectivity', true)
                 ->count(),
-            'siteCount' => CustomerSite::query()
-                ->whereNotNull('danea_site_key')
-                ->whereNull('danea_excluded_at')
+            'siteCount' => DaneaLink::query(CustomerSite::class)
+                ->whereNull('removed_at')
                 ->count(),
             'contactCount' => DaneaCustomerContact::query()->count(),
             'fieldGroups' => $this->fieldGroups(),

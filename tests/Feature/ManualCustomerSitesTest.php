@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use Modules\DaneaSync\Actions\SyncDaneaCustomers;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\SiteAssignment;
@@ -10,6 +9,8 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Modules\DaneaSync\Actions\SyncDaneaCustomers;
+use Modules\DaneaSync\Support\DaneaLink;
 use Tests\TestCase;
 
 class ManualCustomerSitesTest extends TestCase
@@ -57,7 +58,7 @@ class ManualCustomerSitesTest extends TestCase
     public function test_a_site_can_be_added_by_hand_and_is_flagged_manual(): void
     {
         $customer = Customer::factory()->create();
-        $legal = CustomerSite::factory()->for($customer)->create(['site_type' => 'legal', 'danea_site_key' => 'legal']);
+        $legal = CustomerSite::factory()->for($customer)->create(['site_type' => 'legal']);
 
         $this->actingAs($this->editor())->post(route('clients.sites.store', $customer), [
             'name' => 'Magazzino Bari', 'address' => 'Via Roma 5', 'city' => 'Bari', 'province' => 'BA', 'postal_code' => '70100',
@@ -78,14 +79,14 @@ class ManualCustomerSitesTest extends TestCase
             $this->actingAs($user)->post(route('clients.sites.store', $customer), ['name' => $name])->assertRedirect();
         }
 
-        $this->assertSame(3, $customer->sites()->whereNull('danea_site_key')->count());
+        $this->assertSame(3, $customer->sites()->whereDoesntHave('externalIdentifiers')->count());
     }
 
     public function test_danea_sync_never_removes_or_alters_manual_sites_and_keeps_them_when_the_customer_is_resynced(): void
     {
         $this->sync([$this->daneaSite('legal', 'legal', 'Sede legale')], 'a');
-        $customer = Customer::query()->where('danea_code', 'C900')->firstOrFail();
-        $manual = CustomerSite::factory()->for($customer)->create(['name' => 'Sede manuale', 'address' => 'Via Mia 9', 'danea_site_key' => null, 'status' => 'active']);
+        $customer = DaneaLink::query(Customer::class)->where('external_code', 'C900')->sole()->entity;
+        $manual = CustomerSite::factory()->for($customer)->create(['name' => 'Sede manuale', 'address' => 'Via Mia 9', 'status' => 'active']);
 
         // Danea reinvia solo la sede legale, poi ne aggiunge altre due: la sede manuale resta identica.
         $this->sync([$this->daneaSite('legal', 'legal', 'Sede legale')], 'b');
@@ -99,28 +100,27 @@ class ManualCustomerSitesTest extends TestCase
         $this->assertSame('Sede manuale', $manual->name);
         $this->assertSame('Via Mia 9', $manual->address);
         $this->assertSame('active', $manual->status);
-        $this->assertNull($manual->danea_excluded_at);
         $this->assertSame(4, $customer->sites()->count());
-        $this->assertSame(3, $customer->sites()->whereNotNull('danea_site_key')->count());
+        $this->assertSame(3, $customer->sites()->whereHas('externalIdentifiers')->count());
     }
 
     public function test_when_danea_drops_its_sites_only_danea_sites_are_released(): void
     {
         $this->sync([$this->daneaSite('legal', 'legal', 'Sede legale'), $this->daneaSite('destination:1', 'operational', 'Deposito 1')], 'a');
-        $customer = Customer::query()->where('danea_code', 'C900')->firstOrFail();
-        $manual = CustomerSite::factory()->for($customer)->create(['danea_site_key' => null, 'status' => 'active']);
+        $customer = DaneaLink::query(Customer::class)->where('external_code', 'C900')->sole()->entity;
+        $manual = CustomerSite::factory()->for($customer)->create(['status' => 'active']);
 
         $this->sync([$this->daneaSite('legal', 'legal', 'Sede legale')], 'b');
 
-        $this->assertSame('released', $customer->sites()->where('danea_site_key', 'destination:1')->value('status'));
+        $this->assertSame('released', DaneaLink::query(CustomerSite::class)->where('external_code', 'like', '%:destination:1')->sole()->entity->status);
         $this->assertSame('active', $manual->fresh()->status);
-        $this->assertNull($manual->fresh()->danea_excluded_at);
     }
 
     public function test_danea_imported_sites_cannot_be_edited_or_deleted_by_hand(): void
     {
         $customer = Customer::factory()->create();
-        $danea = CustomerSite::factory()->for($customer)->create(['danea_site_key' => 'destination:7', 'name' => 'Deposito 7']);
+        $danea = CustomerSite::factory()->for($customer)->create(['name' => 'Deposito 7']);
+        DaneaLink::save($danea, DaneaLink::siteId($customer, 'destination:7'));
         $user = $this->editor();
 
         $this->actingAs($user)->put(route('clients.sites.update', [$customer, $danea]), ['name' => 'Rinominata'])->assertSessionHasErrors('site');
@@ -132,8 +132,8 @@ class ManualCustomerSitesTest extends TestCase
     public function test_manual_sites_can_be_edited_and_deleted_unless_in_use(): void
     {
         $customer = Customer::factory()->create();
-        $site = CustomerSite::factory()->for($customer)->create(['danea_site_key' => null, 'name' => 'Vecchio nome']);
-        $used = CustomerSite::factory()->for($customer)->create(['danea_site_key' => null]);
+        $site = CustomerSite::factory()->for($customer)->create(['name' => 'Vecchio nome']);
+        $used = CustomerSite::factory()->for($customer)->create();
         SiteAssignment::factory()->create(['customer_site_id' => $used->id]);
         $user = $this->editor();
 
@@ -150,7 +150,7 @@ class ManualCustomerSitesTest extends TestCase
     public function test_site_routes_require_clients_edit_and_respect_customer_scope(): void
     {
         $customer = Customer::factory()->create();
-        $site = CustomerSite::factory()->for($customer)->create(['danea_site_key' => null]);
+        $site = CustomerSite::factory()->for($customer)->create();
         $otherCustomer = Customer::factory()->create();
         $viewer = User::factory()->create(['role' => 'user']);
         $viewer->givePermissionTo('clients.view');
@@ -175,8 +175,10 @@ class ManualCustomerSitesTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'user']);
         $user->givePermissionTo('clients.view', 'clients.edit', 'services.view', 'map.view', 'assets.view');
-        $busy = Customer::factory()->create(['name' => 'Zeta Busy', 'danea_code' => '0100']);
-        $idle = Customer::factory()->create(['name' => 'Alfa Idle', 'danea_code' => '0900']);
+        $busy = Customer::factory()->create(['name' => 'Zeta Busy']);
+        DaneaLink::save($busy, '0100');
+        $idle = Customer::factory()->create(['name' => 'Alfa Idle']);
+        DaneaLink::save($idle, '0900');
         $site = CustomerSite::factory()->for($busy)->create();
         WorkOrder::factory()->count(2)->create(['customer_site_id' => $site->id, 'status' => 'in_progress']);
         WorkOrder::factory()->create(['customer_site_id' => $site->id, 'status' => 'completed']);

@@ -218,16 +218,18 @@
                 <section class="px-4 py-3.5">
                     <h3 class="mb-2 font-semibold text-ink-900">Dati principali</h3>
                     <dl class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 [overflow-wrap:anywhere]">
+                        <dt class="text-ink-600">Codice</dt>
+                        <dd class="tabular-nums">{{ $customer->code }}</dd>
                         <dt class="text-ink-600">Email</dt>
                         <dd>@if ($customer->email)<a href="mailto:{{ $customer->email }}" class="text-brand-600 hover:underline">{{ $customer->email }}</a>@else - @endif</dd>
                         <dt class="text-ink-600">Telefono</dt>
                         <dd>@if ($customer->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $customer->phone) }}" class="text-brand-600 hover:underline">{{ $customer->phone }}</a>@else - @endif</dd>
                         <dt class="text-ink-600">Partita IVA</dt>
                         <dd>{{ $customer->vat_number ?? '-' }}</dd>
-                        @if ($customer->danea_code)
-                            <dt class="text-ink-600">Cod. Danea</dt>
-                            <dd>{{ $customer->danea_code }}</dd>
-                        @endif
+                        @foreach ($extraDetails as $label => $value)
+                            <dt class="text-ink-600">{{ $label }}</dt>
+                            <dd>{{ $value }}</dd>
+                        @endforeach
                     </dl>
                 </section>
                 <section class="px-4 py-3.5">

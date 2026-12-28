@@ -3,7 +3,10 @@
 namespace Modules\Billing;
 
 use App\Support\CustomerRecord\CustomerRecordRegistry;
+use App\Support\Sequences\SequenceDefinition;
+use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Support\ServiceProvider;
+use Modules\Billing\Models\Invoice;
 use Modules\Billing\Support\BillingCustomerRecord;
 
 class BillingServiceProvider extends ServiceProvider
@@ -15,6 +18,18 @@ class BillingServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'billing');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+
+        $this->app->make(SequenceRegistry::class)->register(new SequenceDefinition(
+            key: 'invoice',
+            label: 'Fatture',
+            description: 'Numero assegnato quando si emette la fattura. Da quel momento non cambia più.',
+            model: Invoice::class,
+            column: 'number',
+            prefix: 'FT',
+            format: '{PREFIX}-{YYYY}/{SEQ}',
+            isFiscal: true,
+            isEditable: false,
+        ));
 
         $this->app->make(CustomerRecordRegistry::class)->register(BillingCustomerRecord::class);
     }

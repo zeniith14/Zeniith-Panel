@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\WorkOrderAuditLog;
 use App\Support\DocumentFolderArchiver;
 use App\Support\Documents\ContractGenerationRequest;
+use App\Support\Sequences\SequenceGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +27,7 @@ class ContractGeneratorService
         private PlaceholderRenderer $renderer,
         private WorkOrderAuditLog $audit,
         private DocumentFolderArchiver $folderArchiver,
+        private SequenceGenerator $sequences,
     ) {}
 
     /**
@@ -78,8 +80,13 @@ class ContractGeneratorService
                 $versionNumber = ((int) $document->versions()->max('version_number')) + 1;
                 $generatedAt = now();
 
+                // Il numero è del contratto: le versioni successive lo tengono.
+                if ($document->number === null) {
+                    $document->update(['number' => $this->sequences->next('contract')]);
+                }
+
                 $context['document'] = [
-                    'number' => sprintf('CTR-%s-%06d', $generatedAt->format('Y'), $document->id),
+                    'number' => $document->number,
                     'version' => $versionNumber,
                     'date' => $generatedAt->format('d/m/Y'),
                     'operator' => $request->operator->name,

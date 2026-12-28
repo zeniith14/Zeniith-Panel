@@ -36,7 +36,7 @@ class VoiceAssistantController extends Controller
         );
     }
 
-    /** Riconosce l'azienda dal numero di chi chiama (numero della scheda cliente, Danea o contatti). */
+    /** Riconosce l'azienda dal numero di chi chiama (numero della scheda cliente o aggiunto da un plugin). */
     public function findCustomerByPhone(FindVoiceCustomerByPhoneRequest $request, FindCustomerByPhone $find): JsonResponse
     {
         $result = $find($request->string('phone')->toString());
@@ -65,7 +65,7 @@ class VoiceAssistantController extends Controller
                 'customer_id' => $customer->id,
                 'name' => $customer->name,
                 'sites' => $customer->sites
-                    ->whereNull('danea_excluded_at')
+                    ->where('status', '!=', 'released')
                     ->map(fn (CustomerSite $site): array => [
                         'id' => $site->id,
                         'label' => $site->name ?: ($site->fullAddress() ?? "Sede {$site->id}"),

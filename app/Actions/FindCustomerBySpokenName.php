@@ -3,17 +3,16 @@
 namespace App\Actions;
 
 use App\Models\Customer;
-use App\Support\Plugins\PluginRepository;
-use Modules\DaneaSync\Models\DaneaCustomerContact;
-use Modules\DaneaSync\Models\DaneaCustomerProfile;
+use App\Support\CustomerExtensions\CustomerExtension;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use Illuminate\Support\Str;
 
 /**
  * Cerca un cliente a partire dal nome pronunciato al telefono (già
  * trascritto dal riconoscimento vocale, quindi con possibili errori).
  *
- * Confronta il nome con la ragione sociale, con il "referente" importato
- * da Danea e con i nomi dei contatti. Il confronto ignora maiuscole,
+ * Confronta il nome con la ragione sociale, e con i nomi aggiunti dai
+ * plugin (referenti e contatti). Il confronto ignora maiuscole,
  * accenti, punteggiatura e le forme societarie (s.r.l., spa, ...) e tollera
  * piccoli errori di trascrizione.
  */
@@ -37,7 +36,7 @@ class FindCustomerBySpokenName
     /** Forme societarie scritte anche con i puntini ("S.R.L.", "s.p.a.", "S. r. l."). */
     private const LEGAL_FORMS_PATTERN = '/\b(s\.?\s?r\.?\s?l\.?s?|s\.?\s?p\.?\s?a\.?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?)(?=\W|$)/';
 
-    public function __construct(private readonly PluginRepository $plugins) {}
+    public function __construct(private readonly CustomerExtensionRegistry $extensions) {}
 
     /**
      * @return array{status: 'found'|'ambiguous'|'none', matches: list<array{customer: Customer, score: int}>}
@@ -92,30 +91,19 @@ class FindCustomerBySpokenName
     {
         $names = [];
 
-        Customer::query()->whereNull('danea_excluded_at')->get(['id', 'name'])
+        Customer::query()->where('status', '!=', 'archived')->get(['id', 'name'])
             ->each(function (Customer $customer) use (&$names): void {
                 $names[$customer->id][] = (string) $customer->name;
             });
 
-        // Dati Danea solo se il plugin danea-sync è attivo: senza,
-        // la ricerca resta comunque funzionante sui soli dati del core.
-        if ($this->plugins->isEnabled('panel/danea-sync')) {
-            DaneaCustomerProfile::query()->whereNotNull('customer_id')->whereNotNull('contact')->get(['customer_id', 'contact'])
-                ->each(function (DaneaCustomerProfile $profile) use (&$names): void {
-                    if (isset($names[$profile->customer_id]) && trim((string) $profile->contact) !== '') {
-                        $names[$profile->customer_id][] = (string) $profile->contact;
-                    }
-                });
-        }
-
-        if ($this->plugins->isEnabled('panel/danea-sync')) {
-            DaneaCustomerContact::query()->whereNotNull('name')->get(['customer_id', 'name'])
-                ->each(function (DaneaCustomerContact $contact) use (&$names): void {
-                    if (isset($names[$contact->customer_id]) && trim((string) $contact->name) !== '') {
-                        $names[$contact->customer_id][] = (string) $contact->name;
-                    }
-                });
-        }
+        // I plugin attivi conoscono altri nomi, per esempio i referenti.
+        $this->extensions->all()->each(function (CustomerExtension $extension) use (&$names): void {
+            foreach ($extension->names() as [$customerId, $name]) {
+                if (isset($names[$customerId]) && trim($name) !== '') {
+                    $names[$customerId][] = $name;
+                }
+            }
+        });
 
         return $names;
     }

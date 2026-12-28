@@ -2,10 +2,12 @@
 
 namespace Modules\IspNetwork;
 
+use App\Contracts\NetworkOverview;
 use App\Models\CustomerSite;
 use App\Models\SiteAssignment;
 use Illuminate\Support\ServiceProvider;
 use Modules\IspNetwork\Models\IpAssignment;
+use Modules\IspNetwork\Support\IspNetworkOverview;
 
 /**
  * Plugin "isp-network": infrastruttura fisica (PoP/rack/nodi/link/uplink),
@@ -19,14 +21,15 @@ use Modules\IspNetwork\Models\IpAssignment;
  *
  * Senza questo plugin installato, il core continua a funzionare: i punti
  * dove il core arricchisce i dati con quelli di rete (CustomerSiteController,
- * clients/show.blade.php, NavigationCounts, MapPointsService, la sidebar)
- * controllano prima se la relazione/route/classe esiste.
+ * clients/show.blade.php, la sidebar)
+ * controllano prima se la relazione/route/classe esiste. Contatori del menu
+ * e livelli della mappa passano da App\Contracts\NetworkOverview.
  */
 class IspNetworkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(NetworkOverview::class, IspNetworkOverview::class);
     }
 
     public function boot(): void

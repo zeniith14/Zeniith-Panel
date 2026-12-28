@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasExternalIdentifiers;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use Database\Factories\CustomerSiteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,17 +13,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CustomerSite extends Model
 {
     /** @use HasFactory<CustomerSiteFactory> */
-    use HasFactory;
+    use HasExternalIdentifiers, HasFactory;
 
     protected $fillable = [
         'customer_id',
         'parent_id',
         'site_type',
-        'danea_site_key',
-        'danea_destination_id',
-        'danea_data',
-        'danea_synced_at',
-        'danea_excluded_at',
         'name',
         'address',
         'city',
@@ -57,9 +54,6 @@ class CustomerSite extends Model
         'lat' => 'decimal:7',
         'lng' => 'decimal:7',
         'geocoded_at' => 'datetime',
-        'danea_data' => 'array',
-        'danea_synced_at' => 'datetime',
-        'danea_excluded_at' => 'datetime',
         // Token di autenticazione Zabbix: mai in chiaro nel DB, stesso
         // principio già adottato per le password PPPoE.
         'zabbix_auth_token' => 'encrypted',
@@ -117,12 +111,12 @@ class CustomerSite extends Model
     }
 
     /**
-     * Sede inserita a mano: senza chiave Danea. La sincronizzazione Danea
-     * lavora esclusivamente sulle sedi con danea_site_key valorizzata.
+     * Sede che si modifica da qui: nessun plugin attivo la importa da un
+     * altro programma, che altrimenti sovrascriverebbe le modifiche.
      */
     public function isManual(): bool
     {
-        return $this->danea_site_key === null;
+        return app(CustomerExtensionRegistry::class)->siteManager($this) === null;
     }
 
     public function customer(): BelongsTo

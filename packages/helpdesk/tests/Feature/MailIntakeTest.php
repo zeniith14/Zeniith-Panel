@@ -94,6 +94,15 @@ class MailIntakeTest extends TestCase
         $this->assertFalse($this->receive(['Subject' => $subject, 'From' => 'Estraneo <x@example.net>', 'Message-ID' => '<due@example.net>'])->is($ticket));
     }
 
+    public function test_the_number_in_the_subject_is_recognised_in_any_format(): void
+    {
+        foreach (['TK-2026-000501', 'ASS/26.0007'] as $index => $number) {
+            $ticket = Ticket::factory()->create(['contact_email' => 'mario@example.com', 'number' => $number]);
+
+            $this->assertTrue($this->receive(['Subject' => "Re: [{$number}] Guasto 2026", 'Message-ID' => "<n{$index}@example.com>"])->is($ticket));
+        }
+    }
+
     public function test_automatic_replies_become_notes_and_never_open_tickets(): void
     {
         $this->assertNull($this->receive(['Auto-Submitted' => 'auto-replied']));

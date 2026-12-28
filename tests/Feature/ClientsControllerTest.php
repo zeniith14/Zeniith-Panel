@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\DaneaSync\Support\DaneaLink;
 use Tests\TestCase;
 
 class ClientsControllerTest extends TestCase
@@ -17,12 +18,12 @@ class ClientsControllerTest extends TestCase
         $admin = User::factory()->create(['role' => 'root']);
         $zeniithCustomer = Customer::factory()->create([
             'name' => 'Cliente con Zeniith',
-            'has_connectivity_services' => true,
         ]);
+        DaneaLink::save($zeniithCustomer, '00001', ['data' => ['connectivity' => true]]);
         $customerWithoutConnectivity = Customer::factory()->create([
             'name' => 'Cliente senza connettività',
-            'has_connectivity_services' => false,
         ]);
+        DaneaLink::save($customerWithoutConnectivity, '00002', ['data' => ['connectivity' => false]]);
 
         $response = $this->actingAs($admin)->get(route('clients.index'));
 
@@ -108,20 +109,22 @@ class ClientsControllerTest extends TestCase
     public function test_danea_code_cannot_be_assigned_to_two_customers(): void
     {
         $admin = User::factory()->create(['role' => 'root']);
-        Customer::factory()->create(['danea_code' => '00042']);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042');
 
         $this->actingAs($admin)->post(route('clients.store'), [
             'name' => 'Cliente duplicato',
             'danea_code' => '00042',
         ])->assertSessionHasErrors('danea_code');
 
-        $this->assertSame(1, Customer::query()->where('danea_code', '00042')->count());
+        $this->assertSame(1, DaneaLink::query(Customer::class)->where('external_code', '00042')->count());
     }
 
     public function test_customer_can_keep_its_own_danea_code_when_updated(): void
     {
         $admin = User::factory()->create(['role' => 'root']);
-        $customer = Customer::factory()->create(['danea_code' => '00042']);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042');
 
         $this->actingAs($admin)->put(route('clients.update', $customer), [
             'name' => 'Cliente aggiornato',
@@ -131,7 +134,7 @@ class ClientsControllerTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'id' => $customer->id,
             'name' => 'Cliente aggiornato',
-            'danea_code' => '00042',
         ]);
+        $this->assertSame('00042', DaneaLink::of($customer->fresh())->external_code);
     }
 }

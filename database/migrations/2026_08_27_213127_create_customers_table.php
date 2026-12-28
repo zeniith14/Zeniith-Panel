@@ -14,8 +14,6 @@ return new class extends Migration
             $table->string('vat_number')->nullable(); // P.IVA o Codice Fiscale
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
-            // Placeholder per la futura sincronizzazione Danea (integrazione in pausa).
-            $table->string('danea_code')->nullable()->index();
             $table->enum('status', ['active', 'suspended', 'archived'])->default('active');
             $table->timestamps();
         });

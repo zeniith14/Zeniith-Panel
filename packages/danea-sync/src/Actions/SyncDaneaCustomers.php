@@ -3,13 +3,15 @@
 namespace Modules\DaneaSync\Actions;
 
 use App\Models\Customer;
-use Modules\DaneaSync\Models\DaneaSyncCommand;
-use Modules\DaneaSync\Models\DaneaSyncRun;
+use App\Models\CustomerSite;
 use App\Support\CustomerFolder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\DaneaSync\Models\DaneaSyncCommand;
+use Modules\DaneaSync\Models\DaneaSyncRun;
+use Modules\DaneaSync\Support\DaneaLink;
 
 class SyncDaneaCustomers
 {
@@ -86,7 +88,8 @@ class SyncDaneaCustomers
             ->values();
 
         $customersToArchive = Customer::query()
-            ->whereIn('danea_code', $normalizedExcludedCodes)
+            ->whereHas('daneaLink', fn ($link) => $link->whereIn('external_code', $normalizedExcludedCodes))
+            ->with('externalIdentifiers')
             ->get();
 
         $archivedCount = 0;
@@ -95,17 +98,12 @@ class SyncDaneaCustomers
                 DB::transaction(function () use ($customer, $syncedAt): void {
                     $customer->daneaProfile()->delete();
                     $customer->daneaContacts()->delete();
-                    $customer->sites()
-                        ->whereNotNull('danea_site_key')
-                        ->update([
-                            'status' => 'released',
-                            'danea_excluded_at' => $syncedAt,
-                        ]);
-                    $customer->update([
-                        'status' => 'archived',
-                        'has_connectivity_services' => false,
-                        'danea_extra1' => null,
-                        'danea_excluded_at' => $syncedAt,
+                    $this->releaseSites($customer, [], $syncedAt);
+                    $customer->update(['status' => 'archived']);
+                    $link = DaneaLink::of($customer);
+                    $link->update([
+                        'data' => [...$link->data ?? [], 'extra1' => null, 'connectivity' => false],
+                        'removed_at' => $syncedAt,
                     ]);
 
                     // Non una cancellazione del cliente (resta archiviato,
@@ -119,7 +117,7 @@ class SyncDaneaCustomers
             } catch (\Throwable $exception) {
                 report($exception);
                 $failedRows[] = [
-                    'danea_code' => (string) $customer->danea_code,
+                    'danea_code' => (string) DaneaLink::of($customer)?->external_code,
                     'context' => 'archiviazione',
                     'error' => $exception->getMessage(),
                 ];
@@ -172,15 +170,12 @@ class SyncDaneaCustomers
         $orderedSites = collect($sites)->sortBy(fn (array $site): int => $site['type'] === 'legal' ? 0 : 1);
 
         foreach ($orderedSites as $siteData) {
-            $site = $customer->sites()->firstOrNew([
-                'danea_site_key' => $siteData['danea_site_key'],
-            ]);
-            $wasExcludedByDanea = $site->danea_excluded_at !== null;
+            $externalId = DaneaLink::siteId($customer, $siteData['danea_site_key']);
+            $link = DaneaLink::query(CustomerSite::class)->where('external_code', $externalId)->first();
+            $site = $link?->entity ?? $customer->sites()->make();
 
             $site->fill([
                 'site_type' => $siteData['type'],
-                'danea_destination_id' => $this->nullableString($siteData['danea_destination_id'] ?? null),
-                'danea_data' => $siteData['data'],
                 'name' => trim($siteData['name']),
                 'address' => $this->nullableString($siteData['address'] ?? null),
                 'postal_code' => $this->nullableString($siteData['postal_code'] ?? null),
@@ -188,28 +183,44 @@ class SyncDaneaCustomers
                 'province' => $this->nullableString($siteData['province'] ?? null),
                 'country' => $this->nullableString($siteData['country'] ?? null),
                 'parent_id' => $siteData['type'] === 'legal' ? null : $legalSite?->id,
-                'danea_synced_at' => $syncedAt,
-                'danea_excluded_at' => null,
             ]);
 
-            if (! $site->exists || $wasExcludedByDanea) {
+            if (! $site->exists || $link?->removed_at !== null) {
                 $site->status = 'active';
             }
 
             $site->save();
+            DaneaLink::save($site, $externalId, [
+                'data' => [
+                    'destination_id' => $this->nullableString($siteData['danea_destination_id'] ?? null),
+                    'fields' => $siteData['data'],
+                ],
+                'synced_at' => $syncedAt,
+                'removed_at' => null,
+            ]);
 
             if ($siteData['type'] === 'legal') {
                 $legalSite = $site;
             }
         }
 
-        $customer->sites()
-            ->whereNotNull('danea_site_key')
-            ->whereNotIn('danea_site_key', $receivedKeys)
-            ->update([
-                'status' => 'released',
-                'danea_excluded_at' => $syncedAt,
-            ]);
+        $this->releaseSites($customer, $receivedKeys->map(fn (string $key): string => DaneaLink::siteId($customer, $key))->all(), $syncedAt);
+    }
+
+    /**
+     * Rilascia le sedi arrivate da Danea, tranne quelle indicate. Le sedi
+     * inserite a mano non hanno un collegamento e non vengono toccate.
+     *
+     * @param  list<string>  $keptExternalIds
+     */
+    private function releaseSites(Customer $customer, array $keptExternalIds, Carbon $syncedAt): void
+    {
+        $links = DaneaLink::query(CustomerSite::class)
+            ->whereIn('entity_id', $customer->sites()->pluck('id'))
+            ->whereNotIn('external_code', $keptExternalIds);
+
+        CustomerSite::query()->whereKey((clone $links)->pluck('entity_id'))->update(['status' => 'released']);
+        $links->update(['removed_at' => $syncedAt]);
     }
 
     /**
@@ -243,17 +254,10 @@ class SyncDaneaCustomers
     }
 
     /**
-     * Bug reale trovato in code review il 14/09/2026: firstOrNew()+save()
-     * non è atomico. Due sincronizzazioni concorrenti per lo stesso cliente
-     * nuovo (es. lo script Python che rilancia dopo un timeout mentre la
-     * prima richiesta sta ancora processando) potevano entrambe non trovare
-     * il cliente esistente e provare a crearlo - senza un vincolo unique sul
-     * database finivano per creare due righe con lo stesso danea_code.
-     * Ora customers.danea_code ha un vincolo unique: se scatta la corsa,
-     * una delle due chiamate a save() fallisce con un'eccezione dedicata,
-     * che qui viene ritentata UNA volta sola (a quel punto l'altro processo
-     * ha già fatto il commit, quindi il retry trova il cliente e fa un
-     * update invece di un altro insert).
+     * Due sincronizzazioni contemporanee dello stesso cliente nuovo possono
+     * non trovarlo entrambe e provare a crearlo. Il vincolo di unicità su
+     * external_identifiers ferma la seconda, che annulla il proprio inserimento e
+     * riprova una volta sola: a quel punto trova il cliente e lo aggiorna.
      *
      * @param  array<string, mixed>  $profile
      * @param  array{danea_code: string, danea_internal_id: int, profile: array<string, mixed>, sites?: array<int, array<string, mixed>>, contacts?: array<int, array<string, mixed>>}  $row
@@ -265,32 +269,41 @@ class SyncDaneaCustomers
         $email = $this->validEmailOrNull($profile['email'] ?? null);
 
         for ($attempt = 0; true; $attempt++) {
-            $customer = Customer::query()->firstOrNew(['danea_code' => $daneaCode]);
-            $wasExisting = $customer->exists;
-            $wasExcludedByDanea = $customer->danea_excluded_at !== null;
-
-            $customer->fill([
-                'name' => trim($profile['name']),
-                'vat_number' => $this->nullableString($profile['vat_number'] ?? null)
-                    ?? $this->nullableString($profile['fiscal_code'] ?? null),
-                'email' => $email ?? ($wasExisting ? $customer->email : null),
-                'phone' => $this->nullableString($profile['phone'] ?? null)
-                    ?? $this->nullableString($profile['mobile'] ?? null),
-                'danea_internal_id' => $row['danea_internal_id'],
-                'danea_extra1' => $extra1,
-                'has_connectivity_services' => Str::upper($extra1 ?? '') === 'ZENIITH',
-                'danea_synced_at' => $syncedAt,
-                'danea_excluded_at' => null,
-            ]);
-
-            if (! $wasExisting || $wasExcludedByDanea) {
-                $customer->status = 'active';
-            }
-
             try {
-                $customer->save();
+                // Transazione annidata: annulla solo questo tentativo.
+                return DB::transaction(function () use ($daneaCode, $profile, $row, $syncedAt, $extra1, $email): array {
+                    // Con il blocco si legge anche ciò che l'altra
+                    // sincronizzazione ha salvato dopo l'inizio di questa.
+                    $link = DaneaLink::query(Customer::class)->where('external_code', $daneaCode)->lockForUpdate()->first();
+                    $customer = $link === null ? new Customer : Customer::query()->lockForUpdate()->findOrFail($link->entity_id);
+                    $wasExisting = $customer->exists;
 
-                return [$customer, $wasExisting];
+                    $customer->fill([
+                        'name' => trim($profile['name']),
+                        'vat_number' => $this->nullableString($profile['vat_number'] ?? null)
+                            ?? $this->nullableString($profile['fiscal_code'] ?? null),
+                        'email' => $email ?? ($wasExisting ? $customer->email : null),
+                        'phone' => $this->nullableString($profile['phone'] ?? null)
+                            ?? $this->nullableString($profile['mobile'] ?? null),
+                    ]);
+
+                    if (! $wasExisting || $link?->removed_at !== null) {
+                        $customer->status = 'active';
+                    }
+
+                    $customer->save();
+                    DaneaLink::save($customer, $daneaCode, [
+                        'data' => [
+                            'internal_id' => $row['danea_internal_id'],
+                            'extra1' => $extra1,
+                            'connectivity' => Str::upper($extra1 ?? '') === 'ZENIITH',
+                        ],
+                        'synced_at' => $syncedAt,
+                        'removed_at' => null,
+                    ]);
+
+                    return [$customer, $wasExisting];
+                });
             } catch (UniqueConstraintViolationException $exception) {
                 if ($attempt >= 1) {
                     throw $exception;

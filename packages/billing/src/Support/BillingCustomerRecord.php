@@ -46,8 +46,8 @@ final class BillingCustomerRecord implements CustomerRecordSource
             ->map(fn (Invoice $invoice): CustomerEvent => new CustomerEvent(
                 key: "invoice-{$invoice->id}",
                 icon: 'credit-card',
-                title: trim("Fattura {$invoice->number}"),
-                at: $invoice->created_at,
+                title: trim(($invoice->status === 'draft' ? 'Bozza di fattura' : 'Fattura')." {$invoice->number}"),
+                at: $invoice->issued_at ?? $invoice->created_at,
                 text: $invoice->description.', '.self::euro($invoice->amount).($invoice->due_date ? ', scadenza '.$invoice->due_date->format('d/m/Y') : ''),
                 author: $invoice->creator?->name,
                 url: $url,

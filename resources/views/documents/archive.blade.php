@@ -61,7 +61,7 @@
             <tbody class="divide-y divide-ink-100">
                 @forelse ($documents as $document)
                     <tr>
-                        <td class="px-4 py-3 font-medium text-ink-900">{{ $document->title }}</td>
+                        <td class="px-4 py-3 font-medium text-ink-900">@if ($document->number)<span class="mr-1.5 font-mono text-xs text-ink-500">{{ $document->number }}</span>@endif{{ $document->title }}</td>
                         <td class="px-4 py-3">
                             @if ($document->customer)
                                 <a href="{{ route('clients.show', $document->customer) }}" class="text-brand-600 hover:underline">{{ $document->customer->name }}</a>

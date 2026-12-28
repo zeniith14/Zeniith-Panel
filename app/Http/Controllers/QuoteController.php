@@ -12,13 +12,17 @@ use App\Services\Documents\MissingPlaceholderDataException;
 use App\Services\Documents\PlaceholderRenderer;
 use App\Services\Documents\QuoteGeneratorService;
 use App\Support\Documents\QuoteGenerationRequest;
+use App\Support\Sequences\SequenceCode;
+use App\Support\Sequences\SequenceGenerator;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
 class QuoteController extends Controller
 {
-    public function index(Customer $customer, PlaceholderRenderer $renderer): View
+    public function index(Customer $customer, PlaceholderRenderer $renderer, SequenceGenerator $sequences): View
     {
         $templates = DocumentTemplate::query()->where('is_active', true)->with('sections')->orderBy('name')->get();
         $manualPlaceholders = DocumentPlaceholder::query()->where('is_manual', true)->where('is_active', true)->get();
@@ -40,10 +44,11 @@ class QuoteController extends Controller
         return view('quotes.index', [
             'customer' => $customer,
             'documents' => Document::query()->where('customer_id', $customer->id)->whereIn('type', ['quote', 'purchase_order'])
-                ->with(['template', 'versions.generatedBy', 'versions.folderItem'])
+                ->with(['template', 'latestVersion', 'versions.generatedBy', 'versions.folderItem'])
                 ->latest()->get(),
             'templates' => $templates,
             'templateFields' => $templateFields,
+            'nextNumber' => $sequences->preview('quote'),
             'sites' => $customer->sites()->orderBy('name')->get(),
         ]);
     }
@@ -57,12 +62,39 @@ class QuoteController extends Controller
                 $request->user(),
                 (array) $request->input('manual', []),
                 $request->string('document_type', 'quote')->toString(),
+                $request->validated('number'),
             ));
         } catch (MissingPlaceholderDataException|InvalidArgumentException $e) {
             return back()->withErrors(['quote' => $e->getMessage()])->withInput();
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors(['number' => SequenceCode::messages('number')['number.unique']])->withInput();
         }
 
         return redirect()->route('quotes.index', $customer)
-            ->with('status', "Documento generato ({$version->document->title}).");
+            ->with('status', "Documento generato ({$version->parameters['document_number']}, {$version->document->title}).");
+    }
+
+    public function updateNumber(Request $request, Customer $customer, Document $quote, QuoteGeneratorService $generator): RedirectResponse
+    {
+        abort_unless($quote->customer_id === $customer->id && $quote->type === 'quote', 404);
+
+        $number = $request->validate(
+            ['number' => ['required', ...SequenceCode::rules(Document::class, 'number', $quote)]],
+            SequenceCode::messages('number'),
+        )['number'];
+
+        if ($number === $quote->number) {
+            return back();
+        }
+
+        try {
+            $generator->renumber($quote, $number, $request->user());
+        } catch (MissingPlaceholderDataException|InvalidArgumentException $e) {
+            return back()->withErrors(['number' => $e->getMessage()]);
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors(['number' => SequenceCode::messages('number')['number.unique']]);
+        }
+
+        return back()->with('status', "Il preventivo ora è {$number}. Il PDF è stato rigenerato.");
     }
 }

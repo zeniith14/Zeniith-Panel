@@ -8,9 +8,9 @@
             "label": "Fatturazione (tracking interno)",
             "actions": {
                 "view": "Vedere lo scadenziario",
-                "create": "Creare fatture",
+                "create": "Creare ed emettere fatture",
                 "edit": "Registrare pagamenti e annullare fatture",
-                "delete": "Eliminare (solo senza pagamenti registrati)"
+                "delete": "Eliminare (solo le bozze)"
             }
         }
     }

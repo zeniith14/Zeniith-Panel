@@ -3,17 +3,23 @@
 namespace App\Providers;
 
 use App\Contracts\NetworkDeviceProbe;
+use App\Enums\SequenceReset;
 use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Models\Document;
 use App\Models\User;
+use App\Models\WorkOrder;
 use App\Observers\CustomerObserver;
 use App\Observers\CustomerSiteObserver;
 use App\Services\Network\RouterosApiProbe;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\CustomerRecord\Sources\CustomerDataSource;
 use App\Support\CustomerRecord\Sources\DocumentsSource;
 use App\Support\CustomerRecord\Sources\WorkOrdersSource;
 use App\Support\Plugins\HoldJobsOfDisabledPlugins;
+use App\Support\Sequences\SequenceDefinition;
+use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Database\Connection;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +42,60 @@ class AppServiceProvider extends ServiceProvider
             $registry->register(WorkOrdersSource::class);
             $registry->register(DocumentsSource::class);
         });
+
+        // Campi, colonne e ricerche dei clienti aggiunti dai plugin.
+        $this->app->singleton(CustomerExtensionRegistry::class);
+
+        // Numerazioni del core; i plugin aggiungono le proprie dal loro provider.
+        $this->app->singleton(SequenceRegistry::class);
+        $this->app->afterResolving(SequenceRegistry::class, function (SequenceRegistry $registry): void {
+            $registry->register(new SequenceDefinition(
+                key: 'customer',
+                label: 'Clienti',
+                description: 'Il codice si può cambiare a mano nella scheda del cliente.',
+                model: Customer::class,
+                column: 'code',
+                prefix: 'CLI',
+                format: '{PREFIX}-{SEQ}',
+                digits: 5,
+                reset: SequenceReset::Never,
+            ));
+            $registry->register(new SequenceDefinition(
+                key: 'quote',
+                label: 'Preventivi',
+                description: 'Il numero si può cambiare a mano finché il preventivo non è inviato al cliente o usato per un contratto.',
+                model: Document::class,
+                column: 'number',
+                prefix: 'PRV',
+            ));
+            $registry->register(new SequenceDefinition(
+                key: 'contract',
+                label: 'Contratti',
+                description: 'Numero assegnato al primo PDF del contratto, uguale in tutte le versioni.',
+                model: Document::class,
+                column: 'number',
+                prefix: 'CTR',
+                isEditable: false,
+            ));
+            $registry->register(new SequenceDefinition(
+                key: 'order',
+                label: 'Ordini di acquisto',
+                description: 'Numero assegnato quando si genera l’ordine.',
+                model: Document::class,
+                column: 'number',
+                prefix: 'ORD',
+                isEditable: false,
+            ));
+            $registry->register(new SequenceDefinition(
+                key: 'work_order',
+                label: 'Ordini di lavoro',
+                description: 'Il codice si può cambiare a mano modificando l’ordine.',
+                model: WorkOrder::class,
+                column: 'code',
+                prefix: 'WO',
+            ));
+        });
+
         // I binding di NasSessionReader/NasTrafficReader/PingRunner sono
         // registrati dal plugin isp-provisioning (IspProvisioningServiceProvider),
         // se installato.

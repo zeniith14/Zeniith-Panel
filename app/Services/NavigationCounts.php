@@ -2,18 +2,11 @@
 
 namespace App\Services;
 
+use App\Contracts\NetworkOverview;
 use App\Contracts\TicketDesk;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
-use Modules\IspNetwork\Models\InfrastructureLink;
-use Modules\IspNetwork\Models\InfrastructureNode;
-use Modules\IspNetwork\Models\InfrastructurePop;
-use Modules\IspNetwork\Models\InfrastructureRack;
-use Modules\IspNetwork\Models\InfrastructureUplink;
-use Modules\IspNetwork\Models\IpBlock;
-use Modules\IspNetwork\Models\NetworkAccessServer;
-use App\Support\Plugins\PluginRepository;
 use Throwable;
 
 /**
@@ -25,10 +18,7 @@ class NavigationCounts
 {
     private const TTL_SECONDS = 30;
 
-    public function __construct(
-        private readonly WorkOrderListService $workOrders,
-        private readonly PluginRepository $plugins,
-    ) {}
+    public function __construct(private readonly WorkOrderListService $workOrders) {}
 
     /**
      * @return array{
@@ -45,15 +35,7 @@ class NavigationCounts
                 'total' => 0, 'scheduled' => 0, 'in_progress' => 0, 'overdue' => 0, 'urgent' => 0, 'completed' => 0,
             ]),
             'clients' => $this->safely(fn (): int => Customer::query()->count(), 0),
-            'infra' => $this->safely(fn (): array => $this->plugins->isEnabled('panel/isp-network') ? [
-                'nodes' => InfrastructureNode::query()->count(),
-                'pops' => InfrastructurePop::query()->count(),
-                'racks' => InfrastructureRack::query()->count(),
-                'uplinks' => InfrastructureUplink::query()->count(),
-                'links' => InfrastructureLink::query()->count(),
-                'bras' => NetworkAccessServer::query()->count(),
-                'ip_blocks' => IpBlock::query()->count(),
-            ] : [], []),
+            'infra' => $this->safely(fn (): array => app()->bound(NetworkOverview::class) ? app(NetworkOverview::class)->counts() : [], []),
             'tickets' => $this->safely(fn (): ?array => app()->bound(TicketDesk::class) ? app(TicketDesk::class)->counts($user) : null, null),
         ]);
     }

@@ -82,6 +82,39 @@ class InstallControllerTest extends TestCase
         );
     }
 
+    public function test_danea_is_offered_with_the_database_and_not_among_the_plugins(): void
+    {
+        $this->get(route('install.database'))->assertOk()->assertSee('Danea EasyFatt');
+        $this->get(route('install.plugins'))->assertOk()->assertDontSee('Danea');
+        $this->post(route('install.plugins.store'), ['plugins' => ['panel/danea-sync']])->assertSessionHasErrors('plugins.0');
+    }
+
+    public function test_danea_is_refused_without_a_local_sqlite_or_mysql_database(): void
+    {
+        $data = ['db_host' => 'db', 'db_database' => 'x', 'db_username' => 'x', 'connectors' => ['panel/danea-sync']];
+
+        // Si ferma alla validazione: il file .env non viene toccato.
+        $this->post(route('install.database.store'), [...$data, 'db_type' => 'pgsql', 'db_location' => 'local'])->assertSessionHasErrors('connectors');
+        $this->post(route('install.database.store'), [...$data, 'db_type' => 'mysql', 'db_location' => 'cloud'])->assertSessionHasErrors('connectors');
+    }
+
+    public function test_the_choice_made_with_the_database_survives_the_plugin_step(): void
+    {
+        $state = $this->app->make(PluginState::class);
+        $state->savePendingConnectors(['panel/danea-sync']);
+        $this->assertNull($state->enabled());
+
+        // Anche tornando indietro e inviando di nuovo il passo 2.
+        foreach ([['panel/billing'], []] as $plugins) {
+            $this->post(route('install.plugins.store'), ['plugins' => $plugins])->assertRedirect(route('install.admin'));
+            $this->assertEqualsCanonicalizing([...$plugins, 'panel/danea-sync'], $state->enabled());
+        }
+
+        $state->savePendingConnectors([]);
+        $this->post(route('install.plugins.store'), ['plugins' => []]);
+        $this->assertSame([], $state->enabled());
+    }
+
     public function test_the_plugin_step_accepts_no_plugins_and_rejects_unknown_ones(): void
     {
         $this->post(route('install.plugins.store'), ['plugins' => ['panel/inesistente']])

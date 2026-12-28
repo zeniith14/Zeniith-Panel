@@ -2,6 +2,8 @@
 
 namespace Modules\Helpdesk\Http\Requests;
 
+use App\Support\Sequences\SequenceCode;
+use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Helpdesk\Models\Ticket;
@@ -39,6 +41,7 @@ class TicketRequest extends FormRequest
         $presence = $ticket === null ? 'required' : 'sometimes';
 
         return [
+            'number' => $ticket === null ? ['prohibited'] : [Rule::excludeIf(! app(SequenceGenerator::class)->isEditable('ticket')), 'sometimes', 'required', ...SequenceCode::rules(Ticket::class, 'number', $ticket)],
             'title' => [$presence, 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'customer_id' => ['sometimes', 'nullable', 'integer', 'exists:customers,id'],
@@ -61,6 +64,8 @@ class TicketRequest extends FormRequest
     public function messages(): array
     {
         return [
+            ...SequenceCode::messages('number'),
+            'number.required' => 'Il numero del ticket non può essere vuoto.',
             'title.required' => 'Scrivi un titolo per il ticket.',
             'title.max' => 'Il titolo può avere al massimo 255 caratteri.',
             'contact_email.email' => 'L’indirizzo email non è valido.',

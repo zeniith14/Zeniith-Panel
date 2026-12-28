@@ -27,13 +27,15 @@ class PluginState
      */
     public function enabled(): ?array
     {
-        if (! is_file($this->path)) {
-            return null;
-        }
+        return $this->read('enabled');
+    }
 
-        $content = json_decode((string) file_get_contents($this->path), true);
-
-        return is_array($content['enabled'] ?? null) ? array_values($content['enabled']) : null;
+    /**
+     * @return list<string>|null Collegamenti scelti con il database, finché il wizard non arriva alla scelta dei plugin.
+     */
+    public function pendingConnectors(): ?array
+    {
+        return $this->read('connectors');
     }
 
     /**
@@ -41,16 +43,44 @@ class PluginState
      */
     public function save(array $packages): void
     {
-        $files = new Filesystem;
-        $files->ensureDirectoryExists(dirname($this->path));
-        $files->replace($this->path, json_encode(
-            ['enabled' => array_values($packages)],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-        ));
+        $this->write(['enabled' => array_values($packages)]);
+    }
+
+    /**
+     * Passo 1 del wizard: i plugin restano da scegliere (enabled() è null).
+     *
+     * @param  list<string>  $packages
+     */
+    public function savePendingConnectors(array $packages): void
+    {
+        $this->write(['connectors' => array_values($packages)]);
     }
 
     public function forget(): void
     {
         (new Filesystem)->delete($this->path);
+    }
+
+    /** @return list<string>|null */
+    private function read(string $key): ?array
+    {
+        if (! is_file($this->path)) {
+            return null;
+        }
+
+        $content = json_decode((string) file_get_contents($this->path), true);
+
+        return is_array($content[$key] ?? null) ? array_values($content[$key]) : null;
+    }
+
+    /** @param array<string, list<string>> $content */
+    private function write(array $content): void
+    {
+        $files = new Filesystem;
+        $files->ensureDirectoryExists(dirname($this->path));
+        $files->replace($this->path, json_encode(
+            $content,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        ));
     }
 }

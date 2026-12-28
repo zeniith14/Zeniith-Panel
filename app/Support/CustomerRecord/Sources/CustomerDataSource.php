@@ -12,7 +12,7 @@ use App\Support\CustomerRecord\CustomerRecordSource;
 /** Attività completate, modifiche ai dati e creazione del cliente. Le note le aggiunge CustomerRecordController. */
 final class CustomerDataSource implements CustomerRecordSource
 {
-    private const FIELD_LABELS = ['name' => 'Nome', 'vat_number' => 'Partita IVA', 'email' => 'Email', 'phone' => 'Telefono', 'status' => 'Stato'];
+    private const FIELD_LABELS = ['code' => 'Codice', 'name' => 'Nome', 'vat_number' => 'Partita IVA', 'email' => 'Email', 'phone' => 'Telefono', 'status' => 'Stato'];
 
     private const STATUS_LABELS = ['active' => 'Attivo', 'suspended' => 'Sospeso', 'archived' => 'Archiviato'];
 

@@ -41,6 +41,8 @@
 
     {{-- Elenco clienti: tabella densa con azioni rapide a icone (stile del vecchio pannello, nel layout nuovo) --}}
     @php
+        // "Manuale" ha senso solo se un plugin può importare sedi da fuori.
+        $hasExtensions = $extensions->isNotEmpty();
         $sortLink = function (string $column) use ($sort, $direction) {
             $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
 
@@ -61,12 +63,20 @@
             <table class="w-full min-w-[1100px] text-left text-sm">
                 <thead class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
                     <tr class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                        <th class="px-4 py-3"><a href="{{ $sortLink('danea_code') }}" class="hover:text-ink-800">Codice Danea <span class="text-ink-400">{{ $sortMark('danea_code') }}</span></a></th>
+                        <th class="px-4 py-3"><a href="{{ $sortLink('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
                         <th class="px-4 py-3"><a href="{{ $sortLink('name') }}" class="hover:text-ink-800">Intestazione <span class="text-ink-400">{{ $sortMark('name') }}</span></a></th>
                         <th class="px-4 py-3">Stato</th>
                         <th class="px-4 py-3">Servizio / IP</th>
                         <th class="px-4 py-3"><a href="{{ $sortLink('wo') }}" class="hover:text-ink-800">WO in corso <span class="text-ink-400">{{ $sortMark('wo') }}</span></a></th>
-                        <th class="px-4 py-3">Danea</th>
+                        @foreach ($extraColumns as $column)
+                            <th class="px-4 py-3">
+                                @if ($column->sort)
+                                    <a href="{{ $sortLink($column->key) }}" class="hover:text-ink-800">{{ $column->label }} <span class="text-ink-400">{{ $sortMark($column->key) }}</span></a>
+                                @else
+                                    {{ $column->label }}
+                                @endif
+                            </th>
+                        @endforeach
                         <th class="px-4 py-3 text-right">Azioni</th>
                     </tr>
                 </thead>
@@ -74,11 +84,10 @@
                         @php
                             $primarySite = $customer->listPrimarySite();
                             $activeService = $customer->listActiveService();
-                            $sync = $customer->daneaSyncSummary();
                         @endphp
                         <tbody x-data="{ open: false }" class="border-b border-ink-100">
                         <tr class="align-top hover:bg-brand-50/70">
-                            <td class="px-4 py-3.5 font-semibold text-ink-900">{{ $customer->danea_code ?? '-' }}</td>
+                            <td class="px-4 py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink-900">{{ $customer->code }}</td>
 
                             <td class="px-4 py-3.5">
                                 <div class="flex items-start gap-2">
@@ -90,9 +99,9 @@
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-2">
                                             <a href="{{ route('clients.show', $customer) }}" class="font-medium text-ink-900 hover:text-brand-600 hover:underline">{{ $customer->name }}</a>
-                                            @if ($customer->has_connectivity_services)
-                                                <span data-zeniith-connectivity-indicator="{{ $customer->id }}" role="img" aria-label="Connettività Zeniith attiva" title="Connettività Zeniith attiva" class="h-2.5 w-2.5 shrink-0 rounded-full bg-success-500 shadow-[0_0_0_4px_rgb(16_185_129_/_0.14)]"></span>
-                                            @endif
+                                            @foreach ($extensions as $extension)
+                                                {{ $extension->nameBadge($customer) }}
+                                            @endforeach
                                         </div>
                                         <p class="max-w-[22rem] truncate text-xs text-ink-500">
                                             @if ($primarySite)
@@ -123,9 +132,9 @@
                                 <span title="Ordini di lavoro pianificati o in corso" class="inline-flex min-w-[1.75rem] justify-center rounded-lg border px-2 py-0.5 text-xs font-semibold {{ $customer->open_work_orders_count > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-amber-100 bg-amber-50/50 text-amber-700/70' }}">{{ $customer->open_work_orders_count }}</span>
                             </td>
 
-                            <td class="px-4 py-3.5">
-                                <span class="zn-badge {{ $sync['class'] }}" @if ($sync['at']) title="{{ $sync['at']->format('d/m/Y H:i') }}" @endif>{{ $sync['label'] }}</span>
-                            </td>
+                            @foreach ($extraColumns as $column)
+                                <td class="px-4 py-3.5">{{ ($column->value)($customer) ?? '-' }}</td>
+                            @endforeach
 
                             <td class="px-4 py-3.5">
                                 <div class="flex justify-end gap-1.5">
@@ -153,14 +162,14 @@
 
                         @if ($customer->sites_count > 0)
                             <tr x-show="open" x-cloak>
-                                <td colspan="7" class="bg-ink-50/70 px-4 py-3 pl-12">
+                                <td colspan="{{ 6 + $extraColumns->count() }}" class="bg-ink-50/70 px-4 py-3 pl-12">
                                     <ul class="space-y-2">
                                         @foreach ($customer->sites as $site)
                                             <li class="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm shadow-ink-900/5">
                                                 <x-icon name="map-pin" class="h-4 w-4 shrink-0 text-brand-500" />
                                                 <span class="font-medium text-ink-800">{{ $site->name }}</span>
                                                 <span class="zn-badge {{ $site->site_type === 'legal' ? 'bg-violet-50 text-violet-700' : 'bg-info-50 text-info-700' }}">{{ $site->site_type === 'legal' ? 'Legale' : 'Operativa' }}</span>
-                                                @if ($site->isManual())<span class="zn-badge bg-violet-50 text-violet-700">Manuale</span>@endif
+                                                @if ($hasExtensions && $site->isManual())<span class="zn-badge bg-violet-50 text-violet-700">Manuale</span>@endif
                                                 <span class="text-xs text-ink-500">{{ collect([$site->address, $site->city, $site->province])->filter()->implode(', ') ?: '-' }}</span>
                                                 @if ($site->bandwidth_down_mbps)<span class="text-xs text-ink-400">{{ $site->bandwidth_down_mbps }}/{{ $site->bandwidth_up_mbps }} Mbps</span>@endif
                                                 <span class="ml-auto shrink-0 zn-badge {{ $siteStatusStyles[$site->status] ?? 'bg-ink-100 text-ink-500' }}">{{ ucfirst($site->status) }}</span>
@@ -174,7 +183,7 @@
                     @empty
                         <tbody>
                         <tr>
-                            <td colspan="7" class="px-4 py-10 text-center text-sm text-ink-400">
+                            <td colspan="{{ 6 + $extraColumns->count() }}" class="px-4 py-10 text-center text-sm text-ink-400">
                                 @if ($search !== '')
                                     Nessun cliente o sede corrisponde a “{{ $search }}”.
                                 @else

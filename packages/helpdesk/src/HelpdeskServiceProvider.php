@@ -4,6 +4,8 @@ namespace Modules\Helpdesk;
 
 use App\Contracts\TicketDesk;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
+use App\Support\Sequences\SequenceDefinition;
+use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +34,15 @@ class HelpdeskServiceProvider extends ServiceProvider
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
                 ->command(FetchMail::class)->everyMinute()->withoutOverlapping(10));
         }
+
+        $this->app->make(SequenceRegistry::class)->register(new SequenceDefinition(
+            key: 'ticket',
+            label: 'Ticket',
+            description: 'Numero assegnato all\'apertura. Dal ticket si può correggere a mano.',
+            model: Ticket::class,
+            column: 'number',
+            prefix: 'TK',
+        ));
 
         // Contatore ed eventi nella scheda cliente, se il pannello ha il registro.
         if (class_exists(CustomerRecordRegistry::class)) {

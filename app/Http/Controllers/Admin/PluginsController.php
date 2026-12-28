@@ -63,6 +63,6 @@ class PluginsController extends Controller
 
     private function requestedPlugin(Request $request): Plugin
     {
-        return $this->plugins->all()->get($request->string('plugin')->toString()) ?? abort(404);
+        return $this->plugins->selectable()->get($request->string('plugin')->toString()) ?? abort(404);
     }
 }

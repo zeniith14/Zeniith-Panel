@@ -12,6 +12,6 @@
         <input name="province" maxlength="2" value="{{ old('province', $site->province ?? '') }}" placeholder="Prov." class="{{ $field }}">
         <input name="postal_code" value="{{ old('postal_code', $site->postal_code ?? '') }}" placeholder="CAP" class="{{ $field }}">
     </div>
-    <p class="text-xs text-ink-500">La posizione sulla mappa viene calcolata automaticamente dall'indirizzo. Le sedi aggiunte a mano non vengono modificate né rimosse dalla sincronizzazione Danea.</p>
+    <p class="text-xs text-ink-500">La posizione sulla mappa viene calcolata automaticamente dall'indirizzo.</p>
     <button class="inline-flex rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">Salva sede</button>
 </form>

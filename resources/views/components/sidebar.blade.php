@@ -5,22 +5,24 @@
     $counts = app(\App\Services\NavigationCounts::class)->for(auth()->user());
 
     // Alcune voci puntano a route registrate da plugin opzionali
-    // (isp-network, danea-sync). Se il plugin è spento la route non esiste:
+    // (isp-network). Se il plugin è spento la route non esiste:
     // l'indirizzo resta null e la voce non viene mostrata (vedi $canSeeItem).
     $safeRoute = fn (string $name, array $params = []): ?string => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : null;
 
-    // Voci dichiarate dai plugin attivi nel loro plugin.json.
-    $pluginNavGroups = app(\App\Support\Plugins\PluginRepository::class)->enabled()
+    // Voci dichiarate dai plugin attivi nel loro plugin.json. Con "group"
+    // finiscono tra le sottovoci di quel gruppo, altrimenti nella barra.
+    $pluginNavItems = app(\App\Support\Plugins\PluginRepository::class)->enabled()
         ->flatMap(fn (\App\Support\Plugins\Plugin $plugin): array => array_map(fn (array $item): array => [
             'key' => $item['route'],
+            'group' => $item['group'] ?? null,
             'label' => $item['label'],
             'icon' => $item['icon'] ?? $plugin->icon,
             'href' => $safeRoute($item['route']),
             'active' => request()->routeIs($item['active'] ?? $item['route']),
             'permission' => $item['permission'] ?? null,
-        ], $plugin->menu))
-        ->values()
-        ->all();
+            'rootOnly' => $item['rootOnly'] ?? false,
+        ], $plugin->menu));
+    $pluginNavGroups = $pluginNavItems->whereNull('group')->values()->all();
 
     $onWorkOrderList = request()->routeIs('work-orders.index');
     $workOrderFilter = fn (string $key): ?string => $onWorkOrderList && filled(request($key)) ? (string) request($key) : null;
@@ -157,8 +159,8 @@
             'icon' => 'cog',
             'children' => [
                 ['label' => 'Posizioni sedi', 'href' => route('settings.customer-site-positions.index'), 'active' => request()->routeIs('settings.customer-site-positions.*'), 'permission' => 'site_positions.view'],
+                ['label' => 'Numerazioni', 'href' => route('settings.sequences.index'), 'active' => request()->routeIs('settings.sequences.*'), 'permission' => 'sequences.edit'],
                 ['label' => 'Magazzino apparati', 'href' => route('assets.index'), 'active' => request()->routeIs('assets.*'), 'permission' => 'assets.view'],
-                ['label' => 'Fatturazione (Danea)', 'href' => $safeRoute('danea.index'), 'active' => request()->routeIs('danea.*'), 'permission' => 'danea.view'],
                 ['label' => 'FreeRADIUS', 'href' => $safeRoute('settings.freeradius'), 'active' => request()->routeIs('settings.freeradius'), 'permission' => 'freeradius_settings.view'],
                 ['label' => 'Zabbix', 'href' => url('/settings/integrations/zabbix'), 'disabled' => true],
             ],
@@ -168,7 +170,6 @@
             'label' => 'Sistema',
             'icon' => 'wrench',
             'children' => [
-                ['label' => 'Database Danea', 'href' => $safeRoute('system.danea-database.index'), 'active' => request()->routeIs('system.danea-database.*'), 'rootOnly' => true],
                 ['label' => 'Gestione utenti', 'href' => route('admin.users.index'), 'active' => request()->routeIs('admin.users.*'), 'rootOnly' => true],
                 ['label' => 'Plugin', 'href' => route('admin.plugins.index'), 'active' => request()->routeIs('admin.plugins.*'), 'rootOnly' => true],
                 ['label' => 'Azioni e permessi', 'href' => route('admin.roles.index'), 'active' => request()->routeIs('admin.roles.*'), 'rootOnly' => true],
@@ -203,9 +204,9 @@
     };
 
     $navGroups = collect($navGroups)
-        ->map(function (array $group) use ($canSeeItem): ?array {
+        ->map(function (array $group) use ($canSeeItem, $pluginNavItems): ?array {
             if (array_key_exists('children', $group)) {
-                $children = collect($group['children'])->filter($canSeeItem)->values()->all();
+                $children = collect($group['children'])->concat($pluginNavItems->where('group', $group['key']))->filter($canSeeItem)->values()->all();
 
                 // Un gruppo senza sottovoci visibili, o con solo segnaposto,
                 // non serve a nessuno.

@@ -176,7 +176,7 @@ class CustomerRecordTest extends TestCase
         $this->actingAs($user);
 
         $this->customer->update(['phone' => '02 0000002', 'status' => 'suspended']);
-        $this->customer->update(['danea_code' => 'X1']);
+        $this->customer->update(['audit_recipients' => 'report@example.com']);
 
         $this->assertSame(1, RecordChange::query()->count());
         $this->getJson(route('clients.record.show', $this->customer))->assertJsonFragment([

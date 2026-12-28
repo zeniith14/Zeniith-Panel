@@ -27,6 +27,7 @@ class DocumentsController extends Controller
             $search = $request->string('q')->toString();
             $query->where(function ($inner) use ($search) {
                 $inner->where('title', 'like', "%{$search}%")
+                    ->orWhere('number', 'like', "%{$search}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%"));
             });
         }

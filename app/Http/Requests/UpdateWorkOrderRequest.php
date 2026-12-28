@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\WorkOrder;
+use App\Support\Sequences\SequenceCode;
+use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +29,10 @@ class UpdateWorkOrderRequest extends FormRequest
     {
         return [
             'customer_site_id' => ['required', 'integer', 'exists:customer_sites,id'],
+            'code' => [
+                Rule::excludeIf(! app(SequenceGenerator::class)->isEditable('work_order')),
+                'sometimes', 'required', ...SequenceCode::rules(WorkOrder::class, 'code', $this->route('workOrder')),
+            ],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'scheduled_start' => ['required', 'date'],
@@ -42,6 +49,8 @@ class UpdateWorkOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
+            ...SequenceCode::messages('code'),
+            'code.required' => 'Il codice dell’ordine non può essere vuoto.',
             'customer_site_id.required' => 'Seleziona la sede dell’intervento.',
             'title.required' => 'Inserisci il titolo dell’intervento.',
             'scheduled_start.required' => 'Indica l’inizio pianificato.',

@@ -1,6 +1,6 @@
 {
     "name": "panel/billing",
-    "description": "Plugin di fatturazione interna: scadenziario clienti (fatture/pagamenti tracciati solo internamente, non e-fattura/SDI - Danea resta il sistema contabile fiscale).",
+    "description": "Plugin di fatturazione interna: scadenziario clienti (fatture/pagamenti numerazione configurabile, senza invio allo SDI).",
     "type": "library",
     "license": "AGPL-3.0-or-later",
     "require": {

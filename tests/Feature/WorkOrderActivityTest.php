@@ -29,7 +29,7 @@ class WorkOrderActivityTest extends TestCase
         $first = WorkOrder::factory()->create();
         $second = WorkOrder::factory()->create();
 
-        $this->assertMatchesRegularExpression('/^WO-\d{4}-\d{6}$/', $first->fresh()->code);
+        $this->assertMatchesRegularExpression('/^WO-\d{4}-\d{4}$/', $first->fresh()->code);
         $this->assertNotSame($first->fresh()->code, $second->fresh()->code);
     }
 

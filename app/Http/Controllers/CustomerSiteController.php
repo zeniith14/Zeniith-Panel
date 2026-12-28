@@ -5,15 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerSiteRequest;
 use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sedi aggiunte a mano. Una sede "manuale" non ha danea_site_key: la
- * sincronizzazione Danea lavora solo sulle sedi con quella chiave (crea,
- * aggiorna, rilascia), quindi non tocca mai ciò che è stato inserito qui.
- * Al contrario le sedi importate da Danea non si modificano né si
- * cancellano da qui: il prossimo import le sovrascriverebbe.
+ * Sedi aggiunte a mano. Quelle che un plugin attivo importa da un altro
+ * programma non si modificano né si cancellano da qui: il prossimo import le
+ * sovrascriverebbe.
  */
 class CustomerSiteController extends Controller
 {
@@ -57,8 +56,10 @@ class CustomerSiteController extends Controller
 
     private function assertManual(CustomerSite $site): void
     {
-        if (! $site->isManual()) {
-            throw ValidationException::withMessages(['site' => 'Le sedi importate da Danea si gestiscono in Danea: non si modificano né si eliminano da qui.']);
+        $manager = app(CustomerExtensionRegistry::class)->siteManager($site);
+
+        if ($manager !== null) {
+            throw ValidationException::withMessages(['site' => "Le sedi importate da {$manager} si gestiscono in {$manager}: non si modificano né si eliminano da qui."]);
         }
     }
 }

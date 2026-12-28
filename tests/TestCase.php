@@ -4,12 +4,33 @@ namespace Tests;
 
 use App\Http\Middleware\EnsureAppIsInstalled;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Queue;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * Senza una scelta salvata i plugin facoltativi sono spenti: i test ne
+     * scrivono una con tutti attivi, prima che l'applicazione si avvii.
+     */
+    public function createApplication(): Application
+    {
+        $file = dirname(__DIR__).'/'.getenv('PANEL_PLUGINS_FILE');
+
+        if (! is_file($file)) {
+            $packages = array_map(
+                fn (string $path): string => json_decode((string) file_get_contents($path.'/composer.json'), true)['name'],
+                glob(dirname(__DIR__).'/packages/*', GLOB_ONLYDIR),
+            );
+            is_dir(dirname($file)) || mkdir(dirname($file), 0o777, true);
+            file_put_contents($file, json_encode(['enabled' => $packages]));
+        }
+
+        return parent::createApplication();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

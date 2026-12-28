@@ -3,6 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Customer;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
+use App\Support\Sequences\SequenceCode;
+use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,17 +20,25 @@ class StoreCustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Vuoto = lo assegna la numerazione dei clienti.
+            'code' => [Rule::excludeIf(! app(SequenceGenerator::class)->isEditable('customer')), 'nullable', ...SequenceCode::rules(Customer::class, 'code')],
             'name' => ['required', 'string', 'max:255'],
             'vat_number' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
-            'danea_code' => ['nullable', 'string', 'max:50', Rule::unique(Customer::class, 'danea_code')],
             'status' => ['nullable', 'in:active,suspended,archived'],
 
             'presence_tracking_enabled' => ['nullable', 'boolean'],
             'security_scan_enabled' => ['nullable', 'boolean'],
             'audit_recipients' => ['nullable', 'string', 'max:500'],
             'report_send_day_default' => ['nullable', 'integer', 'min:1', 'max:28'],
+            ...app(CustomerExtensionRegistry::class)->rules(null),
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return SequenceCode::messages('code');
     }
 }

@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\DaneaSync\Models\DaneaCustomerContact;
 use Modules\DaneaSync\Models\DaneaCustomerProfile;
 use Modules\DaneaSync\Models\DaneaSyncRun;
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\DaneaSync\Support\DaneaLink;
 use Tests\TestCase;
 
 class DaneaDatabaseControllerTest extends TestCase
@@ -30,7 +31,8 @@ class DaneaDatabaseControllerTest extends TestCase
     public function test_root_sees_imported_profiles_last_sync_and_all_danea_fields(): void
     {
         $root = User::factory()->create(['role' => 'root']);
-        $customer = Customer::factory()->create(['has_connectivity_services' => true]);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042', ['data' => ['connectivity' => true], 'synced_at' => now()]);
         DaneaCustomerProfile::factory()->for($customer)->create([
             'danea_code' => '00042',
             'name' => 'Cliente Completo Srl',
@@ -45,12 +47,11 @@ class DaneaDatabaseControllerTest extends TestCase
             'completed_at' => $completedAt,
             'excluded_count' => 147,
         ]);
-        CustomerSite::factory()->for($customer)->create([
+        $site = CustomerSite::factory()->for($customer)->create([
             'site_type' => 'legal',
-            'danea_site_key' => 'legal',
             'name' => 'Sede legale Palermo',
-            'danea_data' => ['SedeLegale' => 1, 'CampoDestinazione' => 'Valore sede completo'],
         ]);
+        DaneaLink::save($site, DaneaLink::siteId($customer, 'legal'), ['data' => ['fields' => ['SedeLegale' => 1, 'CampoDestinazione' => 'Valore sede completo']]]);
         DaneaCustomerContact::factory()->for($customer)->create([
             'name' => 'Mario Rossi',
             'is_admin_reference' => true,

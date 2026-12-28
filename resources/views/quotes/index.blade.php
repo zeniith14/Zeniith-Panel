@@ -17,6 +17,7 @@
             <div
                 x-data="{
                     templateId: '{{ old('document_template_id', '') }}',
+                    type: @js(old('document_type', 'quote')),
                     fields: {{ $templateFields->toJson() }},
                     get selectedFields() { return this.fields[this.templateId] ?? [] },
                 }"
@@ -25,7 +26,7 @@
                 <form method="POST" action="{{ route('quotes.store', $customer) }}" class="grid gap-3 md:grid-cols-3">
                     @csrf
                     <select name="customer_site_id" required class="rounded-xl border border-ink-200 p-2.5"><option value="">Sede</option>@foreach($sites as $site)<option value="{{ $site->id }}" @selected(old('customer_site_id') == $site->id)>{{ $site->name }}</option>@endforeach</select>
-                    <select name="document_type" class="rounded-xl border border-ink-200 p-2.5">
+                    <select name="document_type" x-model="type" class="rounded-xl border border-ink-200 p-2.5">
                         <option value="quote">Preventivo</option>
                         <option value="purchase_order">Ordine di acquisto</option>
                     </select>
@@ -49,6 +50,13 @@
                         >
                     </template>
 
+                    <input
+                        name="number" maxlength="30" value="{{ old('number') }}" aria-label="Numero del preventivo"
+                        x-show="type === 'quote'" :disabled="type !== 'quote'"
+                        placeholder="Numero automatico: {{ $nextNumber }}"
+                        class="rounded-xl border border-ink-200 p-2.5"
+                    >
+
                     <button class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white md:col-span-3">Genera preventivo</button>
                 </form>
             </div>
@@ -59,9 +67,25 @@
         @forelse ($documents as $document)
             <div class="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
                 <h3 class="font-semibold text-ink-900">
+                    @if ($document->number)<span class="font-mono text-sm text-ink-500">{{ $document->number }}</span>@endif
                     {{ $document->title }}
                     <span class="zn-badge bg-ink-100 text-ink-600">{{ $document->type === 'purchase_order' ? 'Ordine di acquisto' : 'Preventivo' }}</span>
                 </h3>
+                @can('documents.create')
+                    @if ($document->canRenumber())
+                        <div x-data="{ editing: false }" class="mt-1 text-xs">
+                            <button type="button" x-show="! editing" @click="editing = true; $nextTick(() => $refs.number.select())" class="font-medium text-brand-600">Cambia numero</button>
+                            <form x-show="editing" x-cloak @keydown.escape="editing = false" method="POST" action="{{ route('quotes.number.update', [$customer, $document]) }}" class="flex flex-wrap items-center gap-2">
+                                @csrf
+                                @method('PUT')
+                                <input x-ref="number" name="number" required maxlength="30" value="{{ $document->number }}" aria-label="Nuovo numero del preventivo" class="rounded border border-ink-200 px-2 py-1 font-mono text-xs">
+                                <button class="font-medium text-brand-600">Salva</button>
+                                <button type="button" @click="editing = false" class="text-ink-500">Annulla</button>
+                                <span class="text-ink-500">Il PDF viene rigenerato con il modello e i dati attuali del cliente. Dopo l'invio per email il numero non si cambia più.</span>
+                            </form>
+                        </div>
+                    @endif
+                @endcan
                 @if ($offerName = $document->versions->first()?->parameters['manual_values']['offer.name'] ?? null)
                     <p class="text-sm text-ink-500">Offerta: {{ $offerName }}</p>
                 @endif

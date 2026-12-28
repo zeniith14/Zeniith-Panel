@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Protegge gli endpoint /api/voice/* con un bearer token statico
  * (VOICE_AI_TOKEN in .env), consumato dalla Voice API di GUI-CHIAMATE.
- * Stesso schema di VerifyDaneaSyncToken: segreto machine-to-machine,
+ * Stesso schema di gli altri endpoint per script: segreto machine-to-machine,
  * indipendente dagli altri token.
  */
 class VerifyVoiceAiToken

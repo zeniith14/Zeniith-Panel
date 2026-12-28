@@ -3,20 +3,24 @@
 namespace Modules\DaneaSync;
 
 use App\Models\Customer;
+use App\Models\CustomerSite;
+use App\Models\ExternalIdentifier;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\DaneaSync\Http\Middleware\VerifyDaneaSyncToken;
 use Modules\DaneaSync\Models\DaneaCustomerContact;
 use Modules\DaneaSync\Models\DaneaCustomerProfile;
+use Modules\DaneaSync\Support\DaneaCustomerExtension;
+use Modules\DaneaSync\Support\DaneaLink;
 
 /**
  * Plugin "danea-sync": importa le anagrafiche clienti da Danea EasyFatt
  * (Firebird) nel gestionale, via uno script esterno che parla con
  * l'endpoint /api/danea/sync protetto da token.
  *
- * Senza questo plugin installato, il core continua a funzionare: i punti
- * di core che arricchiscono i dati cliente con quelli Danea controllano
- * prima se la relazione esiste (Customer::isRelation('daneaProfile')).
+ * Il core non conosce Danea: i codici stanno in external_identifiers e tutto ciò che
+ * si vede nelle pagine dei clienti lo aggiunge DaneaCustomerExtension.
  */
 class DaneaSyncServiceProvider extends ServiceProvider
 {
@@ -52,5 +56,12 @@ class DaneaSyncServiceProvider extends ServiceProvider
         Customer::resolveRelationUsing('daneaContacts', function (Customer $customer) {
             return $customer->hasMany(DaneaCustomerContact::class);
         });
+
+        foreach ([Customer::class, CustomerSite::class] as $model) {
+            $model::resolveRelationUsing('daneaLink', fn (Customer|CustomerSite $record) => $record
+                ->morphOne(ExternalIdentifier::class, 'entity')->where('provider', DaneaLink::PROVIDER));
+        }
+
+        $this->app->make(CustomerExtensionRegistry::class)->register(DaneaCustomerExtension::class);
     }
 }

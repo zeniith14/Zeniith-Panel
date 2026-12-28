@@ -192,6 +192,7 @@ class TicketService
         $site = $ticket->site;
 
         return [
+            'Numero' => $ticket->number,
             'Titolo' => $ticket->title,
             'Stato' => $ticket->stage->name,
             'Priorità' => Ticket::PRIORITIES[$ticket->priority],

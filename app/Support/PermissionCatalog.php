@@ -87,6 +87,10 @@ class PermissionCatalog
                 'label' => 'Impostazioni: posizioni sedi',
                 'actions' => ['view' => 'Vedere', 'edit' => 'Modificare'],
             ],
+            'sequences' => [
+                'label' => 'Impostazioni: numerazioni',
+                'actions' => ['edit' => 'Vedere e modificare'],
+            ],
             ...self::pluginModules(),
         ];
     }

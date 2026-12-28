@@ -22,7 +22,13 @@ class InvoiceFactory extends Factory
             'amount' => fake()->randomFloat(2, 50, 2000),
             'due_date' => fake()->dateTimeBetween('-1 month', '+1 month'),
             'status' => 'unpaid',
+            'issued_at' => now(),
         ];
+    }
+
+    public function draft(): static
+    {
+        return $this->state(['status' => 'draft', 'number' => null, 'issued_at' => null]);
     }
 
     public function paid(): static

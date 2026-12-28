@@ -3,14 +3,12 @@
 namespace App\Actions;
 
 use App\Models\Customer;
-use App\Support\Plugins\PluginRepository;
-use Modules\DaneaSync\Models\DaneaCustomerContact;
-use Modules\DaneaSync\Models\DaneaCustomerProfile;
+use App\Support\CustomerExtensions\CustomerExtension;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 
 /**
  * Cerca il cliente a cui appartiene il numero di telefono di chi chiama:
- * telefono del cliente, telefono/cellulare della scheda Danea e dei suoi
- * contatti. Il confronto ignora spazi, punteggiatura e il prefisso
+ * telefono del cliente e numeri aggiunti dai plugin. Il confronto ignora spazi, punteggiatura e il prefisso
  * internazionale italiano (+39 / 0039).
  */
 class FindCustomerByPhone
@@ -18,7 +16,7 @@ class FindCustomerByPhone
     /** Sotto questa lunghezza non è un numero ("anonymous", cifre sparse): un interno di 3 cifre si cerca, ma solo con confronto esatto. */
     private const MIN_DIGITS = 3;
 
-    public function __construct(private readonly PluginRepository $plugins) {}
+    public function __construct(private readonly CustomerExtensionRegistry $extensions) {}
 
     /**
      * @return array{status: 'found'|'ambiguous'|'none', customers: list<Customer>}
@@ -74,30 +72,19 @@ class FindCustomerByPhone
     {
         $numbers = [];
 
-        Customer::query()->whereNull('danea_excluded_at')->get(['id', 'phone'])
+        Customer::query()->where('status', '!=', 'archived')->get(['id', 'phone'])
             ->each(function (Customer $customer) use (&$numbers): void {
                 $numbers[$customer->id] = $this->split((string) $customer->phone);
             });
 
-        // Dati Danea solo se il plugin danea-sync è attivo: senza,
-        // la ricerca resta comunque funzionante sui soli dati del core.
-        if ($this->plugins->isEnabled('panel/danea-sync')) {
-            DaneaCustomerProfile::query()->whereNotNull('customer_id')->get(['customer_id', 'phone', 'mobile'])
-                ->each(function (DaneaCustomerProfile $profile) use (&$numbers): void {
-                    if (isset($numbers[$profile->customer_id])) {
-                        array_push($numbers[$profile->customer_id], ...$this->split((string) $profile->phone), ...$this->split((string) $profile->mobile));
-                    }
-                });
-        }
-
-        if ($this->plugins->isEnabled('panel/danea-sync')) {
-            DaneaCustomerContact::query()->get(['customer_id', 'phone', 'mobile'])
-                ->each(function (DaneaCustomerContact $contact) use (&$numbers): void {
-                    if (isset($numbers[$contact->customer_id])) {
-                        array_push($numbers[$contact->customer_id], ...$this->split((string) $contact->phone), ...$this->split((string) $contact->mobile));
-                    }
-                });
-        }
+        // I plugin attivi conoscono altri numeri dello stesso cliente.
+        $this->extensions->all()->each(function (CustomerExtension $extension) use (&$numbers): void {
+            foreach ($extension->phones() as [$customerId, $phone]) {
+                if (isset($numbers[$customerId])) {
+                    array_push($numbers[$customerId], ...$this->split($phone));
+                }
+            }
+        });
 
         return $numbers;
     }

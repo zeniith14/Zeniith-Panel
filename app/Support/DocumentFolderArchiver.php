@@ -49,7 +49,8 @@ class DocumentFolderArchiver
     {
         $number = $version->parameters['document_number'] ?? ('DOC-'.$document->id);
 
-        return Str::slug($number).'-v'.$version->version_number.'.'.$extension;
+        // Nel nome del file "FT-2026/0001" diventa "ft-2026-0001".
+        return Str::slug(strtr($number, '/.', '--')).'-v'.$version->version_number.'.'.$extension;
     }
 
     private function typeLabel(string $type): string

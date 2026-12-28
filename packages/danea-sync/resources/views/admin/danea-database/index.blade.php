@@ -135,7 +135,7 @@
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center gap-2">
                                     <span class="font-medium text-ink-900">{{ $profile->name }}</span>
-                                    @if ($profile->customer?->has_connectivity_services)
+                                    @if ($profile->customer !== null && (\Modules\DaneaSync\Support\DaneaLink::of($profile->customer)?->data['connectivity'] ?? false))
                                         <span title="Connettività Zeniith attiva" class="h-2.5 w-2.5 shrink-0 rounded-full bg-success-500 shadow-[0_0_0_4px_rgb(16_185_129_/_0.14)]"></span>
                                     @endif
                                 </div>
@@ -192,7 +192,7 @@
                                                     </div>
 
                                                     <dl class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                                                        @foreach ($site->danea_data ?? [] as $field => $value)
+                                                        @foreach (\Modules\DaneaSync\Support\DaneaLink::of($site)?->data['fields'] ?? [] as $field => $value)
                                                             <div class="rounded-lg bg-ink-50/70 px-3 py-2">
                                                                 <dt class="text-[11px] font-medium text-ink-400">{{ $field }}</dt>
                                                                 <dd class="mt-1 break-words text-sm text-ink-800">{{ $formatValue((string) $field, $value) }}</dd>

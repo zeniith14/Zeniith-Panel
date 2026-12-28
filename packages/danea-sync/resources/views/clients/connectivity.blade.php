@@ -1,0 +1,1 @@
+<span data-zeniith-connectivity-indicator="{{ $customer->id }}" role="img" aria-label="Connettività Zeniith attiva" title="Connettività Zeniith attiva" class="h-2.5 w-2.5 shrink-0 rounded-full bg-success-500 shadow-[0_0_0_4px_rgb(16_185_129_/_0.14)]"></span>

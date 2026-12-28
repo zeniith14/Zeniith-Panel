@@ -2,6 +2,7 @@
 
 namespace Modules\Helpdesk\Models;
 
+use App\Models\Concerns\HasDocumentSequence;
 use App\Models\Concerns\HasRecordTimeline;
 use App\Models\Customer;
 use App\Models\CustomerSite;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Ticket extends Model
 {
     /** @use HasFactory<TicketFactory> */
-    use HasFactory, HasRecordTimeline;
+    use HasDocumentSequence, HasFactory, HasRecordTimeline;
 
     /** Dalla meno alla più urgente. */
     public const PRIORITIES = ['low' => 'Bassa', 'medium' => 'Media', 'high' => 'Alta', 'urgent' => 'Urgente'];
@@ -32,7 +33,7 @@ class Ticket extends Model
     protected $fillable = [
         'title', 'description', 'channel', 'customer_id', 'customer_site_id', 'site_assignment_id',
         'contact_name', 'contact_email', 'contact_phone', 'team_id', 'stage_id', 'type_id', 'assignee_id',
-        'created_by_id', 'priority', 'intervention_mode',
+        'created_by_id', 'priority', 'intervention_mode', 'number',
     ];
 
     protected function casts(): array
@@ -54,12 +55,9 @@ class Ticket extends Model
         return TicketFactory::new();
     }
 
-    protected static function booted(): void
+    protected function sequenceKey(): string
     {
-        // Numero leggibile derivato dall'id: univoco senza contatori da bloccare.
-        static::created(fn (Ticket $ticket) => $ticket->forceFill([
-            'number' => sprintf('TK-%s-%06d', $ticket->created_at->format('Y'), $ticket->id),
-        ])->saveQuietly());
+        return 'ticket';
     }
 
     public function customer(): BelongsTo

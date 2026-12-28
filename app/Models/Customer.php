@@ -2,30 +2,26 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasDocumentSequence;
+use App\Models\Concerns\HasExternalIdentifiers;
 use App\Models\Concerns\HasRecordTimeline;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Support\Carbon;
 
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasFactory, HasRecordTimeline;
+    use HasDocumentSequence, HasExternalIdentifiers, HasFactory, HasRecordTimeline;
 
     protected $fillable = [
+        'code',
         'name',
         'vat_number',
         'email',
         'phone',
-        'danea_code',
-        'danea_internal_id',
-        'danea_extra1',
-        'has_connectivity_services',
-        'danea_synced_at',
-        'danea_excluded_at',
         'status',
         'presence_tracking_enabled',
         'security_scan_enabled',
@@ -44,16 +40,27 @@ class Customer extends Model
             'presence_tracking_enabled' => 'boolean',
             'security_scan_enabled' => 'boolean',
             'report_send_day_default' => 'integer',
-            'has_connectivity_services' => 'boolean',
-            'danea_synced_at' => 'datetime',
-            'danea_excluded_at' => 'datetime',
         ];
     }
 
     /** @return list<string> */
     protected function timelineFields(): array
     {
-        return ['name', 'vat_number', 'email', 'phone', 'status'];
+        return ['code', 'name', 'vat_number', 'email', 'phone', 'status'];
+    }
+
+    protected function sequenceKey(): string
+    {
+        return 'customer';
+    }
+
+    protected static function booted(): void
+    {
+        // Le sedi le cancella il database, senza passare dai loro eventi.
+        static::deleting(fn (self $customer) => ExternalIdentifier::query()
+            ->where('entity_type', CustomerSite::class)
+            ->whereIn('entity_id', $customer->sites()->select('id'))
+            ->delete());
     }
 
     public function sites(): HasMany
@@ -108,7 +115,7 @@ class Customer extends Model
     }
 
     /**
-     * Sede legale (site_type = 'legal', importata da Danea) - al massimo
+     * Sede legale (site_type = 'legal') - al massimo
      * una per cliente.
      */
     public function legalSite(): ?CustomerSite
@@ -139,18 +146,6 @@ class Customer extends Model
     public function listActiveService(): ?SiteAssignment
     {
         return $this->sites->flatMap->assignments->first(fn (SiteAssignment $assignment) => $assignment->status === 'active');
-    }
-
-    /**
-     * @return array{label: string, class: string, at: ?Carbon}
-     */
-    public function daneaSyncSummary(): array
-    {
-        return match (true) {
-            $this->danea_excluded_at !== null => ['label' => 'Escluso', 'class' => 'bg-ink-100 text-ink-500', 'at' => $this->danea_excluded_at],
-            $this->danea_synced_at !== null => ['label' => 'Sincronizzato', 'class' => 'bg-success-50 text-success-700', 'at' => $this->danea_synced_at],
-            default => ['label' => 'Mai sincronizzato', 'class' => 'bg-warning-50 text-warning-700', 'at' => null],
-        };
     }
 
     public function documents(): HasMany

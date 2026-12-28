@@ -138,7 +138,7 @@ class TicketTimelineController extends Controller
     public function linkWorkOrder(Request $request, Ticket $ticket, WorkOrderVisibilityService $visibility, WorkOrderAuditLog $audit): JsonResponse
     {
         $code = $request->validate(['code' => ['required', 'string', 'max:30']], ['code.*' => 'Scrivi il codice dell’ordine.'])['code'];
-        $order = $visibility->queryFor($request->user())->where('code', mb_strtoupper(trim($code)))->first();
+        $order = $visibility->queryFor($request->user())->whereRaw('upper(code) = ?', [mb_strtoupper(trim($code))])->first();
 
         if ($order === null) {
             throw ValidationException::withMessages(['code' => 'Nessun ordine di lavoro con questo codice.']);

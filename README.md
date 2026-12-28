@@ -32,7 +32,12 @@ qualunque momento da **Sistema → Plugin** (solo root). Di un plugin spento non
 viene caricato il Service Provider, quindi non esistono rotte, menu, permessi
 né migrazioni; i suoi dati restano nel database e tornano visibili quando lo
 si riaccende. La scelta è salvata in `storage/app/plugins.json`: se il file
-non c'è, sono attivi tutti i plugin installati.
+non c'è, restano spenti i plugin verticali (Rete, Servizi e provisioning, Danea,
+Centralino) e attivi gli altri.
+
+Danea si sceglie nel passo del database del wizard, solo con un database locale
+SQLite o MySQL. Su un pannello già installato si accende e si spegne con
+`php artisan panel:connector panel/danea-sync` (aggiungi `--off` per spegnerlo).
 
 ### Plugin disponibili
 

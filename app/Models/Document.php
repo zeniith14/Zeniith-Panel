@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\DocumentVersionStatus;
+use App\Support\Sequences\SequenceGenerator;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,11 +16,11 @@ class Document extends Model
     /** @use HasFactory<DocumentFactory> */
     use HasFactory;
 
-    protected $fillable = ['customer_id', 'customer_site_id', 'document_template_id', 'source_document_id', 'site_assignment_id', 'title', 'type', 'path', 'archived_at'];
+    protected $fillable = ['customer_id', 'customer_site_id', 'document_template_id', 'source_document_id', 'site_assignment_id', 'title', 'type', 'path', 'archived_at', 'number', 'number_locked_at'];
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime'];
+        return ['archived_at' => 'datetime', 'number_locked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -39,6 +41,22 @@ class Document extends Model
     public function customerSite(): BelongsTo
     {
         return $this->belongsTo(CustomerSite::class);
+    }
+
+    /**
+     * Il numero si corregge finché il preventivo è una bozza: non inviato
+     * dal pannello, non annullato e non usato per un contratto.
+     */
+    public function canRenumber(): bool
+    {
+        return $this->type === 'quote'
+            && app(SequenceGenerator::class)->isEditable('quote')
+            && $this->number !== null
+            && $this->number_locked_at === null
+            && $this->customer_site_id !== null
+            && $this->document_template_id !== null
+            && $this->latestVersion?->status === DocumentVersionStatus::Active
+            && ! $this->generatedDocuments()->exists();
     }
 
     /**

@@ -8,7 +8,7 @@
         <div>
             <h1 class="text-xl font-semibold text-ink-900">Fatturazione</h1>
             <p class="mt-0.5 text-sm text-ink-500">
-                Scadenziario interno{{ $customer ? " — {$customer->name}" : '' }}. Non sostituisce la fatturazione fiscale (Danea).
+                Scadenziario interno{{ $customer ? " — {$customer->name}" : '' }}. Le fatture non vengono inviate allo SDI.
             </p>
         </div>
         @can('billing.create')
@@ -35,7 +35,7 @@
     </div>
 
     <div class="mb-4 flex flex-wrap gap-2">
-        @foreach (['' => 'Tutte', 'unpaid' => 'Da pagare', 'overdue' => 'In ritardo', 'paid' => 'Pagate', 'cancelled' => 'Annullate'] as $value => $label)
+        @foreach (['' => 'Tutte', 'draft' => 'Bozze', 'unpaid' => 'Da pagare', 'overdue' => 'In ritardo', 'paid' => 'Pagate', 'cancelled' => 'Annullate'] as $value => $label)
             <a
                 href="{{ route('billing.invoices.index', array_filter(['status' => $value, 'customer_id' => $currentCustomerId])) }}"
                 class="rounded-full px-3 py-1.5 text-xs font-medium {{ $currentStatus === $value ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 hover:bg-ink-200' }}"
@@ -47,6 +47,7 @@
         <table class="w-full text-sm">
             <thead class="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400">
                 <tr>
+                    <th class="px-4 py-2.5">Numero</th>
                     <th class="px-4 py-2.5">Cliente</th>
                     <th class="px-4 py-2.5">Descrizione</th>
                     <th class="px-4 py-2.5">Importo</th>
@@ -58,11 +59,12 @@
             </thead>
             <tbody class="divide-y divide-ink-100">
                 @php
-                    $statusColors = ['unpaid' => 'bg-ink-100 text-ink-600', 'overdue' => 'bg-critical-50 text-critical-700', 'paid' => 'bg-success-50 text-success-700', 'cancelled' => 'bg-ink-50 text-ink-400'];
-                    $statusLabels = ['unpaid' => 'Da pagare', 'overdue' => 'In ritardo', 'paid' => 'Pagata', 'cancelled' => 'Annullata'];
+                    $statusColors = ['draft' => 'bg-warning-50 text-warning-700', 'unpaid' => 'bg-ink-100 text-ink-600', 'overdue' => 'bg-critical-50 text-critical-700', 'paid' => 'bg-success-50 text-success-700', 'cancelled' => 'bg-ink-50 text-ink-400'];
+                    $statusLabels = ['draft' => 'Bozza', 'unpaid' => 'Da pagare', 'overdue' => 'In ritardo', 'paid' => 'Pagata', 'cancelled' => 'Annullata'];
                 @endphp
                 @forelse ($invoices as $invoice)
                     <tr>
+                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-700">{{ $invoice->number ?? '-' }}@if ($invoice->legacy_number)<span class="block font-sans text-ink-500">era {{ $invoice->legacy_number }}</span>@endif</td>
                         <td class="px-4 py-3">
                             <a href="{{ route('clients.show', $invoice->customer) }}" class="font-medium text-brand-600 hover:underline">{{ $invoice->customer->name }}</a>
                         </td>
@@ -73,8 +75,21 @@
                         <td class="px-4 py-3">
                             <span class="zn-badge {{ $statusColors[$invoice->displayStatus()] }}">{{ $statusLabels[$invoice->displayStatus()] }}</span>
                         </td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="space-x-3 whitespace-nowrap px-4 py-3 text-right">
+                            @can('billing.create')
+                                @if ($invoice->status === 'draft')
+                                    <button type="button" @click="$dispatch('open-modal', 'issue-invoice-{{ $invoice->id }}')" class="text-xs font-medium text-brand-600 hover:underline">Emetti</button>
+                                @endif
+                            @endcan
+                            @can('billing.delete')
+                                @if ($invoice->status === 'draft')
+                                    <button type="button" @click="$dispatch('open-modal', 'delete-invoice-{{ $invoice->id }}')" class="text-xs font-medium text-critical-600 hover:underline">Elimina</button>
+                                @endif
+                            @endcan
                             @can('billing.edit')
+                                @if ($invoice->status === 'unpaid' && ! $invoice->payments_exists)
+                                    <button type="button" @click="$dispatch('open-modal', 'cancel-invoice-{{ $invoice->id }}')" class="text-xs font-medium text-critical-600 hover:underline">Annulla fattura</button>
+                                @endif
                                 @if ($invoice->status === 'unpaid')
                                     <button type="button" @click="$dispatch('open-modal', 'pay-invoice-{{ $invoice->id }}')" class="text-xs font-medium text-brand-600 hover:underline">Registra pagamento</button>
                                 @endif
@@ -83,7 +98,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-6 text-center text-sm text-ink-400">Nessuna fattura.</td>
+                        <td colspan="8" class="px-4 py-6 text-center text-sm text-ink-400">Nessuna fattura.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -92,6 +107,34 @@
 
     <div class="mt-4">{{ $invoices->links() }}</div>
 </div>
+
+@foreach ($invoices as $invoice)
+    @if ($invoice->status === 'draft')
+        @can('billing.create')
+            <x-billing::confirm name="issue-invoice-{{ $invoice->id }}" :action="route('billing.invoices.issue', $invoice)" title="Emetti la fattura {{ $nextNumber }}" button="Emetti">
+                <p>{{ $invoice->customer->name }}, {{ $invoice->description }}, € {{ number_format($invoice->amount, 2, ',', '.') }}.</p>
+                <p>Dopo l'emissione numero, cliente e importo non si possono più cambiare, e la fattura si può solo annullare.</p>
+                @if ($isFirstIssue)
+                    <p class="rounded-xl border border-warning-200 bg-warning-50 px-3 py-2 text-warning-800">
+                        È la prima fattura numerata dal pannello. Se quest'anno ne hai già emesse con un altro programma, imposta prima il numero da cui proseguire in
+                        @can('sequences.edit')<a href="{{ route('settings.sequences.index') }}" class="font-semibold underline">Impostazioni, Numerazioni</a>@else Impostazioni, Numerazioni @endcan.
+                    </p>
+                @endif
+            </x-billing::confirm>
+        @endcan
+        @can('billing.delete')
+            <x-billing::confirm name="delete-invoice-{{ $invoice->id }}" :action="route('billing.invoices.destroy', $invoice)" method="DELETE" title="Elimina la bozza" button="Elimina" danger>
+                <p>{{ $invoice->customer->name }}, {{ $invoice->description }}. La bozza non ha ancora un numero.</p>
+            </x-billing::confirm>
+        @endcan
+    @elseif ($invoice->status === 'unpaid' && ! $invoice->payments_exists)
+        @can('billing.edit')
+            <x-billing::confirm name="cancel-invoice-{{ $invoice->id }}" :action="route('billing.invoices.cancel', $invoice)" title="Annulla la fattura {{ $invoice->number }}" button="Annulla fattura" danger>
+                <p>{{ $invoice->customer->name }}, {{ $invoice->description }}. Resta nell'elenco come annullata e il suo numero non viene riusato.</p>
+            </x-billing::confirm>
+        @endcan
+    @endif
+@endforeach
 
 @can('billing.edit')
     @foreach ($invoices as $invoice)
@@ -163,7 +206,7 @@
             </div>
             <div class="flex items-center justify-end gap-3 border-t border-ink-100 px-6 py-4">
                 <button type="button" @click="$dispatch('close-modal', 'new-invoice')" class="rounded-xl px-4 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50">Annulla</button>
-                <button type="submit" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700">Crea</button>
+                <button type="submit" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700">Salva bozza</button>
             </div>
         </form>
     </x-modal>

@@ -21,7 +21,7 @@
         @pageshow.window="if ($event.persisted) busy = null"
         class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
     >
-        @foreach ($plugins->all() as $plugin)
+        @foreach ($plugins->selectable() as $plugin)
             @php
                 $isEnabled = $plugins->isEnabled($plugin->package);
                 $dependents = $plugins->enabledDependents($plugin->package);

@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Models\Document;
+use App\Support\Sequences\SequenceCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -24,9 +26,17 @@ class GenerateQuoteRequest extends FormRequest
             'customer_site_id' => ['required', Rule::exists('customer_sites', 'id')],
             'document_template_id' => ['required', Rule::exists('document_templates', 'id')->where('is_active', true)],
             'document_type' => ['nullable', Rule::in(['quote', 'purchase_order'])],
+            // Vuoto = lo assegna la numerazione. Gli ordini di acquisto non ne hanno una.
+            'number' => ['nullable', 'exclude_if:document_type,purchase_order', ...SequenceCode::rules(Document::class, 'number')],
             'manual' => ['array'],
             'manual.*' => ['nullable', 'string', 'max:2000'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return SequenceCode::messages('number');
     }
 
     /**

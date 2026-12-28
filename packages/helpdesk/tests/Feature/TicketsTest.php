@@ -39,11 +39,27 @@ class TicketsTest extends TestCase
             ->assertJsonPath('ticket.contact_email', 'uno@example.com')
             ->json('ticket');
 
-        $this->assertSame(sprintf('TK-2027-%06d', $ticket['id']), $ticket['number']);
+        $this->assertSame('TK-2027-0001', $ticket['number']);
         $this->assertSame(Stage::first('open')->id, $ticket['stage_id']);
         $this->assertSame('Assistenza', Team::query()->find($ticket['team_id'])->name);
         $this->assertLocal('2027-01-11 12:00', $ticket['sla']['first_response']['due_at']);
         $this->assertLocal('2027-01-12 10:00', $ticket['sla']['resolution']['due_at']);
+    }
+
+    public function test_the_number_can_be_corrected_but_not_duplicated(): void
+    {
+        $this->actingAs($this->root());
+        $first = $this->open();
+        $second = $this->open();
+
+        $this->patchJson(route('tickets.update', $second), ['number' => 'TK-2027-0001'])->assertJsonValidationErrors('number');
+        $this->patchJson(route('tickets.update', $second), ['number' => ''])->assertJsonValidationErrors('number');
+        $this->patchJson(route('tickets.update', $first), ['number' => 'TK-2027-0003'])
+            ->assertOk()->assertJsonPath('ticket.number', 'TK-2027-0003');
+
+        // Il prossimo ticket salta il numero scritto a mano.
+        $this->assertSame('TK-2027-0004', Ticket::query()->find($this->open())->number);
+        $this->assertDatabaseHas('helpdesk_messages', ['ticket_id' => $first, 'body' => 'Numero: TK-2027-0001 → TK-2027-0003']);
     }
 
     public function test_waiting_pauses_the_resolution_deadline(): void

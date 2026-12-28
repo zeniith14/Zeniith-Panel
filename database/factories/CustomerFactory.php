@@ -25,7 +25,6 @@ class CustomerFactory extends Factory
                 : strtoupper(fake()->bothify('??????##?##?###?')),
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->numerify('3## #######'),
-            'danea_code' => 'DN-'.fake()->unique()->numerify('#####'),
             'status' => fake()->randomElement(['active', 'active', 'active', 'suspended', 'archived']),
         ];
     }

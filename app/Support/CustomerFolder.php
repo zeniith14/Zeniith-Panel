@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Storage;
  * (contratti, foto, allegati vari) - il template del report resta nel
  * database (CustomerReportTemplate), questa cartella non lo tocca.
  *
- * Il nome della cartella è l'id del cliente, non il nome/danea_code: un
- * cliente può essere rinominato o il codice Danea può cambiare, l'id no -
+ * Il nome della cartella è l'id del cliente, non il nome o il codice: un
+ * cliente può essere rinominato e il suo codice può cambiare, l'id no -
  * rinominare la cartella per stare dietro a un nome che cambia sarebbe
  * fragile e inutile (chi la apre lo fa dalla scheda cliente, non
  * sfogliando l'elenco delle cartelle a mano).
@@ -37,7 +37,7 @@ class CustomerFolder
 
     /**
      * Cancella la cartella SOLO se non contiene nulla - un cliente
-     * archiviato da Danea con documenti caricati a mano nella sua cartella
+     * archiviato da un plugin con documenti caricati a mano nella sua cartella
      * non deve perderli silenziosamente.
      */
     public function deleteIfEmpty(Customer $customer): void

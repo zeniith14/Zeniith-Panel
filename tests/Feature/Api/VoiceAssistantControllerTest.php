@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Api;
 
+use App\Actions\FindCustomerByPhone;
+use App\Actions\FindCustomerBySpokenName;
 use App\Contracts\TicketDesk;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\User;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use App\Support\NewTicket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -38,8 +41,8 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_finds_a_customer_ignoring_legal_form_case_and_punctuation(): void
     {
-        $customer = Customer::factory()->create(['name' => '2B Forniture s.r.l.']);
-        Customer::factory()->create(['name' => 'Rossi Costruzioni Spa']);
+        $customer = Customer::factory()->create(['status' => 'active', 'name' => '2B Forniture s.r.l.']);
+        Customer::factory()->create(['status' => 'active', 'name' => 'Rossi Costruzioni Spa']);
         CustomerSite::factory()->create(['customer_id' => $customer->id, 'name' => 'Sede Esempio', 'city' => 'Esempio']);
 
         $this->withToken('voice-token')
@@ -52,8 +55,8 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_finds_a_customer_when_speech_recognition_joins_or_pads_the_name(): void
     {
-        $customer = Customer::factory()->create(['name' => 'DE PROVA S.R.L.']);
-        Customer::factory()->create(['name' => 'Rossi Costruzioni Spa']);
+        $customer = Customer::factory()->create(['status' => 'active', 'name' => 'DE PROVA S.R.L.']);
+        Customer::factory()->create(['status' => 'active', 'name' => 'Rossi Costruzioni Spa']);
 
         foreach (['Sono DEPROVA.', 'Ciao con De Prova!', 'pronto, sono De Prova'] as $spoken) {
             $this->withToken('voice-token')
@@ -66,9 +69,9 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_finds_the_customer_from_the_caller_number_in_any_format(): void
     {
-        $customer = Customer::factory()->create(['name' => 'De Prova S.R.L.', 'phone' => '081 123 4567']);
+        $customer = Customer::factory()->create(['status' => 'active', 'name' => 'De Prova S.R.L.', 'phone' => '081 123 4567']);
         CustomerSite::factory()->create(['customer_id' => $customer->id, 'name' => 'Sede Aversa', 'city' => 'Aversa']);
-        Customer::factory()->create(['name' => 'Altro Cliente', 'phone' => '081 999 9999']);
+        Customer::factory()->create(['status' => 'active', 'name' => 'Altro Cliente', 'phone' => '081 999 9999']);
 
         foreach (['0811234567', '+39 081 1234567', '0039 081-1234567', '081/1234567'] as $number) {
             $this->withToken('voice-token')
@@ -83,9 +86,9 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_finds_the_customer_from_a_mobile_of_the_danea_profile_or_a_contact(): void
     {
-        $byProfile = Customer::factory()->create(['phone' => null]);
+        $byProfile = Customer::factory()->create(['status' => 'active', 'phone' => null]);
         DaneaCustomerProfile::factory()->create(['customer_id' => $byProfile->id, 'phone' => null, 'mobile' => '333 111 2222']);
-        $byContact = Customer::factory()->create(['phone' => null]);
+        $byContact = Customer::factory()->create(['status' => 'active', 'phone' => null]);
         DaneaCustomerContact::factory()->create(['customer_id' => $byContact->id, 'phone' => '081 555 0000 / 340 777 8888', 'mobile' => null]);
 
         $this->withToken('voice-token')
@@ -101,8 +104,8 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_a_number_shared_by_two_customers_is_ambiguous(): void
     {
-        Customer::factory()->create(['phone' => '081 123 4567']);
-        Customer::factory()->create(['phone' => '0811234567']);
+        Customer::factory()->create(['status' => 'active', 'phone' => '081 123 4567']);
+        Customer::factory()->create(['status' => 'active', 'phone' => '0811234567']);
 
         $this->withToken('voice-token')
             ->postJson(route('api.voice.find-customer-by-phone'), ['phone' => '0811234567'])
@@ -113,7 +116,7 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_unknown_hidden_or_too_short_numbers_match_nobody(): void
     {
-        Customer::factory()->create(['phone' => '081 123 4567']);
+        Customer::factory()->create(['status' => 'active', 'phone' => '081 123 4567']);
 
         foreach (['0819999999', 'anonymous', '', '402', '+39'] as $number) {
             $this->withToken('voice-token')
@@ -126,8 +129,8 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_a_three_digit_internal_number_matches_only_when_it_is_exactly_the_stored_one(): void
     {
-        $customer = Customer::factory()->create(['phone' => '206']);
-        Customer::factory()->create(['phone' => '081 206 0000']);
+        $customer = Customer::factory()->create(['status' => 'active', 'phone' => '206']);
+        Customer::factory()->create(['status' => 'active', 'phone' => '081 206 0000']);
 
         $this->withToken('voice-token')
             ->postJson(route('api.voice.find-customer-by-phone'), ['phone' => '206'])
@@ -141,9 +144,22 @@ class VoiceAssistantControllerTest extends TestCase
             ->assertJsonPath('status', 'none');
     }
 
-    public function test_customers_excluded_from_danea_are_not_matched_by_phone(): void
+    public function test_without_plugins_customers_are_still_found_by_their_own_name_and_phone(): void
     {
-        Customer::factory()->create(['phone' => '081 123 4567', 'danea_excluded_at' => now()]);
+        $customer = Customer::factory()->create(['name' => 'Officina Bianchi', 'phone' => '080 1234567', 'status' => 'active']);
+        DaneaCustomerContact::factory()->create(['customer_id' => $customer->id, 'name' => 'Referente Verdi', 'mobile' => '333 9999999']);
+        // Plugin spento: nessuno registra estensioni.
+        $this->app->instance(CustomerExtensionRegistry::class, new CustomerExtensionRegistry($this->app));
+
+        $this->assertSame([$customer->id], collect(app(FindCustomerByPhone::class)('+39 080 1234567')['customers'])->pluck('id')->all());
+        $this->assertSame('found', app(FindCustomerBySpokenName::class)('officina bianchi')['status']);
+        $this->assertSame('none', app(FindCustomerByPhone::class)('333 9999999')['status']);
+        $this->assertSame('none', app(FindCustomerBySpokenName::class)('referente verdi')['status']);
+    }
+
+    public function test_archived_customers_are_not_matched_by_phone(): void
+    {
+        Customer::factory()->create(['phone' => '081 123 4567', 'status' => 'archived']);
 
         $this->withToken('voice-token')
             ->postJson(route('api.voice.find-customer-by-phone'), ['phone' => '0811234567'])
@@ -153,7 +169,7 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_finds_a_customer_from_the_name_of_a_contact(): void
     {
-        $customer = Customer::factory()->create(['name' => 'Azienda Agricola Bianchi']);
+        $customer = Customer::factory()->create(['status' => 'active', 'name' => 'Azienda Agricola Bianchi']);
         DaneaCustomerContact::factory()->create(['customer_id' => $customer->id, 'name' => 'Mario Verdi']);
 
         $this->withToken('voice-token')
@@ -165,8 +181,8 @@ class VoiceAssistantControllerTest extends TestCase
 
     public function test_reports_ambiguous_and_missing_customers(): void
     {
-        Customer::factory()->create(['name' => 'Elettrica Sud Srl']);
-        Customer::factory()->create(['name' => 'Elettrica Nord Srl']);
+        Customer::factory()->create(['status' => 'active', 'name' => 'Elettrica Sud Srl']);
+        Customer::factory()->create(['status' => 'active', 'name' => 'Elettrica Nord Srl']);
 
         $this->withToken('voice-token')
             ->postJson(route('api.voice.find-customer'), ['name' => 'Elettrica'])
@@ -316,7 +332,7 @@ class VoiceAssistantControllerTest extends TestCase
     /** @return array{0: Customer, 1: CustomerSite} */
     private function customerWithSite(): array
     {
-        $customer = Customer::factory()->create(['name' => '2B Forniture s.r.l.', 'email' => 'cliente@example.test']);
+        $customer = Customer::factory()->create(['status' => 'active', 'name' => '2B Forniture s.r.l.', 'email' => 'cliente@example.test']);
         $site = CustomerSite::factory()->create(['customer_id' => $customer->id]);
 
         return [$customer, $site];

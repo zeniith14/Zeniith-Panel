@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Mockery;
 use Modules\Billing\BillingServiceProvider;
+use Modules\DaneaSync\DaneaSyncServiceProvider;
 use Modules\IspProvisioning\Jobs\CreatePppoeUserJob;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -35,11 +36,14 @@ class PluginsTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_every_plugin_is_active_when_no_choice_was_ever_made(): void
+    public function test_without_a_saved_choice_optional_plugins_stay_off(): void
     {
-        $this->assertNotEmpty($this->plugins()->all());
-        $this->assertCount(0, $this->plugins()->disabled());
-        $this->assertContains(BillingServiceProvider::class, $this->app->make(PackageManifest::class)->providers());
+        $this->state()->forget();
+
+        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
+        $providers = $this->app->make(PackageManifest::class)->providers();
+        $this->assertContains(BillingServiceProvider::class, $providers);
+        $this->assertNotContains(DaneaSyncServiceProvider::class, $providers);
     }
 
     public function test_a_disabled_plugin_has_no_provider_routes_menu_or_permissions(): void
@@ -73,14 +77,21 @@ class PluginsTest extends TestCase
             route('clients.show', $site->customer),
             route('clients.record.show', $site->customer),
             route('clients.edit', $site->customer),
+            route('clients.create'),
+            route('settings.sequences.index'),
             route('work-orders.index'),
             route('documents.index'),
             route('assets.index'),
             route('admin.users.index'),
             route('admin.roles.create'),
         ] as $url) {
-            $this->get($url)->assertOk();
+            $this->get($url)->assertOk()->assertDontSee('Danea');
         }
+
+        // Anche un campo mandato a mano viene ignorato, senza validazioni.
+        $this->post(route('clients.store'), ['name' => 'Senza Danea', 'status' => 'active', 'danea_code' => str_repeat('X', 80)])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('customers', ['name' => 'Senza Danea']);
+        $this->assertDatabaseCount('external_identifiers', 0);
     }
 
     public function test_a_plugin_adds_its_own_menu_entry_and_permissions(): void
@@ -91,9 +102,12 @@ class PluginsTest extends TestCase
         File::put($path.'/plugin.json', json_encode([
             'name' => 'Plugin di prova',
             'description' => 'Prova',
+            'default' => true,
             'permissions' => ['prova' => ['label' => 'Prova', 'actions' => ['view' => 'Vedere']]],
             'menu' => [['label' => 'Voce di prova', 'route' => 'dashboard', 'permission' => 'prova.view']],
         ]));
+        // Nessuna scelta salvata: vale il default del plugin.
+        $this->state()->forget();
         $this->app->instance(PluginRepository::class, new PluginRepository(['prova/plugin' => $path], $this->state()));
 
         try {
@@ -145,6 +159,20 @@ class PluginsTest extends TestCase
         $this->assertFalse($this->plugins()->isEnabled('panel/crm-pipeline'));
         $this->assertDatabaseCount('leads', 1);
         $this->assertEqualsCanonicalizing(['leads.view', 'tickets.view'], $role->fresh()->permissions->pluck('name')->all());
+    }
+
+    public function test_danea_is_not_in_the_plugin_page_but_a_command_can_switch_it(): void
+    {
+        $this->actingAs($this->root())->get(route('admin.plugins.index'))->assertOk()->assertDontSee('Attiva Danea')->assertDontSee('Disattiva Danea');
+        $this->post(route('admin.plugins.disable'), ['plugin' => 'panel/danea-sync'])->assertNotFound();
+
+        $this->artisan('panel:connector', ['package' => 'panel/danea-sync', '--off' => true])->assertSuccessful();
+        $this->assertFalse($this->plugins()->isEnabled('panel/danea-sync'));
+        // Su PostgreSQL il collegamento non è ammesso, quindi non si riaccende.
+        $allowed = DB::connection()->getDriverName() !== 'pgsql';
+        $this->artisan('panel:connector', ['package' => 'panel/danea-sync'])->assertExitCode($allowed ? 0 : 1);
+        $this->assertSame($allowed, $this->plugins()->isEnabled('panel/danea-sync'));
+        $this->artisan('panel:connector', ['package' => 'panel/billing'])->assertFailed();
     }
 
     public function test_only_root_can_manage_plugins(): void

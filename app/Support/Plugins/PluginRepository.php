@@ -28,6 +28,22 @@ class PluginRepository
     }
 
     /**
+     * @return Collection<string, Plugin> Quelli che si attivano dalla pagina Plugin e dal passo 2 del wizard.
+     */
+    public function selectable(): Collection
+    {
+        return $this->all()->reject(fn (Plugin $plugin): bool => $plugin->isChosenWithDatabase());
+    }
+
+    /**
+     * @return Collection<string, Plugin> Quelli che si scelgono insieme al database.
+     */
+    public function connectors(): Collection
+    {
+        return $this->all()->filter(fn (Plugin $plugin): bool => $plugin->isChosenWithDatabase());
+    }
+
+    /**
      * @return Collection<string, Plugin>
      */
     public function enabled(): Collection
@@ -47,7 +63,13 @@ class PluginRepository
     {
         $enabled = $this->state->enabled();
 
-        return isset($this->paths[$package]) && ($enabled === null || in_array($package, $enabled, true));
+        if (! isset($this->paths[$package])) {
+            return false;
+        }
+
+        // Nessuna scelta salvata: restano spenti quelli che il loro
+        // plugin.json non attiva di default.
+        return $enabled === null ? $this->all()->get($package)->isDefault : in_array($package, $enabled, true);
     }
 
     /**
@@ -99,6 +121,7 @@ class PluginRepository
             namespaces: array_values(array_diff(array_keys($composer['autoload']['psr-4'] ?? []), ['Database\\Factories\\'])),
             permissions: $plugin['permissions'] ?? [],
             menu: $plugin['menu'] ?? [],
+            databases: $plugin['databases'] ?? [],
         );
     }
 }

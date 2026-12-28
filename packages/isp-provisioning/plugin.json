@@ -2,7 +2,7 @@
     "name": "Servizi e provisioning",
     "description": "Attivazione e sospensione dei servizi PPPoE, credenziali e controllo delle connessioni.",
     "icon": "bolt",
-    "default": true,
+    "default": false,
     "permissions": {
         "services": {
             "label": "Servizi cliente e provisioning",

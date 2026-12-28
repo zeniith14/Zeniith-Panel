@@ -4,21 +4,28 @@ namespace Modules\Billing\Models;
 
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\Sequences\SequenceGenerator;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use LogicException;
 
 class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
     use HasFactory;
 
+    /** Campi che non cambiano più dopo l'emissione. */
+    private const LOCKED_WHEN_ISSUED = ['number', 'issued_at', 'customer_id', 'description', 'amount'];
+
     protected $fillable = [
         'customer_id',
         'number',
+        'issued_at',
         'description',
         'amount',
         'due_date',
@@ -32,8 +39,55 @@ class Invoice extends Model
         return [
             'amount' => 'decimal:2',
             'due_date' => 'date',
+            'issued_at' => 'datetime',
             'paid_at' => 'datetime',
         ];
+    }
+
+    /** Ultima barriera: vale per qualunque codice provi a cambiare una fattura emessa. */
+    protected static function booted(): void
+    {
+        static::updating(function (self $invoice): void {
+            if ($invoice->getOriginal('issued_at') !== null && $invoice->isDirty(self::LOCKED_WHEN_ISSUED)) {
+                throw new LogicException('Una fattura emessa non si può modificare.');
+            }
+        });
+        static::deleting(function (self $invoice): void {
+            if (! $invoice->isDeletable()) {
+                throw new LogicException('Una fattura emessa non si può eliminare: va annullata.');
+            }
+        });
+    }
+
+    /**
+     * Assegna il numero definitivo. Numero e fattura si salvano insieme: se
+     * qualcosa fallisce il numero torna libero e non resta un buco.
+     */
+    public function issue(): void
+    {
+        DB::transaction(function (): void {
+            $draft = self::query()->lockForUpdate()->findOrFail($this->id);
+
+            if ($draft->status !== 'draft') {
+                throw new LogicException('Questa fattura è già stata emessa.');
+            }
+
+            $draft->update([
+                'number' => app(SequenceGenerator::class)->next('invoice'),
+                'issued_at' => now(),
+                ...$draft->payments()->exists() && bccomp($draft->paidTotal(), (string) $draft->amount, 2) >= 0
+                    ? ['status' => 'paid']
+                    : ['status' => 'unpaid'],
+            ]);
+        });
+
+        $this->refresh();
+    }
+
+    /** Solo quelle mai numerate, se non hanno pagamenti. */
+    public function isDeletable(): bool
+    {
+        return $this->number === null && ! $this->payments()->exists();
     }
 
     protected static function newFactory(): Factory

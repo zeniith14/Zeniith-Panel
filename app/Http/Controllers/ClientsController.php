@@ -9,11 +9,16 @@ use App\Models\CustomerSite;
 use App\Models\RecordActivity;
 use App\Models\SiteAssignment;
 use App\Models\User;
+use App\Support\CustomerExtensions\CustomerExtension;
+use App\Support\CustomerExtensions\CustomerExtensionRegistry;
 use App\Support\CustomerFolderManager;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
+use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ClientsController extends Controller
@@ -21,13 +26,18 @@ class ClientsController extends Controller
     public function __construct(
         private readonly CustomerFolderManager $folderManager,
         private readonly CustomerRecordRegistry $recordRegistry,
+        private readonly CustomerExtensionRegistry $extensions,
+        private readonly SequenceGenerator $sequences,
     ) {}
 
     public function index(Request $request): View
     {
+        $extraColumns = $this->extensions->listColumns();
+        $sortableColumns = $extraColumns->filter(fn ($column): bool => $column->sort !== null);
+
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'sort' => ['nullable', 'in:name,danea_code,wo'],
+            'sort' => ['nullable', Rule::in(['name', 'code', 'wo', ...$sortableColumns->keys()])],
             'dir' => ['nullable', 'in:asc,desc'],
         ]);
         $sort = $validated['sort'] ?? 'name';
@@ -50,7 +60,7 @@ class ClientsController extends Controller
                 $query->where(function (Builder $query) use ($like): void {
                     $query
                         ->where('name', 'like', $like)
-                        ->orWhere('danea_code', 'like', $like)
+                        ->orWhere('code', 'like', $like)
                         ->orWhere('vat_number', 'like', $like)
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like)
@@ -61,10 +71,14 @@ class ClientsController extends Controller
                                 ->orWhere('city', 'like', $like)
                                 ->orWhere('province', 'like', $like);
                         });
+
+                    $this->extensions->all()->each(fn (CustomerExtension $extension) => $extension->search($query, $like));
                 });
             })
             ->when($sort === 'wo', fn (Builder $query) => $query->orderBy('open_work_orders_count', $direction))
-            ->when($sort === 'danea_code', fn (Builder $query) => $query->orderBy('danea_code', $direction))
+            ->when($sort === 'code', fn (Builder $query) => $query->orderBy('code', $direction))
+            ->when($sortableColumns->get($sort), fn (Builder $query, $column) => ($column->sort)($query, $direction))
+            ->tap(fn (Builder $query) => $this->extensions->all()->each(fn (CustomerExtension $extension) => $extension->prepareList($query)))
             ->orderBy('name', $sort === 'name' ? $direction : 'asc')
             ->paginate(10)
             ->withQueryString();
@@ -74,6 +88,8 @@ class ClientsController extends Controller
             'search' => $search,
             'sort' => $sort,
             'direction' => $direction,
+            'extensions' => $this->extensions->all(),
+            'extraColumns' => $extraColumns,
         ]);
     }
 
@@ -81,6 +97,7 @@ class ClientsController extends Controller
     {
         $customer->load([
             'sites' => fn ($query) => $query->orderBy('site_type')->orderBy('name'),
+            'sites.externalIdentifiers',
             'sites.assignments' => fn ($query) => $query->orderBy('service_type'),
             'sites.workOrders' => fn ($query) => $query->orderByDesc('scheduled_start'),
             'sites.workOrders.interventionReport',
@@ -95,6 +112,7 @@ class ClientsController extends Controller
 
         return view('clients.show', [
             'customer' => $customer,
+            'extraDetails' => $this->extensions->details($customer),
             'folderRoot' => $this->folderManager->rootFor($customer),
             'counters' => $this->recordRegistry->counters($customer, $request->user()),
             'recordConfig' => [
@@ -110,7 +128,10 @@ class ClientsController extends Controller
 
     public function create(): View
     {
-        return view('clients.create');
+        return view('clients.create', [
+            'nextCode' => $this->sequences->preview('customer'),
+            'extensions' => $this->extensions->all(),
+        ]);
     }
 
     public function store(StoreCustomerRequest $request): RedirectResponse
@@ -123,7 +144,12 @@ class ClientsController extends Controller
         $data['presence_tracking_enabled'] = $request->boolean('presence_tracking_enabled');
         $data['security_scan_enabled'] = $request->boolean('security_scan_enabled');
 
-        $customer = Customer::create($data);
+        $customer = DB::transaction(function () use ($data): Customer {
+            $customer = Customer::create($data);
+            $this->extensions->save($customer, $data);
+
+            return $customer;
+        });
 
         return redirect()
             ->route('clients.show', $customer)
@@ -134,6 +160,7 @@ class ClientsController extends Controller
     {
         return view('clients.edit', [
             'customer' => $customer,
+            'extensions' => $this->extensions->all(),
         ]);
     }
 
@@ -146,7 +173,15 @@ class ClientsController extends Controller
         $data['presence_tracking_enabled'] = $request->boolean('presence_tracking_enabled');
         $data['security_scan_enabled'] = $request->boolean('security_scan_enabled');
 
-        $customer->update($data);
+        // Un cliente ha sempre un codice: svuotare il campo non lo toglie.
+        if (blank($data['code'] ?? null)) {
+            unset($data['code']);
+        }
+
+        DB::transaction(function () use ($customer, $data): void {
+            $customer->update($data);
+            $this->extensions->save($customer, $data);
+        });
 
         return redirect()
             ->route('clients.show', $customer)

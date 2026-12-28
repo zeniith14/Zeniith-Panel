@@ -2,15 +2,16 @@
 
 namespace Tests\Feature\Api;
 
-use Modules\DaneaSync\Actions\SyncDaneaCustomers;
 use App\Models\Customer;
 use App\Models\CustomerSite;
-use Modules\DaneaSync\Models\DaneaCustomerContact;
-use Modules\DaneaSync\Models\DaneaCustomerProfile;
-use Modules\DaneaSync\Models\DaneaSyncCommand;
 use App\Support\CustomerFolder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Modules\DaneaSync\Actions\SyncDaneaCustomers;
+use Modules\DaneaSync\Models\DaneaCustomerContact;
+use Modules\DaneaSync\Models\DaneaCustomerProfile;
+use Modules\DaneaSync\Models\DaneaSyncCommand;
+use Modules\DaneaSync\Support\DaneaLink;
 use Tests\TestCase;
 
 class DaneaSyncControllerTest extends TestCase
@@ -129,13 +130,9 @@ class DaneaSyncControllerTest extends TestCase
             'total' => 1,
         ]);
 
-        $this->assertDatabaseHas('customers', [
-            'danea_code' => '00042',
-            'danea_internal_id' => 42,
-            'name' => 'Cliente Danea Srl',
-            'has_connectivity_services' => true,
-            'status' => 'active',
-        ]);
+        $link = DaneaLink::query(Customer::class)->where('external_code', '00042')->sole();
+        $this->assertSame([42, true], [$link->data['internal_id'], $link->data['connectivity']]);
+        $this->assertSame(['Cliente Danea Srl', 'active'], [$link->entity->name, $link->entity->status]);
         $this->assertDatabaseHas('danea_customer_profiles', [
             'danea_code' => '00042',
             'danea_internal_id' => 42,
@@ -159,11 +156,9 @@ class DaneaSyncControllerTest extends TestCase
             ]))
             ->assertOk();
 
-        $this->assertDatabaseHas('customers', [
-            'danea_code' => '00042',
-            'has_connectivity_services' => false,
-            'status' => 'active',
-        ]);
+        $link = DaneaLink::query(Customer::class)->where('external_code', '00042')->sole();
+        $this->assertSame([42, false], [$link->data['internal_id'], $link->data['connectivity']]);
+        $this->assertSame(['Cliente Danea Srl', 'active'], [$link->entity->name, $link->entity->status]);
     }
 
     public function test_sync_imports_legal_and_operational_sites_with_every_danea_destination_field(): void
@@ -192,12 +187,13 @@ class DaneaSyncControllerTest extends TestCase
             ->assertOk();
 
         $this->assertDatabaseCount('customer_sites', 2);
-        $legalSite = CustomerSite::query()->where('danea_site_key', 'legal')->firstOrFail();
-        $operationalSite = CustomerSite::query()->where('danea_site_key', 'destination:91')->firstOrFail();
+        $legalSite = DaneaLink::query(CustomerSite::class)->where('external_code', 'like', '%:legal')->sole()->entity;
+        $operationalLink = DaneaLink::query(CustomerSite::class)->where('external_code', 'like', '%:destination:91')->sole();
+        $operationalSite = $operationalLink->entity;
         $this->assertSame('legal', $legalSite->site_type);
         $this->assertSame('operational', $operationalSite->site_type);
         $this->assertSame($legalSite->id, $operationalSite->parent_id);
-        $this->assertSame('Valore da conservare', $operationalSite->danea_data['CampoPersonalizzato']);
+        $this->assertSame('Valore da conservare', $operationalLink->data['fields']['CampoPersonalizzato']);
     }
 
     public function test_sync_updates_sites_without_duplicates_and_releases_removed_destinations(): void
@@ -225,14 +221,11 @@ class DaneaSyncControllerTest extends TestCase
             ->assertOk();
 
         $this->assertDatabaseCount('customer_sites', 2);
-        $this->assertDatabaseHas('customer_sites', [
-            'danea_site_key' => 'legal',
-            'address' => 'Via Nuova 20',
-            'status' => 'active',
-        ]);
-        $removedDestination = CustomerSite::query()->where('danea_site_key', 'destination:91')->firstOrFail();
-        $this->assertSame('released', $removedDestination->status);
-        $this->assertNotNull($removedDestination->danea_excluded_at);
+        $legalSite = DaneaLink::query(CustomerSite::class)->where('external_code', 'like', '%:legal')->sole()->entity;
+        $this->assertSame(['Via Nuova 20', 'active'], [$legalSite->address, $legalSite->status]);
+        $removedDestination = DaneaLink::query(CustomerSite::class)->where('external_code', 'like', '%:destination:91')->sole();
+        $this->assertSame('released', $removedDestination->entity->status);
+        $this->assertNotNull($removedDestination->removed_at);
     }
 
     public function test_sync_imports_contacts_with_every_tcontatti_field(): void
@@ -255,28 +248,26 @@ class DaneaSyncControllerTest extends TestCase
 
     public function test_old_daemon_payload_does_not_change_existing_danea_sites(): void
     {
-        $customer = Customer::factory()->create(['danea_code' => '00042']);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042');
         $site = CustomerSite::factory()->for($customer)->create([
-            'danea_site_key' => 'legal',
             'site_type' => 'legal',
             'status' => 'active',
         ]);
+        $siteLink = DaneaLink::save($site, DaneaLink::siteId($customer, 'legal'));
 
         $this->withHeaders($this->authHeaders())
             ->postJson(route('api.danea.sync'), $this->payload([$this->customerRow()]))
             ->assertOk();
 
         $this->assertSame('active', $site->refresh()->status);
-        $this->assertNull($site->danea_excluded_at);
+        $this->assertNull($siteLink->refresh()->removed_at);
     }
 
     public function test_existing_customer_is_updated_without_duplication_or_overwriting_manual_suspension(): void
     {
-        Customer::factory()->create([
-            'danea_code' => '00042',
-            'name' => 'Vecchio nome',
-            'status' => 'suspended',
-        ]);
+        $existing = Customer::factory()->create(['name' => 'Vecchio nome', 'status' => 'suspended']);
+        DaneaLink::save($existing, '00042');
 
         $this->withHeaders($this->authHeaders())
             ->postJson(route('api.danea.sync'), $this->payload([
@@ -285,8 +276,8 @@ class DaneaSyncControllerTest extends TestCase
             ->assertOk()
             ->assertJson(['created' => 0, 'updated' => 1]);
 
-        $this->assertSame(1, Customer::query()->where('danea_code', '00042')->count());
-        $customer = Customer::query()->where('danea_code', '00042')->firstOrFail();
+        $this->assertDatabaseCount('customers', 1);
+        $customer = $existing->refresh();
         $this->assertSame('Nuovo nome Danea', $customer->name);
         $this->assertSame('suspended', $customer->status);
     }
@@ -306,11 +297,8 @@ class DaneaSyncControllerTest extends TestCase
 
     public function test_excluded_code_archives_an_existing_customer_and_removes_its_danea_profile(): void
     {
-        $customer = Customer::factory()->create([
-            'danea_code' => '00042',
-            'status' => 'active',
-            'has_connectivity_services' => true,
-        ]);
+        $customer = Customer::factory()->create(['status' => 'active']);
+        $link = DaneaLink::save($customer, '00042', ['data' => ['connectivity' => true]]);
         DaneaCustomerProfile::factory()->for($customer)->create([
             'danea_code' => '00042',
             'danea_internal_id' => 42,
@@ -330,16 +318,19 @@ class DaneaSyncControllerTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'id' => $customer->id,
             'status' => 'archived',
-            'has_connectivity_services' => false,
         ]);
+        $link->refresh();
+        $this->assertFalse($link->data['connectivity']);
+        $this->assertNotNull($link->removed_at);
         $this->assertDatabaseMissing('danea_customer_profiles', ['customer_id' => $customer->id]);
-        $this->assertDatabaseMissing('customers', ['danea_code' => 'UNKNOWN']);
+        $this->assertDatabaseMissing('external_identifiers', ['external_code' => 'UNKNOWN']);
     }
 
     public function test_archiving_a_customer_deletes_its_empty_folder(): void
     {
         Storage::fake('local');
-        $customer = Customer::factory()->create(['danea_code' => '00042']);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042');
         app(CustomerFolder::class)->ensure($customer);
         Storage::disk('local')->assertExists("customers/{$customer->id}");
 
@@ -353,7 +344,8 @@ class DaneaSyncControllerTest extends TestCase
     public function test_archiving_a_customer_keeps_its_folder_when_it_has_documents(): void
     {
         Storage::fake('local');
-        $customer = Customer::factory()->create(['danea_code' => '00042']);
+        $customer = Customer::factory()->create();
+        DaneaLink::save($customer, '00042');
         app(CustomerFolder::class)->ensure($customer);
         Storage::disk('local')->put("customers/{$customer->id}/contratto.pdf", 'contenuto');
 

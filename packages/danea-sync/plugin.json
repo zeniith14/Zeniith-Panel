@@ -1,8 +1,12 @@
 {
     "name": "Danea EasyFatt",
-    "description": "Importa le anagrafiche dei clienti da Danea EasyFatt. Serve solo se usi già Danea.",
+    "description": "Importa e tiene allineate le anagrafiche dei clienti da Danea EasyFatt.",
     "icon": "refresh-cw",
     "default": false,
+    "databases": [
+        "sqlite",
+        "mysql"
+    ],
     "permissions": {
         "danea": {
             "label": "Fatturazione (Danea)",
@@ -10,5 +14,21 @@
                 "view": "Vedere"
             }
         }
-    }
+    },
+    "menu": [
+        {
+            "label": "Fatturazione (Danea)",
+            "route": "danea.index",
+            "active": "danea.*",
+            "permission": "danea.view",
+            "group": "impostazioni"
+        },
+        {
+            "label": "Database Danea",
+            "route": "system.danea-database.index",
+            "active": "system.danea-database.*",
+            "rootOnly": true,
+            "group": "sistema"
+        }
+    ]
 }

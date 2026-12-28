@@ -4,11 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerSite;
-use Modules\IspNetwork\Models\InfrastructureNode;
-use Modules\IspNetwork\Models\InfrastructurePop;
-use Modules\IspNetwork\Models\IpAddress;
-use Modules\IspNetwork\Models\IpAssignment;
-use Modules\IspNetwork\Models\NetworkAccessServer;
 use App\Models\ServicePlan;
 use App\Models\SiteAssignment;
 use App\Models\SystemAlert;
@@ -17,6 +12,12 @@ use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Modules\DaneaSync\Support\DaneaLink;
+use Modules\IspNetwork\Models\InfrastructureNode;
+use Modules\IspNetwork\Models\InfrastructurePop;
+use Modules\IspNetwork\Models\IpAddress;
+use Modules\IspNetwork\Models\IpAssignment;
+use Modules\IspNetwork\Models\NetworkAccessServer;
 use Tests\TestCase;
 
 class MapLayersAndClientListTest extends TestCase
@@ -51,7 +52,8 @@ class MapLayersAndClientListTest extends TestCase
 
     public function test_customer_points_carry_state_service_plan_and_ip(): void
     {
-        $site = $this->geolocatedSite('Verde Srl', ['danea_code' => 'C0042']);
+        $site = $this->geolocatedSite('Verde Srl');
+        $site->customer->update(['code' => 'C0042']);
         $plan = ServicePlan::factory()->create(['name' => 'Fibra 1G']);
         $ip = IpAssignment::factory()->create(['customer_site_id' => $site->id, 'ip_address_id' => IpAddress::factory()->create(['address' => '79.1.2.3'])->id, 'connection_type' => 'static_ip', 'pppoe_username' => null, 'pppoe_password' => null]);
         SiteAssignment::factory()->create(['customer_site_id' => $site->id, 'status' => 'active', 'service_plan_id' => $plan->id, 'ip_assignment_id' => $ip->id]);
@@ -151,7 +153,8 @@ class MapLayersAndClientListTest extends TestCase
             return [$response, count(DB::getQueryLog())];
         };
 
-        $site = $this->geolocatedSite('Acme Rete', ['danea_code' => 'C0777', 'danea_synced_at' => now()]);
+        $site = $this->geolocatedSite('Acme Rete');
+        DaneaLink::save($site->customer, 'C0777', ['synced_at' => now()]);
         $ip = IpAssignment::factory()->create(['customer_site_id' => $site->id, 'ip_address_id' => IpAddress::factory()->create(['address' => '79.9.9.9'])->id, 'connection_type' => 'static_ip', 'pppoe_username' => null, 'pppoe_password' => null]);
         SiteAssignment::factory()->create(['customer_site_id' => $site->id, 'status' => 'active', 'service_plan_id' => ServicePlan::factory()->create(['name' => 'Radio 100'])->id, 'ip_assignment_id' => $ip->id]);
 
@@ -160,7 +163,7 @@ class MapLayersAndClientListTest extends TestCase
         $response->assertSee('C0777')->assertSee('Radio 100')->assertSee('79.9.9.9')->assertSee('Sincronizzato')->assertSee('Nuovo workorder')->assertSee('40.85000');
 
         foreach (range(1, 6) as $i) {
-            $this->fullyServicedSite("Cliente {$i}");
+            DaneaLink::save($this->fullyServicedSite("Cliente {$i}")->customer, "C{$i}", ['synced_at' => now()]);
         }
         [, $many] = $render();
 

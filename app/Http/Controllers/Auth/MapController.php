@@ -26,7 +26,7 @@ class MapController extends Controller
                 'lng',
                 'position_source',
             ])
-            ->with('customer:id,name,status,danea_code')
+            ->with('customer:id,name,status,code')
             ->orderBy('customer_id')
             ->orderBy('name')
             ->orderBy('id')

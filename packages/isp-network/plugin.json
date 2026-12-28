@@ -2,7 +2,7 @@
     "name": "Rete",
     "description": "POP, rack, nodi e collegamenti, BRAS e FreeRADIUS, blocchi IP, subnet e assegnazioni.",
     "icon": "server",
-    "default": true,
+    "default": false,
     "permissions": {
         "clients_credentials": {
             "label": "Credenziali PPPoE/IP (scheda cliente)",

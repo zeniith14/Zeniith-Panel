@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasDocumentSequence;
 use App\Services\WorkOrderFolderService;
 use Database\Factories\WorkOrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,9 +16,10 @@ use Illuminate\Support\Facades\Storage;
 class WorkOrder extends Model
 {
     /** @use HasFactory<WorkOrderFactory> */
-    use HasFactory;
+    use HasDocumentSequence, HasFactory;
 
     protected $fillable = [
+        'code',
         'customer_site_id',
         'work_order_operation_template_id',
         'title',
@@ -97,6 +99,11 @@ class WorkOrder extends Model
         return $this->belongsTo(User::class, 'assigned_by_id');
     }
 
+    protected function sequenceKey(): string
+    {
+        return 'work_order';
+    }
+
     /**
      * Nome da mostrare per il tecnico: preferisce sempre l'account reale
      * collegato (technician_id) - il testo libero "technician_name" resta
@@ -104,10 +111,7 @@ class WorkOrder extends Model
      */
     protected static function booted(): void
     {
-        // Codice progressivo univoco e leggibile, derivato dall'id (mai riusato).
         static::created(function (WorkOrder $workOrder): void {
-            $workOrder->forceFill(['code' => sprintf('WO-%s-%06d', now()->format('Y'), $workOrder->id)])->saveQuietly();
-
             // Un ordine può non avere ancora il cliente: il
             // fascicolo si crea appena viene associato (vedi hook 'updated').
             if ($workOrder->customer_site_id !== null) {

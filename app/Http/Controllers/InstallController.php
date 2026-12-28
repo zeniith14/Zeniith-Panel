@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Pdo\Mysql;
 use Spatie\Permission\PermissionRegistrar;
@@ -43,7 +44,7 @@ class InstallController extends Controller
             return redirect()->route('login');
         }
 
-        return view('install.database');
+        return view('install.database', ['connectors' => $this->plugins->connectors()]);
     }
 
     public function storeDatabase(Request $request): RedirectResponse
@@ -61,7 +62,19 @@ class InstallController extends Controller
             'db_password' => ['nullable', 'string', 'max:255'],
             'db_ssl_ca' => ['nullable', 'string', 'max:500'],
             'db_sslmode' => ['nullable', 'in:disable,allow,prefer,require,verify-ca,verify-full'],
+            'db_location' => ['nullable', 'in:device,local,cloud'],
+            'connectors' => ['nullable', 'array'],
+            'connectors.*' => ['string', Rule::in($this->plugins->connectors()->keys())],
         ]);
+        $connectors = $data['connectors'] ?? [];
+
+        foreach ($this->plugins->connectors()->only($connectors) as $connector) {
+            if (($data['db_location'] ?? null) === 'cloud' || ! in_array($data['db_type'], $connector->databases, true)) {
+                throw ValidationException::withMessages([
+                    'connectors' => "{$connector->name} funziona solo con un database locale SQLite o MySQL.",
+                ]);
+            }
+        }
 
         $connection = $data['db_type'];
         $env = ['DB_CONNECTION' => $connection];
@@ -145,7 +158,7 @@ class InstallController extends Controller
         // Il blocco (su file: qui il database può essere ancora vuoto) evita
         // che un doppio invio lanci due volte le stesse migrazioni insieme.
         try {
-            Cache::store('file')->lock('install-database', 180)->block(120, function () use ($env): void {
+            Cache::store('file')->lock('install-database', 180)->block(120, function () use ($env, $connectors): void {
                 set_time_limit(180);
                 EnvFileWriter::set($env);
 
@@ -153,7 +166,7 @@ class InstallController extends Controller
                     Artisan::call('key:generate', ['--force' => true]);
                 }
 
-                $this->migrateCore();
+                $this->migrateCore($connectors);
             });
         } catch (LockTimeoutException) {
             return back()->withInput()->withErrors([
@@ -167,16 +180,19 @@ class InstallController extends Controller
     /**
      * Solo le tabelle del core: quelle dei plugin arrivano dopo la scelta del
      * passo 2.
+     *
+     * @param  list<string>  $connectors
      */
-    private function migrateCore(): void
+    private function migrateCore(array $connectors): void
     {
         $this->pluginState->save([]);
 
         Artisan::call('migrate', ['--path' => database_path('migrations'), '--realpath' => true, '--force' => true]);
         Artisan::call('db:seed', ['--class' => 'PermissionSeeder', '--force' => true]);
 
-        // Nessuna scelta fatta: showAdmin() e storeAdmin() rimandano al passo 2.
-        $this->pluginState->forget();
+        // I plugin restano da scegliere: showAdmin() e storeAdmin() rimandano al
+        // passo 2, che attiva anche i collegamenti scelti qui.
+        $this->pluginState->savePendingConnectors($connectors);
     }
 
     public function showPlugins(): View|RedirectResponse
@@ -185,7 +201,7 @@ class InstallController extends Controller
             return $redirect;
         }
 
-        $plugins = $this->plugins->all();
+        $plugins = $this->plugins->selectable();
 
         return view('install.plugins', [
             'repository' => $this->plugins,
@@ -202,11 +218,11 @@ class InstallController extends Controller
 
         $data = $request->validate([
             'plugins' => ['nullable', 'array'],
-            'plugins.*' => ['string', Rule::in($this->plugins->all()->keys())],
+            'plugins.*' => ['string', Rule::in($this->plugins->selectable()->keys())],
         ]);
 
         try {
-            $manager->enableOnly($data['plugins'] ?? []);
+            $manager->enableOnly([...$data['plugins'] ?? [], ...$this->chosenConnectors()]);
         } catch (Throwable $e) {
             report($e);
 
@@ -216,6 +232,13 @@ class InstallController extends Controller
         }
 
         return redirect()->route('install.admin');
+    }
+
+    /** @return list<string> Quelli del passo 1, anche se si torna al passo 2 dopo averlo già inviato. */
+    private function chosenConnectors(): array
+    {
+        return $this->pluginState->pendingConnectors()
+            ?? array_values(array_intersect($this->pluginState->enabled() ?? [], $this->plugins->connectors()->keys()->all()));
     }
 
     public function showAdmin(): View|RedirectResponse

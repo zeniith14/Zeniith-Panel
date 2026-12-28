@@ -16,7 +16,7 @@
             @csrf
             <select name="document_template_id" required class="rounded-xl border border-ink-200 p-2.5"><option value="">Template</option>@foreach($templates as $template)<option value="{{ $template->id }}">{{ $template->name }}</option>@endforeach</select>
             <select name="work_order_id" class="rounded-xl border border-ink-200 p-2.5"><option value="">Nessun ordine di lavoro</option>@foreach($workOrders as $workOrder)<option value="{{ $workOrder->id }}">#{{ $workOrder->id }} {{ $workOrder->title }}</option>@endforeach</select>
-            <select name="source_document_id" class="rounded-xl border border-ink-200 p-2.5"><option value="">Nessun preventivo di origine</option>@foreach($sourceQuotes as $quote)<option value="{{ $quote->id }}">{{ $quote->title }}</option>@endforeach</select>
+            <select name="source_document_id" class="rounded-xl border border-ink-200 p-2.5"><option value="">Nessun preventivo di origine</option>@foreach($sourceQuotes as $quote)<option value="{{ $quote->id }}">{{ $quote->number ? "{$quote->number} · " : '' }}{{ $quote->title }}</option>@endforeach</select>
             <button class="rounded-xl bg-ink-800 px-4 py-2.5 text-sm font-medium text-white md:col-span-3">Genera contratto</button>
         </form>
     @endcan

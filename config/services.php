@@ -37,7 +37,7 @@ return [
 
     // Token bearer statico per gli endpoint /api/audit/*, consumato dal bot
     // Python "audit-centralizzato" (Zabbix + OSINT). Segreto indipendente
-    // da DANEA_SYNC_TOKEN: i due script non condividono credenziali.
+    // da quelli degli altri script: non condividono credenziali.
     'audit_ingest' => [
         'token' => env('AUDIT_INGEST_TOKEN'),
     ],
