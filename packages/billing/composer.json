@@ -1,0 +1,16 @@
+{
+    "name": "panel/billing",
+    "description": "Plugin di fatturazione interna: scadenziario clienti (fatture/pagamenti tracciati solo internamente, non e-fattura/SDI - Danea resta il sistema contabile fiscale).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Billing\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Billing\\BillingServiceProvider"] }
+    }
+}

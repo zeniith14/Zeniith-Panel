@@ -1,0 +1,30 @@
+# Proxy relay Zeniith - da installare sulla VM nella rete del cliente
+# (es. VM 111). Un solo container, niente dipendenze pip, niente nginx
+# davanti (il server Python integrato basta per questo compito): riceve
+# pacchetti cifrati dall'agente Windows e li tiene in coda finché il
+# gestionale (altrove, mai esposto pubblicamente) non li scarica via rete
+# privata Tailscale.
+#
+# Uso:
+#   cp .env.example .env
+#   # nel .env valorizza RELAY_CONTROL_TOKEN (es. `openssl rand -hex 32`,
+#   # lo stesso valore va anche nel .env del gestionale) e RELAY_GESTIONALE_URL
+#   # (indirizzo Tailscale del gestionale, serve solo per inoltrare
+#   # l'auto-registrazione di un nuovo PC - /api/relay/agent/enroll)
+#   docker compose up -d --build
+#
+# Verifica dal gestionale (via Tailscale):
+#   curl -H "Authorization: Bearer <RELAY_CONTROL_TOKEN>" http://<ip-tailscale-vm>:8080/api/relay/control/reports
+
+services:
+    relay:
+        build: .
+        container_name: relay_proxy
+        restart: unless-stopped
+        env_file: .env
+        ports: ["8080:8080"]
+        volumes:
+            - relay_data:/app/data
+
+volumes:
+    relay_data:

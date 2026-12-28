@@ -1,0 +1,22 @@
+{
+    "name": "panel/danea-sync",
+    "description": "Plugin di sincronizzazione anagrafiche da Danea EasyFatt (Firebird) per il gestionale.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\DaneaSync\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\DaneaSync\\DaneaSyncServiceProvider"
+            ]
+        }
+    }
+}

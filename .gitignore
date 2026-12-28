@@ -1,0 +1,61 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Database locali e file temporanei di test
+/database/*.sqlite*
+/storage/*.sqlite*
+/storage/*.db*
+*.tmp
+*.temp
+
+# Anteprime, screenshot e report generati dagli strumenti locali
+/visualizations/
+/screenshots/
+/browser-artifacts/
+/playwright-report/
+/test-results/
+/coverage/
+
+# Python (script Esporta per python)
+/Esporta per python/
+__pycache__/
+*.pyc
+
+
+# Credenziali locali di sviluppo - non committare mai
+_dev_tools/credenziali-locali.md
+
+# Skill/regole per assistenti AI (Laravel Boost ecc.) - restano in locale
+# per continuare a usarle con l'assistente, ma non sono codice
+# dell'applicazione: non vanno nei commit né pubblicate su GitHub.
+/.agents/
+/.claude/
+audit-centralizzato/msert.exe
+
+# Override Docker locale per test su questo PC (vedi docker-compose.override.yml)
+docker-compose.override.yml

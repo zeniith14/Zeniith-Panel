@@ -1,0 +1,16 @@
+{
+    "name": "panel/voip-ucm",
+    "description": "Plugin di integrazione col centralino Grandstream UCM (telefonia) di una sede: configurazione CDR API, mappatura interno->dipendente e statistiche chiamate per il report mensile.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\VoipUcm\\": "src/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\VoipUcm\\VoipUcmServiceProvider"] }
+    }
+}

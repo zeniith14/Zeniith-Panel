@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DocumentVersionStatus;
+use Database\Factories\DocumentVersionFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class DocumentVersion extends Model
+{
+    /** @use HasFactory<DocumentVersionFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'document_id',
+        'version_number',
+        'status',
+        'path',
+        'customer_folder_item_id',
+        'checksum',
+        'size_bytes',
+        'work_order_id',
+        'generated_by_id',
+        'generated_at',
+        'parameters',
+        'voided_by_id',
+        'voided_at',
+        'void_reason',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => DocumentVersionStatus::class,
+            'generated_at' => 'datetime',
+            'voided_at' => 'datetime',
+            'parameters' => 'array',
+        ];
+    }
+
+    public function document(): BelongsTo
+    {
+        return $this->belongsTo(Document::class);
+    }
+
+    public function folderItem(): BelongsTo
+    {
+        return $this->belongsTo(CustomerFolderItem::class, 'customer_folder_item_id');
+    }
+
+    public function workOrder(): BelongsTo
+    {
+        return $this->belongsTo(WorkOrder::class);
+    }
+
+    public function generatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'generated_by_id');
+    }
+
+    public function voidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by_id');
+    }
+}

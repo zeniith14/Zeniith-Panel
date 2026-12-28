@@ -1,0 +1,20 @@
+{
+    "name": "panel/analytics",
+    "description": "Dashboard di business: MRR per piano di servizio, fatturato/incassato (se billing è installato), pipeline commerciale e tasso di conversione (se crm-pipeline è installato), churn approssimato.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "suggest": {
+        "panel/billing": "Abilita la sezione fatturato/incassato.",
+        "panel/crm-pipeline": "Abilita la sezione pipeline e conversion rate."
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Analytics\\": "src/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Analytics\\AnalyticsServiceProvider"] }
+    }
+}

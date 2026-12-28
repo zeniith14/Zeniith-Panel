@@ -1,0 +1,23 @@
+{
+    "name": "panel/isp-network",
+    "description": "Plugin di rete per ISP: infrastruttura fisica (PoP/rack/nodi/link/uplink), BRAS/RADIUS (NetworkKit, FreeRADIUS NAS) e IPAM (blocchi/subnet/indirizzi/assegnazioni IP).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\IspNetwork\\": "src/",
+            "Database\\Factories\\": "database/factories/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\IspNetwork\\IspNetworkServiceProvider"
+            ]
+        }
+    }
+}

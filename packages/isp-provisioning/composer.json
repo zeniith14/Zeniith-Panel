@@ -1,0 +1,24 @@
+{
+    "name": "panel/isp-provisioning",
+    "description": "Plugin di orchestrazione servizi ISP: ciclo di vita provisioning PPPoE (job in coda + adapter di rete pluggable) e controllo live dei servizi (sessioni/traffico/ping su BRAS).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0",
+        "panel/isp-network": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\IspProvisioning\\": "src/",
+            "Database\\Factories\\": "database/factories/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\IspProvisioning\\IspProvisioningServiceProvider"
+            ]
+        }
+    }
+}

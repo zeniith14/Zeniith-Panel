@@ -1,0 +1,10 @@
+# Per provare il pannello sul proprio PC, su http://localhost:8000.
+#
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#
+# Docker Compose applica la copia da solo, senza "-f". Non serve su un server:
+# lì si entra solo da Nginx Proxy Manager (vedi docker-compose.yml).
+services:
+    nginx:
+        ports:
+            - "8000:80"

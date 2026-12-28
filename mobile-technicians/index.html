@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173d69">
+  <title>Zeniith Tecnici</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-row">
+        <img class="brand-logo" src="/zeniith-logo.png" alt="Zeniith">
+        <div><p class="eyebrow">ZENIITH</p><p class="brand-subtitle">Area Tecnici</p></div>
+        <span class="secure-pill">● Dispositivo attivo</span>
+      </div>
+      <button id="back-home" class="back-button" type="button" hidden>‹ Home</button>
+      <h1 id="work-order-code">Area Tecnici</h1>
+      <p class="muted" id="work-order-title">Interventi, verifiche e rapporti in un unico posto.</p>
+    </header>
+    <div id="connection" class="connection">Accesso riservato ai dispositivi aziendali</div>
+    <section class="card login-card" id="login-card">
+      <div class="icon-tile">⌁</div>
+      <h2>Accedi alla tua area</h2>
+      <p class="muted">Usa le credenziali personali del gestionale Zeniith.</p>
+      <form id="login-form">
+        <label>Email aziendale<input id="email" type="email" autocomplete="email" placeholder="nome@azienda.it" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+        <button class="primary-button">Accedi</button>
+      </form>
+    </section>
+    <section id="home" hidden>
+      <section class="welcome-card">
+        <p class="eyebrow">OPERATIVITÀ</p>
+        <h2 id="home-greeting">Bentornato</h2>
+        <p id="home-date" class="muted">I tuoi strumenti di lavoro sono pronti.</p>
+      </section>
+      <section class="section-block">
+        <div class="section-heading"><div><h2>I miei interventi</h2><p class="muted">Work order assegnati a te</p></div><span id="order-count" class="count-badge">0</span></div>
+        <div id="work-order-summary" class="work-order-summary"></div>
+      </section>
+      <section class="section-block">
+        <div class="section-heading"><div><h2>Strumenti operativi</h2><p class="muted">Tutto ciò che serve durante l’intervento</p></div></div>
+        <div class="menu-grid">
+          <button id="open-work-order" class="menu-tile menu-tile-primary" type="button" disabled><span class="menu-icon">⚡</span><span><strong>Apri intervento</strong><small>Presa in carico e lavorazione</small></span><b>›</b></button>
+          <div class="menu-tile"><span class="menu-icon soft-blue">⌖</span><span><strong>GPS assistito</strong><small>Avvio guidato al check-in</small></span></div>
+          <div class="menu-tile"><span class="menu-icon soft-orange">◉</span><span><strong>Foto e test</strong><small>Archiviati nel work order</small></span></div>
+          <div class="menu-tile"><span class="menu-icon soft-green">✓</span><span><strong>Materiali</strong><small>Controllo senza blocco partenza</small></span></div>
+        </div>
+      </section>
+    </section>
+    <section class="card attendance-card" id="attendance-card" hidden>
+      <div class="step-title"><span>◷</span><div><h2>Inizio turno</h2><p class="muted">Firma con il dito nel riquadro grande qui sotto, poi scatta la foto di presenza per timbrare.</p></div></div>
+      <div class="signature-wrap"><canvas id="attendance-signature" aria-label="Firma di inizio turno"></canvas><button id="clear-attendance-signature" class="text-button" type="button">Cancella</button></div>
+      <p id="attendance-photo-state" class="muted">Foto di presenza non acquisita</p>
+      <button id="take-attendance-photo" class="secondary-button" type="button">Configura accessi e scatta foto</button>
+      <button id="start-shift" class="primary-button" type="button" disabled>Firma e inizia il turno</button>
+    </section>
+    <section class="card" id="check-in-card" hidden>
+      <div class="step-title"><span>1</span><div><h2>Check-in</h2><p class="muted">Firma, foto presenza e GPS.</p></div></div>
+      <div class="signature-wrap"><canvas id="signature" aria-label="Firma del tecnico"></canvas><button id="clear-signature" class="text-button" type="button">Cancella</button></div>
+      <p id="photo-state" class="muted">Foto di presenza non acquisita</p>
+      <button id="take-presence-photo" class="secondary-button" type="button">Scatta foto presenza</button>
+      <p id="location-state" class="muted">GPS non attivo</p>
+      <button id="start-location" class="secondary-button" type="button">Avvia GPS in background</button>
+      <button id="check-in" class="primary-button" type="button" disabled>Conferma check-in</button>
+    </section>
+    <section class="card workflow-card" id="workflow" hidden></section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

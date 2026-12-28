@@ -1,0 +1,16 @@
+{
+    "name": "panel/crm-pipeline",
+    "description": "Plugin di pipeline commerciale: lead/opportunita pre-vendita con stadi (nuovo, qualificato, proposta, vinto, perso), timeline attivita e conversione in cliente.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\CrmPipeline\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\CrmPipeline\\CrmPipelineServiceProvider"] }
+    }
+}

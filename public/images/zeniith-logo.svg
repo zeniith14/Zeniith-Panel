@@ -1,0 +1,10 @@
+<svg width="900" height="392" viewBox="0 0 900 392" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(16,16)">
+    <rect x="0" y="0" width="360" height="360" rx="79" fill="#0c649d"/>
+    <circle cx="180" cy="65" r="16" fill="#74ddff"/>
+    <polygon points="180,101 83,263 180,263" fill="#ffffff" fill-opacity="0.95"/>
+    <polygon points="180,101 180,263 277,263" fill="#74ddff"/>
+  </g>
+  <text x="420" y="205" font-family="Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="86" fill="#181f26">Zeniith</text>
+  <text x="422" y="255" font-family="Liberation Sans, Arial, sans-serif" font-weight="normal" font-size="40" letter-spacing="6" fill="#667280">PANEL</text>
+</svg>
