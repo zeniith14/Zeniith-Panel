@@ -20,7 +20,7 @@ class InterventionReportsControllerTest extends TestCase
         $technician = User::factory()->create(['role' => 'user']);
         $technician->givePermissionTo('intervention_reports.create');
         $site = CustomerSite::factory()->create();
-        $workOrder = WorkOrder::factory()->for($site, 'site')->create([
+        $workOrder = WorkOrder::factory()->for($site, 'site')->create(['technician_id' => $technician->id,
             'title' => 'Sostituzione ONT',
             'status' => 'in_progress',
         ]);
@@ -61,7 +61,7 @@ class InterventionReportsControllerTest extends TestCase
         $technician = User::factory()->create(['role' => 'user']);
         $technician->givePermissionTo('intervention_reports.create');
         $site = CustomerSite::factory()->create();
-        $workOrder = WorkOrder::factory()->for($site, 'site')->create();
+        $workOrder = WorkOrder::factory()->for($site, 'site')->create(['technician_id' => $technician->id]);
 
         $payload = [
             'summary' => 'Prima compilazione.',
@@ -87,7 +87,7 @@ class InterventionReportsControllerTest extends TestCase
     {
         $technician = User::factory()->create(['role' => 'user']);
         $site = CustomerSite::factory()->create();
-        $workOrder = WorkOrder::factory()->for($site, 'site')->create();
+        $workOrder = WorkOrder::factory()->for($site, 'site')->create(['technician_id' => $technician->id]);
 
         $response = $this->actingAs($technician)->post(route('intervention-reports.store', $workOrder), [
             'summary' => 'Tentativo non autorizzato.',

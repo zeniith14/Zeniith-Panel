@@ -2,7 +2,9 @@
 
 namespace Modules\VoipUcm\Http\Requests;
 
+use App\Support\SavedSecret;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateCustomerSiteUcmRequest extends FormRequest
 {
@@ -27,5 +29,13 @@ class UpdateCustomerSiteUcmRequest extends FormRequest
             'ucm_username' => ['nullable', 'string', 'max:255'],
             'ucm_password' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [fn (Validator $validator) => SavedSecret::requireWhenMoved($validator, $this->route('site'), 'ucm_password', ['ucm_url', 'ucm_port', 'ucm_api_port'])];
     }
 }

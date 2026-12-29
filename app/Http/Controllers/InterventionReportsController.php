@@ -6,6 +6,7 @@ use App\Http\Requests\StoreInterventionReportRequest;
 use App\Models\Document;
 use App\Models\InterventionReport;
 use App\Models\WorkOrder;
+use App\Services\WorkOrderVisibilityService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,7 @@ class InterventionReportsController extends Controller
      */
     public function create(WorkOrder $workOrder): View
     {
+        $this->authorizeVisibility($workOrder);
         abort_if($workOrder->customer_site_id === null, 422, 'Associa un cliente al work order prima di compilare il rapporto.');
 
         $workOrder->load('site.customer', 'interventionReport');
@@ -36,6 +38,7 @@ class InterventionReportsController extends Controller
      */
     public function store(StoreInterventionReportRequest $request, WorkOrder $workOrder): Response
     {
+        $this->authorizeVisibility($workOrder);
         abort_if($workOrder->customer_site_id === null, 422, 'Associa un cliente al work order prima di compilare il rapporto.');
 
         $validated = $request->validated();
@@ -53,6 +56,11 @@ class InterventionReportsController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.basename($path).'"',
         ]);
+    }
+
+    private function authorizeVisibility(WorkOrder $workOrder): void
+    {
+        abort_unless(app(WorkOrderVisibilityService::class)->canSee(auth()->user(), $workOrder), 404);
     }
 
     /**

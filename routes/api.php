@@ -29,7 +29,7 @@ Route::middleware('voice.token')->prefix('voice')->group(function (): void {
 });
 
 // API limitata all'app: il tecnico riceve esclusivamente gli ordini assegnati.
-Route::post('/technician/auth/login', [TechnicianAuthenticationController::class, 'login']);
+Route::post('/technician/auth/login', [TechnicianAuthenticationController::class, 'login'])->middleware('throttle:6,1');
 
 Route::middleware('mobile.token')->prefix('technician')->group(function (): void {
     Route::get('/shift/current', [TechnicianShiftController::class, 'current']);

@@ -191,6 +191,21 @@ solo. Il container `db` locale del docker-compose continua a partire
 comunque in background anche se punti a un database cloud: non serve
 spegnerlo, resta solo inutilizzato.
 
+## Mettere il pannello su internet
+
+1. Completa il wizard `/install` **prima** di puntare il dominio: finché non è
+   finito, il primo che arriva diventa l'amministratore.
+2. In `.env`: `APP_ENV=production`, `APP_DEBUG=false`,
+   `APP_URL=https://il-tuo-dominio`, password vere in `DB_PASSWORD` e
+   `DB_ROOT_PASSWORD` (prima del primo avvio di MySQL).
+3. In `.env`: `NPM_ADMIN_BIND=127.0.0.1` e cambia subito l'accesso di Nginx
+   Proxy Manager. Non usare `docker-compose.override.yml` (porta 8000 aperta).
+4. Non lanciare `db:seed` senza `--class=PermissionSeeder`.
+
+Per azzerare un'installazione con MySQL o PostgreSQL basta svuotare il
+database: il wizard torna disponibile. Il file `storage/app/installed.lock` lo
+tiene chiuso solo quando il database non risponde.
+
 ## Test
 
 ```bash

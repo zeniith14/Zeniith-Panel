@@ -9,6 +9,7 @@ use App\Support\PermissionCatalog;
 use App\Support\Plugins\PluginRepository;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
@@ -20,6 +21,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Utenti di prova con password nota: chiunque potrebbe entrare.
+        if (app()->isProduction()) {
+            throw new RuntimeException('I dati di prova non si caricano in produzione: usa solo --class=PermissionSeeder.');
+        }
+
         // I permessi devono esistere prima di poter creare azioni che li
         // usano (vedi PermissionCatalog per l'elenco completo).
         $this->call(PermissionSeeder::class);

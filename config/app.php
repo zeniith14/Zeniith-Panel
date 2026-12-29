@@ -2,6 +2,10 @@
 
 return [
 
+    // Segnaposto scritto a installazione completata (vedi InstallationStatus).
+    // Vuoto = disattivato, come nei test.
+    'installed_marker' => env('APP_INSTALLED_MARKER', storage_path('app/installed.lock')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

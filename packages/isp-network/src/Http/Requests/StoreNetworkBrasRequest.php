@@ -2,10 +2,12 @@
 
 namespace Modules\IspNetwork\Http\Requests;
 
-use Modules\IspNetwork\Models\InfrastructurePop;
-use Modules\IspNetwork\Models\NetworkAccessServer;
+use App\Support\SavedSecret;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+use Modules\IspNetwork\Models\InfrastructurePop;
+use Modules\IspNetwork\Models\NetworkAccessServer;
 
 class StoreNetworkBrasRequest extends FormRequest
 {
@@ -39,5 +41,13 @@ class StoreNetworkBrasRequest extends FormRequest
             'status' => ['required', Rule::in(InfrastructurePop::STATUSES)],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [fn (Validator $validator) => SavedSecret::requireWhenMoved($validator, $this->route('bras'), 'api_password', ['management_ip', 'hostname', 'api_port'])];
     }
 }

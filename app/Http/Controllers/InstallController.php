@@ -53,14 +53,17 @@ class InstallController extends Controller
             return redirect()->route('login');
         }
 
+        // Finiscono nel file .env: niente a capo o altri caratteri di controllo.
+        $plain = 'not_regex:/[\x00-\x1F\x7F]/';
+
         $data = $request->validate([
             'db_type' => ['required', 'in:sqlite,mysql,pgsql'],
-            'db_host' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255'],
+            'db_host' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255', $plain],
             'db_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
-            'db_database' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255'],
-            'db_username' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255'],
-            'db_password' => ['nullable', 'string', 'max:255'],
-            'db_ssl_ca' => ['nullable', 'string', 'max:500'],
+            'db_database' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255', $plain],
+            'db_username' => ['required_unless:db_type,sqlite', 'nullable', 'string', 'max:255', $plain],
+            'db_password' => ['nullable', 'string', 'max:255', $plain],
+            'db_ssl_ca' => ['nullable', 'string', 'max:500', $plain],
             'db_sslmode' => ['nullable', 'in:disable,allow,prefer,require,verify-ca,verify-full'],
             'db_location' => ['nullable', 'in:device,local,cloud'],
             'connectors' => ['nullable', 'array'],

@@ -37,6 +37,15 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('password')) {
+                MobileAccessToken::query()->where('user_id', $user->id)->delete();
+            }
+        });
+    }
+
     /**
      * True solo per il superutente fisso ("root"): bypassa ogni controllo
      * di permesso (vedi Gate::before in AppServiceProvider::boot()). Non va

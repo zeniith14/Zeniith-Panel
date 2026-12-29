@@ -42,11 +42,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // di IP privati (copre qualunque proxy nella rete Docker/LAN del
         // homelab) - non "*", che fiderebbe di chiunque se la VM avesse mai
         // un IP pubblico diretto.
+        // Solo IP e protocollo: X-Forwarded-Host lo può scrivere chiunque e i
+        // proxy lo lasciano passare, finendo nei link spediti per email.
         $middleware->trustProxies(at: [
             '10.0.0.0/8',
             '172.16.0.0/12',
             '192.168.0.0/16',
-        ]);
+        ], headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
         // Finché l'app non è installata (database configurato + root
         // creato), qualunque richiesta web viene rediretta al wizard di

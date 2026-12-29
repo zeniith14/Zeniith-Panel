@@ -27,6 +27,7 @@ use App\Support\Pricing\BasePriceResolver;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
 use Carbon\CarbonInterface;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Connection;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Carbon;
@@ -161,6 +162,18 @@ class AppServiceProvider extends ServiceProvider
 
         // Prepara la cartella documenti di ogni nuovo cliente.
         Customer::observe(CustomerObserver::class);
+
+        // Il link di recupero password segue APP_URL e non l'intestazione Host
+        // della richiesta, che può essere falsa. Con APP_URL locale resta il
+        // comportamento di Laravel (accesso da IP della rete).
+        ResetPassword::createUrlUsing(function (User $user, string $token): string {
+            $path = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false);
+            $base = rtrim((string) config('app.url'), '/');
+
+            return in_array(parse_url($base, PHP_URL_HOST), [null, false, 'localhost', '127.0.0.1'], true)
+                ? url($path)
+                : $base.$path;
+        });
 
         Event::listen(JobProcessing::class, HoldJobsOfDisabledPlugins::class);
 

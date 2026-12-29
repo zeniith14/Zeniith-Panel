@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use InvalidArgumentException;
+
 /**
  * Scrive/aggiorna coppie chiave=valore nel file .env, senza toccare il
  * resto del file (commenti, ordine, righe vuote). Usato dal wizard di
@@ -26,7 +28,8 @@ class EnvFileWriter
             $pattern = '/^'.preg_quote($key, '/').'=.*$/m';
 
             if (preg_match($pattern, $content) === 1) {
-                $content = preg_replace($pattern, $line, $content);
+                // Con preg_replace un "$1" o "\1" dentro la password verrebbe interpretato.
+                $content = preg_replace_callback($pattern, fn (): string => $line, $content);
             } else {
                 $content = rtrim($content, "\n")."\n".$line."\n";
             }
@@ -45,8 +48,13 @@ class EnvFileWriter
 
     private static function quote(string $value): string
     {
-        if ($value === '' || preg_match('/[\s#"]/', $value) === 1) {
-            return '"'.str_replace('"', '\"', $value).'"';
+        if (preg_match('/[\r\n\x00]/', $value) === 1) {
+            throw new InvalidArgumentException('Un valore del file .env non può andare a capo.');
+        }
+
+        if ($value === '' || preg_match('/[\s#"\'$\\\\]/', $value) === 1) {
+            // "$" va protetto, altrimenti "${APP_KEY}" verrebbe sostituito in lettura.
+            return '"'.strtr($value, ['\\' => '\\\\', '"' => '\\"', '$' => '\\$']).'"';
         }
 
         return $value;

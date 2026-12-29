@@ -2,7 +2,10 @@
 
 namespace Modules\IspNetwork\Http\Requests;
 
+use App\Support\SavedSecret;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+use Modules\IspNetwork\Models\FreeRadiusServer;
 
 class TestFreeRadiusConnectionRequest extends FormRequest
 {
@@ -25,5 +28,13 @@ class TestFreeRadiusConnectionRequest extends FormRequest
             'username' => ['required', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [fn (Validator $validator) => SavedSecret::requireWhenMoved($validator, FreeRadiusServer::find($this->integer('server_id')), 'password', ['host', 'port'])];
     }
 }
