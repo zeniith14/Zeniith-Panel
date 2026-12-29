@@ -166,8 +166,51 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 </laravel-boost-guidelines>
 
+## Zeniith Panel: regole di lavoro
+
+Queste regole valgono per ogni assistente e stanno uguali in `AGENTS.md` e `CLAUDE.md`: se ne cambi una, cambiala in entrambi. Si parla e si scrive in italiano.
+
+### Commit e sicurezza del codice
+
+- Nessun commit senza la conferma esplicita del proprietario, che prima vuole leggere testo e contenuto. Il push lo fa lui a mano.
+- Nei commit niente righe `Co-Authored-By`, `Claude-Session` o simili.
+- Il repository è pubblico: in codice, test, documenti e commit solo dati inventati. Mai nomi di aziende o clienti reali, domini, nomi di PC, indirizzi o credenziali.
+- Non cancellare codice funzionante né dati. Restano scelte del proprietario: licenza (AGPL-3.0-or-later), spese, cambi di stack.
+
+### Architettura
+
+- Gestionale generico (non solo per ISP): core pulito e plugin Composer in `packages/*`, in stile Odoo/Frappe. Si adatta il pannello attuale (Blade + Alpine): niente Filament, nwidart o obbligo di PostgreSQL.
+- Il core non dipende dalle classi dei plugin. Si usano i contratti in `app/Contracts`, i registry del core, `Model::resolveRelationUsing()`, `isRelation()` e `Route::has()`. `class_exists` non dice se un plugin è acceso.
+- Un plugin è descritto da `plugin.json` (vedi `README.md`). Senza `storage/app/plugins.json` si accendono solo quelli con `"default": true`. Spegnere un plugin non cancella i dati.
+- Danea è un collegamento facoltativo, scelto nel passo database del wizard e solo con database locale. Nel core nessun campo dedicato (es. `codice_danea`): i codici di altri programmi stanno in `external_identifiers` (trait `HasExternalIdentifiers`).
+- I codici visibili (clienti, preventivi, fatture, ticket) si assegnano con `App\Support\Sequences\SequenceGenerator`, mai calcolati a mano. Partono da 1; il prossimo numero si cambia dalle Impostazioni. Le relazioni usano sempre l'ID interno e il numero di una fattura emessa non si cambia.
+- Ticket solo interni (`packages/helpdesk`), simili a Odoo/Frappe: niente Zammad.
+- La parte NOC è stata rimossa: non reintrodurla.
+- Database supportati: SQLite, MySQL 8.4, PostgreSQL 16. Migrazioni e query devono funzionare su tutti e tre.
+- PHP minimo 8.4 (`composer.json`, Docker): non usare sintassi solo di 8.5.
+
+### Lavoro e test
+
+- Fasi piccole, con i test verdi. In locale il pannello gira con Docker (vedi `README.md`).
+- `tests/TestCase.php` accende tutti i plugin scrivendo `storage/framework/testing/plugins.json` solo se manca: dopo aver aggiunto un plugin, cancella quel file.
+- Dopo modifiche a CSS o JS ricompila gli asset; dopo modifiche a job o plugin riavvia il container della coda.
+
+### Stato al 29 dicembre 2026
+
+- Su `main`: plugin selezionabili, ticketing interno, Scheda Cliente, Danea facoltativo, numerazioni configurabili.
+- Poi sei moduli (Vendite, Abbonamenti, Magazzino, Documenti, Progetti, Comunicazioni), messaggi in italiano e orari nel fuso italiano. Controlla `git status` e `git log` prima di fidarti di questo elenco.
+
 ## UI e Motion del CRM
 - Priorità a velocità, leggibilità e produttività: transizioni brevi (150–220 ms), mai decorative.
 - Usa Motion (Framer Motion) per drawer, modali, tab (`layoutId`) e feedback di stato.
 - Nessuna animazione allo scroll o effetto pesante sulle tabelle dati: usa skeleton loader.
 - Garantisci navigazione da tastiera, accessibilità e supporto a `prefers-reduced-motion`.
+
+## Moduli del gestionale
+
+- Vendite: righe, IVA e catalogo nel core, listini e accettazione in `packages/sales`. I prezzi delle righe sono IVA esclusa; quando arriveranno le note di credito servono test sugli importi negativi.
+- Abbonamenti (`packages/subscriptions`): `subscriptions:renew` è idempotente (unico `subscription_id` + `period_start`); le fatture passano da `App\Contracts\InvoiceDrafter`, registrato da Fatturazione.
+- Magazzino (`packages/warehouse`): le giacenze cambiano solo con `StockLedger`; i movimenti non si modificano né si eliminano.
+- Documenti: cartelle, tag, versioni, collegamenti e link condivisi stanno nel core (nessun secondo archivio). Un plugin aggiunge un collegamento registrando un `DocumentLinkTarget` in `DocumentLinkRegistry`.
+- Progetti (`packages/projects`): pagina del progetto in React (`resources/js`), dipendenze finish-to-start senza cicli (`TaskGraph`).
+- Comunicazioni (`packages/communications`): tutto ciò che arriva passa da `Inbox::receive` (una volta sola, con `external_identifiers`); le telefonate arrivano con l'evento `App\Events\CallRecorded` (dal centralino solo la sede in `UCM_CALL_LOG_SITE`: le altre sono dei clienti).
