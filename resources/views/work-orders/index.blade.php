@@ -163,7 +163,7 @@
                     <tbody class="divide-y divide-ink-100">
                         @forelse ($workOrders as $workOrder)
                             @php
-                                $isOverdue = in_array($workOrder->status, ['scheduled', 'in_progress'], true) && $workOrder->scheduled_end->isPast();
+                                $isOverdue = in_array($workOrder->status, ['scheduled', 'in_progress'], true) && $workOrder->scheduled_end->lessThan(\App\Support\LocalDate::wallClock());
                                 $services = $workOrder->site?->assignments ?? collect();
                                 $isOpen = in_array($workOrder->status, ['scheduled', 'in_progress'], true);
                                 $timerRunning = in_array($workOrder->id, $runningTimerIds, true);
@@ -305,12 +305,12 @@
 
                             <div>
                                 <label for="scheduled_start" class="mb-1.5 block text-sm font-medium text-ink-700">Inizio</label>
-                                <input id="scheduled_start" type="datetime-local" name="scheduled_start" value="{{ old('scheduled_start', now()->addHour()->startOfHour()->format('Y-m-d\TH:i')) }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60">
+                                <input id="scheduled_start" type="datetime-local" name="scheduled_start" value="{{ old('scheduled_start', \App\Support\LocalDate::wallClock()->addHour()->startOfHour()->format('Y-m-d\TH:i')) }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60">
                             </div>
 
                             <div>
                                 <label for="scheduled_end" class="mb-1.5 block text-sm font-medium text-ink-700">Fine</label>
-                                <input id="scheduled_end" type="datetime-local" name="scheduled_end" value="{{ old('scheduled_end', now()->addHours(2)->startOfHour()->format('Y-m-d\TH:i')) }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60">
+                                <input id="scheduled_end" type="datetime-local" name="scheduled_end" value="{{ old('scheduled_end', \App\Support\LocalDate::wallClock()->addHours(2)->startOfHour()->format('Y-m-d\TH:i')) }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60">
                             </div>
 
                             <div>

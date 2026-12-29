@@ -26,8 +26,10 @@ use App\Support\Plugins\HoldJobsOfDisabledPlugins;
 use App\Support\Pricing\BasePriceResolver;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Connection;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -140,6 +142,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Solo per la visualizzazione: restituisce una copia nel fuso di
+        // app.display_timezone, il valore salvato resta in UTC.
+        Carbon::macro('toDisplayTimezone', function (): CarbonInterface {
+            return self::this()->copy()->setTimezone(config('app.display_timezone'));
+        });
+
         DB::extend('firebird', function ($config, $name) {
             $dsn = "firebird:dbname={$config['database']};charset={$config['charset']}";
             $pdo = new PDO($dsn, $config['username'], $config['password']);

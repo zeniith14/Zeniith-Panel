@@ -18,7 +18,7 @@
                         @forelse ($items as $item)
                             <tr>
                                 <td class="px-5 py-4"><span class="font-semibold text-ink-800">{{ $item->name }}</span><span class="ml-2 text-xs text-ink-400">{{ $item->isFolder() ? 'Cartella' : 'File' }}</span></td>
-                                <td class="px-5 py-4 text-ink-500">{{ $item->deleted_at->format('d/m/Y H:i') }}</td>
+                                <td class="px-5 py-4 text-ink-500">{{ $item->deleted_at->toDisplayTimezone()->format('d/m/Y H:i') }}</td>
                                 <td class="px-5 py-4 text-ink-500">{{ $item->deleter?->name ?? 'Sistema' }}</td>
                                 <td class="px-5 py-4"><div class="flex justify-end gap-2">
                                     <form method="POST" action="{{ route('customer-folders.restore', [$customer, $item]) }}">@csrf<button class="rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700">Ripristina</button></form>

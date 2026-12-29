@@ -18,7 +18,7 @@
 
         if ($value instanceof DateTimeInterface) {
             $localizedValue = str_ends_with($field, '_at')
-                ? $value->copy()->timezone('Europe/Rome')
+                ? $value->copy()->toDisplayTimezone()
                 : $value;
 
             return $localizedValue->format($localizedValue->format('H:i:s') === '00:00:00' ? 'd/m/Y' : 'd/m/Y H:i:s');
@@ -48,7 +48,7 @@
             <div>
                 <p class="text-xs font-medium uppercase tracking-wide text-ink-400">Ultimo aggiornamento</p>
                 <p class="mt-1 font-semibold text-ink-900" data-last-danea-sync>
-                    {{ $lastSync?->completed_at?->timezone('Europe/Rome')->format('d/m/Y H:i:s') ?? 'Mai eseguito' }}
+                    {{ $lastSync?->completed_at?->toDisplayTimezone()->format('d/m/Y H:i:s') ?? 'Mai eseguito' }}
                 </p>
                 @if ($pendingCommand)
                     <p class="mt-1 text-xs font-medium text-warning-600">Richiesta in attesa del PC Danea…</p>
@@ -154,7 +154,7 @@
                                     {{ $profile->extra1 ?: 'VUOTO' }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3.5 text-xs text-ink-500">{{ $profile->source_synced_at?->timezone('Europe/Rome')->format('d/m/Y H:i:s') ?? '-' }}</td>
+                            <td class="px-4 py-3.5 text-xs text-ink-500">{{ $profile->source_synced_at?->toDisplayTimezone()->format('d/m/Y H:i:s') ?? '-' }}</td>
                             <td class="px-4 py-3.5 text-right">
                                 <button @click="open = !open" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50">
                                     <span x-text="open ? 'Chiudi' : 'Tutti i campi'">Tutti i campi</span>

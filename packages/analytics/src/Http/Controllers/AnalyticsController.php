@@ -5,6 +5,7 @@ namespace Modules\Analytics\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\SiteAssignment;
+use App\Support\LocalDate;
 use App\Support\Plugins\PluginRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,7 @@ class AnalyticsController extends Controller
             'total_unpaid' => (float) Invoice::query()->where('status', 'unpaid')->sum('amount'),
             'total_overdue' => (float) Invoice::query()
                 ->where('status', 'unpaid')
-                ->whereDate('due_date', '<', now())
+                ->whereDate('due_date', '<', LocalDate::today())
                 ->sum('amount'),
         ];
     }

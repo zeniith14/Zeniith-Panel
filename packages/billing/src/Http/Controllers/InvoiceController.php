@@ -4,6 +4,7 @@ namespace Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Support\LocalDate;
 use App\Support\Sales\LineBuilder;
 use App\Support\Sequences\SequenceGenerator;
 use App\Support\Sequences\SequenceRegistry;
@@ -38,7 +39,7 @@ class InvoiceController extends Controller
             ->with(['customer', 'payments', 'taxSummaries'])
             ->withExists('payments')
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
-            ->when($status === 'overdue', fn ($query) => $query->where('status', 'unpaid')->whereDate('due_date', '<', now()))
+            ->when($status === 'overdue', fn ($query) => $query->where('status', 'unpaid')->whereDate('due_date', '<', LocalDate::today()))
             ->when($status && $status !== 'overdue', fn ($query) => $query->where('status', $status))
             ->orderByRaw("case status when 'draft' then 0 when 'unpaid' then 1 else 2 end")
             ->orderBy('due_date')

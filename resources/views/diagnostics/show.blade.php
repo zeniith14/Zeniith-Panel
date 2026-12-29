@@ -136,7 +136,7 @@
                                         </div>
                                     </div>
 
-                                    <p class="mt-3 text-xs text-ink-400">Ultimo controllo: {{ \Carbon\Carbon::parse($zabbix['last_check'])->translatedFormat('d/m/Y H:i') }}</p>
+                                    <p class="mt-3 text-xs text-ink-400">Ultimo controllo: {{ \Carbon\Carbon::parse($zabbix['last_check'])->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}</p>
                                 </div>
                             @endif
 
@@ -177,7 +177,7 @@
                                         </div>
                                     </div>
 
-                                    <p class="mt-3 text-xs text-ink-400">Ultimo controllo: {{ \Carbon\Carbon::parse($radius['last_check'])->translatedFormat('d/m/Y H:i') }}</p>
+                                    <p class="mt-3 text-xs text-ink-400">Ultimo controllo: {{ \Carbon\Carbon::parse($radius['last_check'])->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}</p>
                                 </div>
                             @endif
                         </div>

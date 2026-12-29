@@ -5,6 +5,7 @@ namespace Modules\Billing\Models;
 use App\Models\Concerns\HasDocumentLines;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Sales\CustomerSnapshot;
 use App\Support\Sequences\SequenceGenerator;
 use Database\Factories\InvoiceFactory;
@@ -138,7 +139,7 @@ class Invoice extends Model
      */
     public function isOverdue(): bool
     {
-        return $this->status === 'unpaid' && $this->due_date !== null && $this->due_date->isPast();
+        return $this->status === 'unpaid' && $this->due_date !== null && $this->due_date->isBefore(LocalDate::today());
     }
 
     public function displayStatus(): string

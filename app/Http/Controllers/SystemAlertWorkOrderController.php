@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAlertWorkOrderRequest;
 use App\Models\CustomerSite;
 use App\Models\SystemAlert;
 use App\Models\WorkOrder;
+use App\Support\LocalDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -31,8 +32,8 @@ class SystemAlertWorkOrderController extends Controller
                 'customer_site_id' => $validated['customer_site_id'],
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? $lockedAlert->message,
-                'scheduled_start' => now(),
-                'scheduled_end' => now()->addHour(),
+                'scheduled_start' => LocalDate::wallClock(),
+                'scheduled_end' => LocalDate::wallClock()->addHour(),
                 'status' => 'scheduled',
                 'priority' => $lockedAlert->severity === 'critical' ? 'urgent' : 'high',
                 'technician_id' => $validated['technician_id'] ?? null,

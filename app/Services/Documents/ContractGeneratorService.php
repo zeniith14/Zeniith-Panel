@@ -93,7 +93,7 @@ class ContractGeneratorService
                 $context['document'] = [
                     'number' => $document->number,
                     'version' => $versionNumber,
-                    'date' => $generatedAt->format('d/m/Y'),
+                    'date' => $generatedAt->toDisplayTimezone()->format('d/m/Y'),
                     'operator' => $request->operator->name,
                 ];
 

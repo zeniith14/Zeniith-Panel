@@ -257,7 +257,7 @@
             </td>
             <td style="vertical-align: middle; padding-left: 12px;">
                 <div class="footer-note">
-                    Documento generato automaticamente da Zeniith ISP Panel il {{ now()->translatedFormat('d/m/Y H:i') }}.<br />
+                    Documento generato automaticamente da Zeniith ISP Panel il {{ now()->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}.<br />
                     Codice di verifica: {{ $report->qr_payload }}. Conservare per eventuali contestazioni.
                 </div>
             </td>

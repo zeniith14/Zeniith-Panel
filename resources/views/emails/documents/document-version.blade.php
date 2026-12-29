@@ -14,6 +14,6 @@
         <p>{{ $note }}</p>
     @endif
     <p>Cordiali saluti,<br>Zeniith</p>
-    <p class="footer">Documento generato automaticamente il {{ $version->generated_at->format('d/m/Y H:i') }}.</p>
+    <p class="footer">Documento generato automaticamente il {{ $version->generated_at->toDisplayTimezone()->format('d/m/Y H:i') }}.</p>
 </body>
 </html>

@@ -55,7 +55,7 @@ class MonitoringReportsController extends Controller
         return view('monitoring-reports.index', [
             'customer' => $customer,
             'reports' => $reports,
-            'defaultMonth' => now()->subMonthNoOverflow()->format('Y-m'),
+            'defaultMonth' => now()->toDisplayTimezone()->subMonthNoOverflow()->format('Y-m'),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Models\CustomerSite;
 use App\Models\SystemAlert;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderLog;
+use App\Support\LocalDate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -40,7 +41,7 @@ class DashboardController extends Controller
             // WorkOrdersController) - non una soglia diversa inventata qui.
             'overdueWorkOrdersCount' => WorkOrder::query()
                 ->whereIn('status', ['scheduled', 'in_progress'])
-                ->where('scheduled_end', '<', now())
+                ->where('scheduled_end', '<', LocalDate::wallClock())
                 ->count(),
             'recentProvisioningSites' => CustomerSite::query()
                 ->where('status', 'provisioning')
@@ -96,7 +97,7 @@ class DashboardController extends Controller
 
             $myWorkOrdersCount = (clone $myOpenWorkOrders)->count();
             $myOverdueCount = (clone $myOpenWorkOrders)
-                ->where('scheduled_end', '<', now())
+                ->where('scheduled_end', '<', LocalDate::wallClock())
                 ->count();
             $myWorkOrders = $myOpenWorkOrders
                 ->with(['site.customer', 'interventionReport'])

@@ -45,11 +45,11 @@ class AcceptanceLink extends Model
     public function stateLabel(): string
     {
         return match (true) {
-            $this->decision === self::ACCEPTED => "Accettato da {$this->signer_name} il {$this->decided_at->format('d/m/Y H:i')}",
-            $this->decision === self::REJECTED => "Rifiutato da {$this->signer_name} il {$this->decided_at->format('d/m/Y H:i')}",
+            $this->decision === self::ACCEPTED => "Accettato da {$this->signer_name} il {$this->decided_at->toDisplayTimezone()->format('d/m/Y H:i')}",
+            $this->decision === self::REJECTED => "Rifiutato da {$this->signer_name} il {$this->decided_at->toDisplayTimezone()->format('d/m/Y H:i')}",
             $this->revoked_at !== null => 'Link revocato',
             $this->expires_at->isPast() => 'Link scaduto',
-            default => 'In attesa di risposta, scade il '.$this->expires_at->format('d/m/Y'),
+            default => 'In attesa di risposta, scade il '.$this->expires_at->toDisplayTimezone()->format('d/m/Y'),
         };
     }
 }

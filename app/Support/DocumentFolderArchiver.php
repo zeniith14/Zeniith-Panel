@@ -37,7 +37,7 @@ class DocumentFolderArchiver
     {
         $document = $version->document;
         $customer = $document->customer;
-        $year = (string) ($version->generated_at ?? now())->year;
+        $year = (string) ($version->generated_at ?? now())->toDisplayTimezone()->year;
 
         $parent = $this->folders->resolvePath($customer, [$this->typeLabel($document->type), $year]);
         $stored = $this->drive->putContents($customer, $contents, $extension, $mimeType);

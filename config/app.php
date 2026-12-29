@@ -68,6 +68,15 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Fuso in cui si MOSTRANO gli orari registrati dal sistema. I dati restano
+    | salvati nel fuso qui sopra (UTC): cambiare questo valore non li tocca.
+    | Gli orari digitati dagli utenti (es. la pianificazione di un ordine di
+    | lavoro) si mostrano come sono stati scritti e non vanno convertiti.
+    */
+
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Europe/Rome'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

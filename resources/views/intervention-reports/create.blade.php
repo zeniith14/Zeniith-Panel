@@ -35,7 +35,7 @@
             <div><span class="text-ink-400">Tecnico:</span> {{ $workOrder->technician_name ?? 'Non assegnato' }}</div>
             <div><span class="text-ink-400">Stato ordine:</span> {{ ucfirst($workOrder->status) }}</div>
             @if ($report)
-                <div class="font-medium text-success-600">Rapporto già completato il {{ $report->completed_at?->translatedFormat('d M Y, H:i') }}</div>
+                <div class="font-medium text-success-600">Rapporto già completato il {{ $report->completed_at?->toDisplayTimezone()->translatedFormat('d M Y, H:i') }}</div>
             @endif
         </div>
     </div>

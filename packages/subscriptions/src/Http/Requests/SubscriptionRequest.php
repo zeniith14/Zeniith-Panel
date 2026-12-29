@@ -2,6 +2,7 @@
 
 namespace Modules\Subscriptions\Http\Requests;
 
+use App\Support\LocalDate;
 use App\Support\Sales\LineRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class SubscriptionRequest extends FormRequest
             ...$subscription === null ? [
                 'customer_id' => ['required', 'exists:customers,id'],
                 'period' => ['required', Rule::in(array_keys(Subscription::PERIODS))],
-                'start_date' => ['required', 'date', 'after_or_equal:'.today()->subYear()->toDateString()],
+                'start_date' => ['required', 'date', 'after_or_equal:'.LocalDate::today()->subYear()->toDateString()],
             ] : [],
             'customer_site_id' => ['nullable', Rule::exists('customer_sites', 'id')->where('customer_id', $customerId)],
             'name' => ['required', 'string', 'max:150'],

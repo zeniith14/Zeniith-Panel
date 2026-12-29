@@ -5,6 +5,7 @@ namespace Modules\Subscriptions\Support;
 use App\Events\SubscriptionCancelled;
 use App\Events\SubscriptionReactivated;
 use App\Events\SubscriptionSuspended;
+use App\Support\LocalDate;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Subscriptions\Models\Subscription;
@@ -37,7 +38,7 @@ final class SubscriptionLifecycle
             if ($action === 'resume') {
                 $next = $current->next_billing_date;
 
-                while ($next->isBefore(today())) {
+                while ($next->isBefore(LocalDate::today())) {
                     $next = $current->periodAfter($next);
                 }
 

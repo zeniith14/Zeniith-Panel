@@ -160,7 +160,7 @@
                             </div>
                             <div>
                                 <label class="mb-1.5 block text-sm font-medium text-ink-700">Data *</label>
-                                <input type="date" name="paid_at" value="{{ now()->format('Y-m-d') }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
+                                <input type="date" name="paid_at" value="{{ \App\Support\LocalDate::today()->format('Y-m-d') }}" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
                             </div>
                         </div>
                         <div>

@@ -45,7 +45,7 @@
             </div>
 
             <div class="mt-2 text-lg font-semibold text-ink-900">
-                {{ $lastSync?->completed_at?->timezone('Europe/Rome')->format('d/m/Y H:i') ?? '-' }}
+                {{ $lastSync?->completed_at?->toDisplayTimezone()->format('d/m/Y H:i') ?? '-' }}
             </div>
 
             <p class="mt-1 text-sm text-ink-500">

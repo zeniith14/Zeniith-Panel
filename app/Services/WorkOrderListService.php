@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CustomerSite;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\LocalDate;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -39,7 +40,7 @@ class WorkOrderListService
             $query->where('work_orders.priority', $filters['priority']);
         }
         if (! empty($filters['overdue'])) {
-            $query->whereIn('work_orders.status', self::OPEN)->where('work_orders.scheduled_end', '<', now());
+            $query->whereIn('work_orders.status', self::OPEN)->where('work_orders.scheduled_end', '<', LocalDate::wallClock());
         }
 
         $this->sort($query, $filters['sort'] ?? null, $filters['dir'] ?? 'asc');
@@ -62,7 +63,7 @@ class WorkOrderListService
             coalesce(sum(case when work_orders.status in ('scheduled', 'in_progress') and work_orders.scheduled_end < ? then 1 else 0 end), 0) as overdue,
             coalesce(sum(case when work_orders.status in ('scheduled', 'in_progress') and work_orders.priority = 'urgent' then 1 else 0 end), 0) as urgent,
             coalesce(sum(case when work_orders.status = 'completed' then 1 else 0 end), 0) as completed",
-            [now()],
+            [LocalDate::wallClock()],
         )->first();
 
         return array_map('intval', (array) $row);

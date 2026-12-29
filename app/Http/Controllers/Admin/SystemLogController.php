@@ -142,7 +142,7 @@ class SystemLogController extends Controller
                     // scarto rispetto all'ora italiana - richiesto
                     // esplicitamente il 14/09/2026.
                     'timestamp' => Carbon::createFromFormat('Y-m-d\TH:i:s', str_replace(' ', 'T', $matches['timestamp']), 'UTC')
-                        ->timezone('Europe/Rome')
+                        ->toDisplayTimezone()
                         ->format('d/m/Y H:i:s'),
                     'level' => strtolower($matches['level']),
                     'message' => $matches['message'],

@@ -99,7 +99,7 @@ class InterventionReportsController extends Controller
             // fase, il valore verrà mostrato come testo/codice nel PDF).
             if (blank($report->qr_payload)) {
                 $report->update([
-                    'qr_payload' => 'ZN-RPT-'.now()->format('Y').'-'.str_pad((string) $report->id, 5, '0', STR_PAD_LEFT),
+                    'qr_payload' => 'ZN-RPT-'.now()->toDisplayTimezone()->format('Y').'-'.str_pad((string) $report->id, 5, '0', STR_PAD_LEFT),
                 ]);
             }
 

@@ -2,6 +2,7 @@
 
 namespace Modules\Sales\Models;
 
+use App\Support\LocalDate;
 use Database\Factories\PriceListFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -35,7 +36,7 @@ class PriceList extends Model
     public function scopeCurrent(Builder $query): void
     {
         $query->where('is_active', true)
-            ->where(fn (Builder $from) => $from->whereNull('valid_from')->orWhereDate('valid_from', '<=', today()))
-            ->where(fn (Builder $to) => $to->whereNull('valid_to')->orWhereDate('valid_to', '>=', today()));
+            ->where(fn (Builder $from) => $from->whereNull('valid_from')->orWhereDate('valid_from', '<=', LocalDate::today()))
+            ->where(fn (Builder $to) => $to->whereNull('valid_to')->orWhereDate('valid_to', '>=', LocalDate::today()));
     }
 }

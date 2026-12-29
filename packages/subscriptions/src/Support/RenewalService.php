@@ -5,6 +5,7 @@ namespace Modules\Subscriptions\Support;
 use App\Contracts\InvoiceDrafter;
 use App\Events\SubscriptionExpiring;
 use App\Events\SubscriptionRenewed;
+use App\Support\LocalDate;
 use Illuminate\Support\Facades\DB;
 use Modules\Subscriptions\Models\Subscription;
 
@@ -37,7 +38,7 @@ final class RenewalService
             $subscription = Subscription::query()->lockForUpdate()->find($subscriptionId);
 
             if ($subscription === null || $subscription->status !== 'active'
-                || $subscription->next_billing_date->isAfter(today())
+                || $subscription->next_billing_date->isAfter(LocalDate::today())
                 || $subscription->customer->status === 'archived') {
                 return null;
             }
@@ -65,7 +66,7 @@ final class RenewalService
                     $subscription->customer,
                     "{$subscription->number} {$subscription->name}: dal {$start->format('d/m/Y')} al {$next->subDay()->format('d/m/Y')}",
                     $totals,
-                    today()->addDays($subscription->payment_days),
+                    LocalDate::today()->addDays($subscription->payment_days),
                     $subscription->auto_issue,
                 )]);
             }
@@ -94,7 +95,7 @@ final class RenewalService
             return;
         }
 
-        if ($endsOn->isBefore(today())) {
+        if ($endsOn->isBefore(LocalDate::today())) {
             $nothingLeftToBill = $subscription->next_billing_date->isAfter($endsOn);
 
             // Uno in pausa o sospeso oltre la fine non ha più niente da riprendere.
@@ -107,7 +108,7 @@ final class RenewalService
 
         if ($subscription->status === 'active'
             && $subscription->expiry_notified_for?->equalTo($endsOn) !== true
-            && today()->diffInDays($endsOn) <= $subscription->notice_days) {
+            && LocalDate::today()->diffInDays($endsOn) <= $subscription->notice_days) {
             $subscription->update(['expiry_notified_for' => $endsOn]);
             SubscriptionExpiring::dispatch($subscription->id, $subscription->number, $subscription->customer_id, $subscription->customer_site_id);
         }

@@ -2,6 +2,7 @@
 
 namespace Modules\Subscriptions\Console;
 
+use App\Support\LocalDate;
 use Illuminate\Console\Command;
 use Modules\Subscriptions\Jobs\RenewSubscriptionJob;
 use Modules\Subscriptions\Models\Subscription;
@@ -19,7 +20,7 @@ class RenewSubscriptions extends Command
 
         // Si guardano anche quelli non ancora da rinnovare che possono finire o stare per finire.
         $due = Subscription::query()->open()->where(fn ($query) => $query
-            ->whereDate('next_billing_date', '<=', today())
+            ->whereDate('next_billing_date', '<=', LocalDate::today())
             ->orWhereNotNull('end_date')
             ->orWhere('auto_renew', false));
 

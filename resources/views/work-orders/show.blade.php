@@ -31,7 +31,7 @@
                 <div class="mt-4 flex gap-2">
                     @if ($runningEntry)
                         <form method="POST" action="{{ route('work-orders.timer.stop', $workOrder) }}">@csrf<button class="{{ $button }}">Ferma timer</button></form>
-                        <span class="self-center text-xs text-ink-500">in corso dalle {{ $runningEntry->started_at->format('H:i') }}</span>
+                        <span class="self-center text-xs text-ink-500">in corso dalle {{ $runningEntry->started_at->toDisplayTimezone()->format('H:i') }}</span>
                     @else
                         <form method="POST" action="{{ route('work-orders.timer.start', $workOrder) }}">@csrf<button class="{{ $button }}">Avvia timer</button></form>
                     @endif
@@ -45,7 +45,7 @@
             @endcan
             <ul class="mt-4 space-y-1 text-xs text-ink-500">
                 @foreach ($workOrder->timeEntries->sortByDesc('started_at')->take(8) as $entry)
-                    <li>{{ $entry->user?->name }} · {{ $entry->started_at->format('d/m H:i') }} · {{ $entry->ended_at ? intdiv($entry->seconds, 60).' min' : 'in corso' }} · {{ $entry->source }}</li>
+                    <li>{{ $entry->user?->name }} · {{ $entry->started_at->toDisplayTimezone()->format('d/m H:i') }} · {{ $entry->ended_at ? intdiv($entry->seconds, 60).' min' : 'in corso' }} · {{ $entry->source }}</li>
                 @endforeach
             </ul>
         </section>
@@ -117,7 +117,7 @@
         <div class="mt-5 space-y-3">
             @forelse ($workOrder->notes as $note)
                 <article class="rounded-xl bg-ink-50 px-4 py-3 text-sm">
-                    <p class="text-xs text-ink-500">{{ $note->user?->name ?? 'Utente rimosso' }} · {{ $note->created_at->format('d/m/Y H:i') }}</p>
+                    <p class="text-xs text-ink-500">{{ $note->user?->name ?? 'Utente rimosso' }} · {{ $note->created_at->toDisplayTimezone()->format('d/m/Y H:i') }}</p>
                     <p class="mt-1 whitespace-pre-line text-ink-800">{{ $note->body }}</p>
                     @foreach ($note->attachments as $attachment)
                         <a href="{{ route('work-orders.attachments.download', [$workOrder, $attachment]) }}" class="mr-3 mt-2 inline-block text-xs font-medium text-brand-600">📎 {{ $attachment->original_name }}</a>
@@ -135,7 +135,7 @@
             @forelse ($logs as $log)
                 <li>
                     <p class="text-ink-800"><span class="font-medium">{{ $log->label() }}</span> @if ($log->describe() !== '')<span class="text-ink-500">· {{ $log->describe() }}</span>@endif</p>
-                    <p class="text-xs text-ink-400">{{ $log->user?->name ?? 'Sistema' }} · {{ $log->created_at->format('d/m/Y H:i') }}</p>
+                    <p class="text-xs text-ink-400">{{ $log->user?->name ?? 'Sistema' }} · {{ $log->created_at->toDisplayTimezone()->format('d/m/Y H:i') }}</p>
                 </li>
             @empty
                 <li class="text-ink-500">Nessuna azione registrata.</li>

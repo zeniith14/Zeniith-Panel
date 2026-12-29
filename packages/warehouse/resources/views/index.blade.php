@@ -118,7 +118,7 @@
                         {{ \Modules\Warehouse\Models\StockMovement::TYPES[$movement->type] }}:
                         {{ $movement->item->name }} × {{ $qty($movement->quantity) }},
                         {{ $movement->warehouse->name }}{{ $movement->toWarehouse ? ' → '.$movement->toWarehouse->name : '' }}
-                        <span class="block text-xs text-ink-500">{{ $movement->created_at->format('d/m/Y H:i') }} · {{ $movement->user?->name }} · {{ $movement->reason }}
+                        <span class="block text-xs text-ink-500">{{ $movement->created_at->toDisplayTimezone()->format('d/m/Y H:i') }} · {{ $movement->user?->name }} · {{ $movement->reason }}
                             @if ($movement->reference) · {{ \Modules\Warehouse\Models\StockMovement::REFERENCES[$movement->reference_type] ?? '' }} {{ $movement->reference }} @endif
                             @if ($movement->units->isNotEmpty()) · {{ $movement->units->pluck('serial_number')->implode(', ') }} @endif
                         </span>

@@ -100,7 +100,7 @@
                                 <span class="zn-badge bg-ink-100 text-ink-700">{{ $report->status }}</span>
                             </td>
                             <td class="px-5 py-3.5 text-ink-600">{{ data_get($report->content, 'totals.pcs', 0) }}</td>
-                            <td class="px-5 py-3.5 text-xs text-ink-500">{{ $report->prepared_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                            <td class="px-5 py-3.5 text-xs text-ink-500">{{ $report->prepared_at?->toDisplayTimezone()->format('d/m/Y H:i') ?? '-' }}</td>
                             <td class="px-5 py-3.5 text-right">
                                 <a href="{{ route('monitoring-reports.show', [$customer, $report]) }}" class="text-sm font-medium text-brand-600 hover:underline">
                                     Apri

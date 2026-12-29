@@ -2,6 +2,7 @@
 
 namespace Modules\Subscriptions\Support;
 
+use App\Support\LocalDate;
 use Modules\Subscriptions\Models\Subscription;
 
 /**
@@ -25,7 +26,7 @@ final class SubscriptionMetrics
             // "In scadenza" entro 30 giorni: la prossima fattura o la fine del contratto.
             $date = $subscription->end_date
                 ?? (! $subscription->auto_renew && $subscription->renewals_count > 0 ? $subscription->next_billing_date->subDay() : $subscription->next_billing_date);
-            $expiring += $date->lessThanOrEqualTo(today()->addDays(30)) ? 1 : 0;
+            $expiring += $date->lessThanOrEqualTo(LocalDate::today()->addDays(30)) ? 1 : 0;
         }
 
         return [

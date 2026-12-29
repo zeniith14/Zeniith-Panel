@@ -23,7 +23,7 @@
 
     <div class="mb-6">
         <h1 class="text-xl font-light text-ink-800">Ciao, {{ auth()->user()->name }}</h1>
-        <p class="mt-1 text-sm text-ink-500">{{ now()->translatedFormat('l d F Y') }}</p>
+        <p class="mt-1 text-sm text-ink-500">{{ now()->toDisplayTimezone()->translatedFormat('l d F Y') }}</p>
     </div>
 
     @if ($canSeeWorkOrders)
@@ -43,7 +43,7 @@
 
             <ul class="divide-y divide-ink-100">
                 @forelse ($myWorkOrders as $wo)
-                    @php $isOverdue = $wo->scheduled_end->isPast(); @endphp
+                    @php $isOverdue = $wo->scheduled_end->lessThan(\App\Support\LocalDate::wallClock()); @endphp
                     <li class="flex flex-wrap items-center gap-4 px-5 py-4 {{ $isOverdue ? 'bg-critical-50/40' : '' }}">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $isOverdue ? 'bg-critical-50 text-critical-600' : 'bg-brand-50 text-brand-600' }}">
                             <x-icon name="bolt" class="h-5 w-5" />

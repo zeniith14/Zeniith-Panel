@@ -29,7 +29,7 @@
                         </select>
                     </label>
                     <label class="text-sm">Primo periodo dal
-                        <input type="date" name="start_date" required value="{{ old('start_date', today()->toDateString()) }}" class="{{ $input }}">
+                        <input type="date" name="start_date" required value="{{ old('start_date', \App\Support\LocalDate::today()->toDateString()) }}" class="{{ $input }}">
                     </label>
                 @endunless
                 @if ($customer && $customer->sites->isNotEmpty())

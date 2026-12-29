@@ -114,7 +114,7 @@
                         <tr class="border-t border-ink-100">
                             <td class="py-2">v{{ $version->version_number }}</td>
                             <td>{{ $version->status->label() }}@if($version->void_reason) — {{ $version->void_reason }}@endif</td>
-                            <td>{{ $version->generated_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ $version->generated_at->toDisplayTimezone()->format('d/m/Y H:i') }}</td>
                             <td>{{ $version->generatedBy?->name }}</td>
                             <td class="py-2">
                               <div class="flex flex-wrap items-center gap-2">

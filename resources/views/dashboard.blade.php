@@ -102,7 +102,7 @@
                         @if (filled($log->describe()))
                             <p class="truncate text-xs text-ink-500">{{ $log->describe() }}</p>
                         @endif
-                        <p class="mt-0.5 text-xs text-ink-400">{{ $log->created_at->format('d/m/Y H:i') }}</p>
+                        <p class="mt-0.5 text-xs text-ink-400">{{ $log->created_at->toDisplayTimezone()->format('d/m/Y H:i') }}</p>
                     </div>
                 </li>
             @empty

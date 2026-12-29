@@ -82,14 +82,14 @@
                 <p class="text-xs font-semibold uppercase tracking-wide text-brand-600">{{ $customer->name }}</p>
                 <h2 class="mt-1 text-xl font-light text-ink-800">Report Zabbix {{ $report->period_start->format('m/Y') }}</h2>
                 <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-500">
-                    Generato il {{ $report->prepared_at?->format('d/m/Y H:i') ?? '-' }}
+                    Generato il {{ $report->prepared_at?->toDisplayTimezone()->format('d/m/Y H:i') ?? '-' }}
                     <span class="zn-badge {{ $reportStatusBadge[0] }}">{{ $reportStatusBadge[1] }}</span>
                 </p>
                 @if ($report->approved_at)
-                    <p class="mt-1 text-xs text-ink-500">Approvato il {{ $report->approved_at->format('d/m/Y H:i') }} da {{ $report->approvedBy?->name ?? '-' }}</p>
+                    <p class="mt-1 text-xs text-ink-500">Approvato il {{ $report->approved_at->toDisplayTimezone()->format('d/m/Y H:i') }} da {{ $report->approvedBy?->name ?? '-' }}</p>
                 @endif
                 @if ($report->sent_at)
-                    <p class="mt-1 text-xs text-ink-500">Inviato il {{ $report->sent_at->format('d/m/Y H:i') }} a {{ $report->sent_to ?? $customer->email ?? '-' }} da {{ $report->sentBy?->name ?? '-' }}</p>
+                    <p class="mt-1 text-xs text-ink-500">Inviato il {{ $report->sent_at->toDisplayTimezone()->format('d/m/Y H:i') }} a {{ $report->sent_to ?? $customer->email ?? '-' }} da {{ $report->sentBy?->name ?? '-' }}</p>
                 @endif
                 @if ($report->last_send_error)
                     <p class="mt-1 text-xs font-medium text-critical-700">Ultimo invio fallito: {{ $report->last_send_error }}</p>

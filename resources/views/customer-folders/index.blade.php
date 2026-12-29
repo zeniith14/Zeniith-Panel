@@ -112,7 +112,7 @@
                             </a>
                         @endif
 
-                        <p class="mt-0.5 text-[10px] leading-3 text-ink-300">{{ $item->updated_at->format('d/m/y H:i') }}</p>
+                        <p class="mt-0.5 text-[10px] leading-3 text-ink-300">{{ $item->updated_at->toDisplayTimezone()->format('d/m/y H:i') }}</p>
 
                         @canany(['update', 'delete', 'managePermissions'], $item)
                             <details class="absolute right-1 top-1 text-left opacity-0 transition group-hover:opacity-100 open:opacity-100">

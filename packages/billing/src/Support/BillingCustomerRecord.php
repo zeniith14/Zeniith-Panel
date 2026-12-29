@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\CustomerRecord\CustomerCounter;
 use App\Support\CustomerRecord\CustomerEvent;
 use App\Support\CustomerRecord\CustomerRecordSource;
+use App\Support\LocalDate;
 use Modules\Billing\Models\Invoice;
 use Modules\Billing\Models\InvoicePayment;
 
@@ -21,7 +22,7 @@ final class BillingCustomerRecord implements CustomerRecordSource
     public function counters(Customer $customer, User $user): array
     {
         $invoices = Invoice::query()->where('customer_id', $customer->id);
-        $overdue = (clone $invoices)->where('status', 'unpaid')->whereDate('due_date', '<', today())->count();
+        $overdue = (clone $invoices)->where('status', 'unpaid')->whereDate('due_date', '<', LocalDate::today())->count();
 
         return [new CustomerCounter(
             label: 'Fatture',

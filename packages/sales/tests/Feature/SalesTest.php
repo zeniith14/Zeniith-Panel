@@ -9,6 +9,7 @@ use App\Models\CustomerSite;
 use App\Models\Document;
 use App\Models\DocumentTemplate;
 use App\Models\User;
+use App\Support\LocalDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Modules\Billing\Models\Invoice;
@@ -58,11 +59,11 @@ class SalesTest extends TestCase
         CustomerSalesSetting::query()->create(['customer_id' => $this->customer->id, 'customer_group_id' => $group->id]);
         $this->assertSame('80.00000000', $price());
 
-        $own = $list('70', ['valid_to' => today()->subDay()]);
+        $own = $list('70', ['valid_to' => LocalDate::today()->subDay()]);
         CustomerSalesSetting::query()->update(['price_list_id' => $own->id]);
         $this->assertSame('80.00000000', $price(), 'un listino scaduto non vale');
 
-        $own->update(['valid_to' => today()]);
+        $own->update(['valid_to' => LocalDate::today()]);
         $this->assertSame('70.00000000', $price());
     }
 
