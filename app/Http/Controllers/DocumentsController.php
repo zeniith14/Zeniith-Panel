@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\DocumentFolder;
+use App\Models\DocumentTag;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -40,7 +42,15 @@ class DocumentsController extends Controller
             $query->where('customer_id', $request->integer('customer_id'));
         }
 
-        $documents = $query->latest()->paginate(20)->withQueryString();
+        if ($request->filled('folder_id')) {
+            $query->where('document_folder_id', $request->integer('folder_id'));
+        }
+
+        if ($request->filled('tag')) {
+            $query->whereHas('tags', fn ($tags) => $tags->where('name', $request->string('tag')->toString()));
+        }
+
+        $documents = $query->with('tags')->latest()->paginate(20)->withQueryString();
 
         $kpis = Document::query()->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type');
 
@@ -49,7 +59,9 @@ class DocumentsController extends Controller
             'kpis' => $kpis,
             'unassignedCount' => Document::query()->whereNull('customer_id')->count(),
             'typeLabels' => self::TYPE_LABELS,
-            'filters' => $request->only('q', 'type', 'customer_id'),
+            'filters' => $request->only('q', 'type', 'customer_id', 'folder_id', 'tag'),
+            'folders' => DocumentFolder::paths(),
+            'tags' => DocumentTag::query()->orderBy('name')->pluck('name'),
             'filterCustomer' => $request->filled('customer_id') ? Customer::query()->find($request->integer('customer_id'), ['id', 'name']) : null,
         ]);
     }

@@ -87,6 +87,10 @@ class PermissionCatalog
                 'label' => 'Impostazioni: posizioni sedi',
                 'actions' => ['view' => 'Vedere', 'edit' => 'Modificare'],
             ],
+            'documents' => [
+                'label' => 'Documenti',
+                'actions' => ['view' => 'Vedere', 'create' => 'Creare e caricare', 'void' => 'Annullare una versione', 'templates_manage' => 'Gestire i modelli', 'organize' => 'Cartelle, tag e collegamenti', 'share' => 'Condividere con un link'],
+            ],
             'catalog' => [
                 'label' => 'Catalogo prodotti e servizi',
                 'actions' => ['view' => 'Vedere', 'create' => 'Creare', 'edit' => 'Modificare', 'delete' => 'Eliminare'],

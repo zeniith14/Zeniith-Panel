@@ -4,6 +4,8 @@ namespace Modules\Helpdesk;
 
 use App\Contracts\TicketDesk;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
+use App\Support\Documents\CoreLinkTarget;
+use App\Support\Documents\DocumentLinkRegistry;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Console\Scheduling\Schedule;
@@ -43,6 +45,10 @@ class HelpdeskServiceProvider extends ServiceProvider
             column: 'number',
             prefix: 'TK',
         ));
+
+        $this->app->make(DocumentLinkRegistry::class)->register(new CoreLinkTarget('ticket', 'Ticket', 'number',
+            fn () => Ticket::query(),
+            fn (Ticket $ticket): array => ['title' => "{$ticket->number} {$ticket->title}", 'url' => route('tickets.show', $ticket), 'customer_id' => $ticket->customer_id]));
 
         // Contatore ed eventi nella scheda cliente, se il pannello ha il registro.
         if (class_exists(CustomerRecordRegistry::class)) {

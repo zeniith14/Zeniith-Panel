@@ -25,7 +25,7 @@
                 <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
             @endforeach
         </select>
-        <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,.svg,.xml,.drawio" class="rounded-xl border border-ink-200 p-2.5 md:col-span-2">
+        <input type="file" name="file" required accept="{{ collect(config('documents.extensions'))->map(fn ($extension) => '.'.$extension)->implode(',') }}" class="rounded-xl border border-ink-200 p-2.5 md:col-span-2">
         <button class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white md:col-span-2">Carica</button>
     </form>
 @endsection

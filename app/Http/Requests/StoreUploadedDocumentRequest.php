@@ -24,8 +24,20 @@ class StoreUploadedDocumentRequest extends FormRequest
             'type' => ['required', Rule::in(['network_diagram', 'purchase_order', 'quote', 'contract', 'invoice', 'other'])],
             'customer_id' => ['nullable', Rule::exists('customers', 'id')],
             'customer_site_id' => ['nullable', Rule::exists('customer_sites', 'id')],
-            'file' => ['required', 'file', 'max:20480', 'mimes:pdf,png,jpg,jpeg,svg,xml,drawio'],
+            'file' => self::fileRules(),
         ];
+    }
+
+    /**
+     * Estensione ammessa e contenuto che le corrisponde.
+     *
+     * @return array<int, string>
+     */
+    public static function fileRules(): array
+    {
+        $extensions = implode(',', config('documents.extensions'));
+
+        return ['required', 'file', 'max:'.config('documents.max_kb'), "extensions:{$extensions}", "mimes:{$extensions},txt,xml,zip"];
     }
 
     /**

@@ -12,6 +12,7 @@
             @if ($unassignedCount > 0)
                 <a href="{{ route('documents.unassigned') }}" class="rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2 text-sm font-medium text-warning-700">{{ $unassignedCount }} non associati</a>
             @endif
+            @can('documents.organize')<a href="{{ route('document-folders.index') }}" class="rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-700">Cartelle</a>@endcan
             <a href="{{ route('documents.upload.create') }}" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">Carica documento</a>
         </div>
     </div>
@@ -47,6 +48,16 @@
             <input type="hidden" name="customer_id" value="{{ $filterCustomer->id }}">
             <span class="inline-flex items-center rounded-xl bg-brand-50 px-3 text-sm font-medium text-brand-700">Cliente: {{ $filterCustomer->name }}</span>
         @endif
+        <select name="folder_id" aria-label="Cartella" class="rounded-xl border border-ink-200 p-2.5 text-sm">
+            <option value="">Tutte le cartelle</option>
+            @foreach ($folders as $id => $path)<option value="{{ $id }}" @selected((int) ($filters['folder_id'] ?? 0) === $id)>{{ $path }}</option>@endforeach
+        </select>
+        @if ($tags->isNotEmpty())
+            <select name="tag" aria-label="Tag" class="rounded-xl border border-ink-200 p-2.5 text-sm">
+                <option value="">Tutti i tag</option>
+                @foreach ($tags as $tag)<option value="{{ $tag }}" @selected(($filters['tag'] ?? '') === $tag)>{{ $tag }}</option>@endforeach
+            </select>
+        @endif
         <button class="rounded-xl bg-ink-800 px-4 py-2.5 text-sm font-medium text-white">Filtra</button>
         @if (($filters['q'] ?? '') !== '' || ($filters['type'] ?? '') !== '' || $filterCustomer)
             <a href="{{ route('documents.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-medium text-ink-500 hover:bg-ink-50">Azzera</a>
@@ -61,7 +72,7 @@
             <tbody class="divide-y divide-ink-100">
                 @forelse ($documents as $document)
                     <tr>
-                        <td class="px-4 py-3 font-medium text-ink-900">@if ($document->number)<span class="mr-1.5 font-mono text-xs text-ink-500">{{ $document->number }}</span>@endif{{ $document->title }}</td>
+                        <td class="px-4 py-3 font-medium text-ink-900">@if ($document->number)<span class="mr-1.5 font-mono text-xs text-ink-500">{{ $document->number }}</span>@endif<a href="{{ route('documents.show', $document) }}" class="hover:underline">{{ $document->title }}</a>@foreach ($document->tags as $tag) <span class="zn-badge bg-ink-100 text-ink-500">{{ $tag->name }}</span>@endforeach</td>
                         <td class="px-4 py-3">
                             @if ($document->customer)
                                 <a href="{{ route('clients.show', $document->customer) }}" class="text-brand-600 hover:underline">{{ $document->customer->name }}</a>
@@ -74,7 +85,7 @@
                         <td class="px-4 py-3 text-ink-500">{{ $document->latestVersion?->status?->label() ?? '—' }}</td>
                         <td class="px-4 py-3">
                             @if ($document->latestVersion)
-                                <a href="{{ route('documents.versions.download', [$document, $document->latestVersion]) }}" class="text-brand-600">PDF</a>
+                                <a href="{{ route('documents.versions.download', [$document, $document->latestVersion]) }}" class="text-brand-600">Scarica</a>
                             @endif
                         </td>
                     </tr>

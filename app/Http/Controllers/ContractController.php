@@ -80,18 +80,18 @@ class ContractController extends Controller
 
     public function download(Document $document, DocumentVersion $version, DocumentFolderArchiver $archiver): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($version->path), 404);
+        abort_unless(Storage::disk($version->storageDisk())->exists($version->path), 404);
 
         $filename = $document->number !== null
-            ? $archiver->filename($document, $version)
-            : sprintf('%s-%d-v%d.pdf', $document->type, $document->id, $version->version_number);
+            ? $archiver->filename($document, $version, $version->extension())
+            : sprintf('%s-%d-v%d.%s', $document->type, $document->id, $version->version_number, $version->extension());
 
-        return Storage::disk('local')->download($version->path, $filename);
+        return Storage::disk($version->storageDisk())->download($version->path, $filename, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function email(EmailDocumentVersionRequest $request, Document $document, DocumentVersion $version): RedirectResponse
     {
-        abort_unless(Storage::disk('local')->exists($version->path), 404);
+        abort_unless(Storage::disk($version->storageDisk())->exists($version->path), 404);
 
         Mail::to($request->string('to')->toString())->send(new DocumentVersionMail($version, $request->string('note')->toString() ?: null));
 

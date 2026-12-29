@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DocumentVersionStatus;
 use App\Http\Requests\AssociateDocumentRequest;
 use App\Http\Requests\StoreUploadedDocumentRequest;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Support\DocumentFolderArchiver;
+use App\Support\Documents\UploadedFileStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -22,8 +21,6 @@ use Illuminate\View\View;
  */
 class DocumentUploadController extends Controller
 {
-    private const DISK = 'local';
-
     public function create(): View
     {
         return view('documents.upload', [
@@ -31,13 +28,13 @@ class DocumentUploadController extends Controller
         ]);
     }
 
-    public function store(StoreUploadedDocumentRequest $request, DocumentFolderArchiver $archiver): RedirectResponse
+    public function store(StoreUploadedDocumentRequest $request, DocumentFolderArchiver $archiver, UploadedFileStore $files): RedirectResponse
     {
         $file = $request->file('file');
         $contents = file_get_contents($file->getRealPath());
         $extension = strtolower($file->getClientOriginalExtension());
 
-        $document = DB::transaction(function () use ($request, $file, $contents, $extension): Document {
+        $document = DB::transaction(function () use ($request, $files, $file): Document {
             $document = Document::create([
                 'customer_id' => $request->input('customer_id'),
                 'customer_site_id' => $request->input('customer_site_id'),
@@ -45,22 +42,7 @@ class DocumentUploadController extends Controller
                 'type' => $request->string('type')->toString(),
                 'path' => '',
             ]);
-
-            $storedPath = sprintf('uploads/%d/%s-%s.%s', $document->id, Str::slug($request->string('title')->toString()), Str::random(8), $extension);
-            Storage::disk(self::DISK)->put($storedPath, $contents);
-
-            $version = $document->versions()->create([
-                'version_number' => 1,
-                'status' => DocumentVersionStatus::Active,
-                'path' => $storedPath,
-                'checksum' => hash('sha256', $contents),
-                'size_bytes' => strlen($contents),
-                'generated_by_id' => $request->user()->id,
-                'generated_at' => now(),
-                'parameters' => ['uploaded' => true, 'original_filename' => $file->getClientOriginalName()],
-            ]);
-
-            $document->update(['path' => $storedPath]);
+            $version = $files->addVersion($document, $file, $request->user());
 
             return $document->setRelation('versions', collect([$version]));
         });
@@ -93,9 +75,9 @@ class DocumentUploadController extends Controller
         ]);
 
         $version = $document->versions()->latest('version_number')->first();
-        if ($version !== null && Storage::disk(self::DISK)->exists($version->path)) {
+        if ($version !== null && Storage::disk($version->storageDisk())->exists($version->path)) {
             $extension = pathinfo($version->path, PATHINFO_EXTENSION) ?: 'pdf';
-            $contents = Storage::disk(self::DISK)->get($version->path);
+            $contents = Storage::disk($version->storageDisk())->get($version->path);
             $folderItem = $archiver->archive($version, $contents, $extension);
             $version->update(['customer_folder_item_id' => $folderItem->id]);
         }

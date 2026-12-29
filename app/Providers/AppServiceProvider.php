@@ -19,6 +19,8 @@ use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\CustomerRecord\Sources\CustomerDataSource;
 use App\Support\CustomerRecord\Sources\DocumentsSource;
 use App\Support\CustomerRecord\Sources\WorkOrdersSource;
+use App\Support\Documents\CoreLinkTarget;
+use App\Support\Documents\DocumentLinkRegistry;
 use App\Support\Documents\DocumentVersionActions;
 use App\Support\Plugins\HoldJobsOfDisabledPlugins;
 use App\Support\Pricing\BasePriceResolver;
@@ -52,6 +54,20 @@ class AppServiceProvider extends ServiceProvider
 
         // Azioni dei plugin accanto alle versioni dei documenti.
         $this->app->singleton(DocumentVersionActions::class);
+
+        // A cosa si può collegare un documento; i plugin aggiungono i propri.
+        $this->app->singleton(DocumentLinkRegistry::class);
+        $this->app->afterResolving(DocumentLinkRegistry::class, function (DocumentLinkRegistry $registry): void {
+            $registry->register(new CoreLinkTarget('customer', 'Cliente', 'code',
+                fn () => Customer::query(),
+                fn (Customer $customer): array => ['title' => "{$customer->code} {$customer->name}", 'url' => route('clients.show', $customer), 'customer_id' => $customer->id]));
+            $registry->register(new CoreLinkTarget('work_order', 'Ordine di lavoro', 'code',
+                fn () => WorkOrder::query(),
+                fn (WorkOrder $order): array => ['title' => "{$order->code} {$order->title}", 'url' => route('work-orders.show', $order), 'customer_id' => $order->customerSite?->customer_id]));
+            $registry->register(new CoreLinkTarget('contract', 'Contratto', 'number',
+                fn () => Document::query()->where('type', 'contract'),
+                fn (Document $contract): array => ['title' => "{$contract->number} {$contract->title}", 'url' => route('documents.show', $contract), 'customer_id' => $contract->customer_id]));
+        });
 
         // Numerazioni del core; i plugin aggiungono le proprie dal loro provider.
         $this->app->singleton(SequenceRegistry::class);

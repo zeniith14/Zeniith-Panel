@@ -30,6 +30,7 @@ class DocumentVersion extends Model
         'voided_by_id',
         'voided_at',
         'void_reason',
+        'disk',
     ];
 
     protected function casts(): array
@@ -41,6 +42,17 @@ class DocumentVersion extends Model
             'parameters' => 'array',
             'billing_snapshot' => 'array',
         ];
+    }
+
+    /** Il disco su cui sta il file. */
+    public function storageDisk(): string
+    {
+        return $this->disk ?? 'local';
+    }
+
+    public function extension(): string
+    {
+        return pathinfo($this->path, PATHINFO_EXTENSION) ?: 'pdf';
     }
 
     public function document(): BelongsTo

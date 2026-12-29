@@ -46,7 +46,7 @@ class DocumentVersionMail extends Mailable
     public function attachments(): array
     {
         return [
-            Attachment::fromData(fn (): string => Storage::disk('local')->get($this->version->path), basename($this->version->path))
+            Attachment::fromData(fn (): string => Storage::disk($this->version->storageDisk())->get($this->version->path), basename($this->version->path))
                 ->withMime('application/pdf'),
         ];
     }

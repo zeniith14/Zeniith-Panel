@@ -15,6 +15,8 @@ use App\Http\Controllers\CustomerSiteController;
 use App\Http\Controllers\CustomerSiteDiagnosticsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiagnosticsController;
+use App\Http\Controllers\DocumentFolderController;
+use App\Http\Controllers\DocumentManageController;
 use App\Http\Controllers\DocumentsController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\DocumentUploadController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\Settings\DocumentPlaceholdersController;
 use App\Http\Controllers\Settings\SequencesController;
 use App\Http\Controllers\Settings\TaxRatesController;
 use App\Http\Controllers\Settings\WorkOrderOperationTemplateController;
+use App\Http\Controllers\SharedDocumentController;
 use App\Http\Controllers\SystemAlertWorkOrderController;
 use App\Http\Controllers\WorkOrderActivityController;
 use App\Http\Controllers\WorkOrdersController;
@@ -238,7 +241,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/documents/unassigned', [DocumentUploadController::class, 'unassigned'])->middleware('permission:documents.create')->name('documents.unassigned');
     Route::post('/documents/{document}/associate', [DocumentUploadController::class, 'associate'])->middleware('permission:documents.create')->name('documents.associate');
 
+    Route::prefix('/document-folders')->name('document-folders.')->middleware('permission:documents.organize')->group(function () {
+        Route::get('/', [DocumentFolderController::class, 'index'])->name('index');
+        Route::post('/', [DocumentFolderController::class, 'store'])->name('store');
+        Route::put('/{folder}', [DocumentFolderController::class, 'update'])->name('update');
+        Route::delete('/{folder}', [DocumentFolderController::class, 'destroy'])->name('destroy');
+    });
     Route::prefix('/documents/{document}')->name('documents.')->scopeBindings()->group(function () {
+        Route::get('/', [DocumentManageController::class, 'show'])->whereNumber('document')->middleware('permission:documents.view')->name('show');
+        Route::put('/', [DocumentManageController::class, 'update'])->middleware('permission:documents.organize')->name('update');
+        Route::post('/versions', [DocumentManageController::class, 'storeVersion'])->middleware('permission:documents.create')->name('versions.store');
+        Route::post('/links', [DocumentManageController::class, 'storeLink'])->middleware('permission:documents.organize')->name('links.store');
+        Route::delete('/links/{link}', [DocumentManageController::class, 'destroyLink'])->middleware('permission:documents.organize')->name('links.destroy');
+        Route::post('/shares', [DocumentManageController::class, 'share'])->middleware('permission:documents.share')->name('shares.store');
+        Route::delete('/shares/{shareLink}', [DocumentManageController::class, 'revoke'])->middleware('permission:documents.share')->name('shares.destroy');
         Route::post('/regenerate', [ContractController::class, 'regenerate'])->middleware('permission:documents.create')->name('regenerate');
         Route::get('/versions/{version}/download', [ContractController::class, 'download'])->middleware('permission:documents.view')->name('versions.download');
         Route::post('/versions/{version}/void', [ContractController::class, 'void'])->middleware('permission:documents.void')->name('versions.void');
@@ -390,3 +406,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// File condivisi: senza accesso, protetti dal token, dal CSRF e da un limite di richieste.
+Route::middleware('throttle:20,1')->prefix('/share')->name('documents.share.')->group(function () {
+    Route::get('/{token}', [SharedDocumentController::class, 'show'])->name('show');
+    Route::post('/{token}', [SharedDocumentController::class, 'download'])->name('download');
+});

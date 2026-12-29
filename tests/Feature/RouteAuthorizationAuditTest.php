@@ -29,6 +29,8 @@ class RouteAuthorizationAuditTest extends TestCase
         'sales.acceptance.show' => 'pubblica: token del link, scadenza e limite di richieste',
         'sales.acceptance.pdf' => 'pubblica: token del link, scadenza e limite di richieste',
         'sales.acceptance.decide' => 'pubblica: token del link, CSRF e limite di richieste',
+        'documents.share.show' => 'pubblica: token del link, scadenza e limite di richieste',
+        'documents.share.download' => 'pubblica: token del link, password, CSRF e limite di richieste',
     ];
 
     /**
