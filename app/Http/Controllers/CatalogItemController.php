@@ -6,8 +6,10 @@ use App\Enums\CatalogItemType;
 use App\Http\Requests\CatalogItemRequest;
 use App\Models\CatalogItem;
 use App\Models\TaxRate;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CatalogItemController extends Controller
@@ -55,8 +57,13 @@ class CatalogItemController extends Controller
 
     public function destroy(CatalogItem $item): RedirectResponse
     {
-        // Le righe dei documenti già creati tengono la loro copia dei dati.
-        $item->delete();
+        // Le righe dei documenti già creati tengono la loro copia dei dati; chi
+        // invece dipende davvero dalla voce (es. il magazzino) la tiene nel database.
+        try {
+            DB::transaction(fn () => $item->delete());
+        } catch (QueryException) {
+            return back()->withErrors(['item' => "La voce {$item->sku} è in uso in un altro modulo: disattivala invece di eliminarla."]);
+        }
 
         return to_route('catalog.index')->with('status', "Voce {$item->sku} eliminata.");
     }

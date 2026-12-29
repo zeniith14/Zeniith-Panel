@@ -41,7 +41,7 @@ class PluginsTest extends TestCase
     {
         $this->state()->forget();
 
-        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/sales', 'panel/subscriptions', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
+        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/sales', 'panel/subscriptions', 'panel/warehouse', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
         $providers = $this->app->make(PackageManifest::class)->providers();
         $this->assertContains(BillingServiceProvider::class, $providers);
         $this->assertNotContains(DaneaSyncServiceProvider::class, $providers);

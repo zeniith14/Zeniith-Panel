@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8d51f2a300ba02dde43b1fd6a748ab0d",
+    "content-hash": "877a10d4e4028eae71844a15ffc5a1e9",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -3210,6 +3210,40 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/warehouse",
+            "version": "dev-lavoro",
+            "dist": {
+                "type": "path",
+                "url": "packages/warehouse",
+                "reference": "234332cb2263dfab24fb6e0bb775920e1ab0b0cd"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Warehouse\\WarehouseServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Warehouse\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Magazzino: giacenze, movimenti e numeri seriali.",
             "transport-options": {
                 "relative": true
             }
@@ -10492,6 +10526,7 @@
         "panel/isp-network": 20,
         "panel/isp-provisioning": 20,
         "panel/sales": 20,
+        "panel/warehouse": 20,
         "panel/subscriptions": 20,
         "panel/voip-ucm": 20
     },

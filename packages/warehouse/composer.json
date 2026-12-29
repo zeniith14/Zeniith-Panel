@@ -1,0 +1,16 @@
+{
+    "name": "panel/warehouse",
+    "description": "Plugin Magazzino: giacenze, movimenti e numeri seriali.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Warehouse\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Warehouse\\WarehouseServiceProvider"] }
+    }
+}

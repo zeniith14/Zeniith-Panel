@@ -20,6 +20,7 @@
         "panel/crm-pipeline": "@dev",
         "panel/billing": "@dev",
         "panel/sales": "@dev",
+        "panel/warehouse": "@dev",
         "panel/subscriptions": "@dev",
         "panel/analytics": "@dev",
         "barryvdh/laravel-dompdf": "^3.1",
