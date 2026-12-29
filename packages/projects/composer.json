@@ -1,0 +1,16 @@
+{
+    "name": "panel/projects",
+    "description": "Plugin Progetti: fasi, attività, dipendenze e Gantt.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Projects\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Projects\\ProjectsServiceProvider"] }
+    }
+}

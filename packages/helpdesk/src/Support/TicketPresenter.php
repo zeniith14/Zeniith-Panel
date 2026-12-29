@@ -2,6 +2,7 @@
 
 namespace Modules\Helpdesk\Support;
 
+use App\Contracts\TicketRelatedRecords;
 use App\Models\Document;
 use App\Models\RecordActivity;
 use App\Models\User;
@@ -57,6 +58,9 @@ class TicketPresenter
             'site' => $ticket->site?->name ?: $ticket->site?->fullAddress(),
             'service' => $ticket->service?->servicePlan?->name ?? $ticket->service?->label ?? $ticket->service?->service_type,
             'contracts' => $ticket->site_assignment_id !== null && $viewer->can('documents.view') ? $this->contracts($ticket) : [],
+            // Ciò che altri moduli hanno collegato a questo ticket.
+            'related' => collect(app()->tagged(TicketRelatedRecords::class))
+                ->flatMap(fn (TicketRelatedRecords $records): array => $records->forTicket($ticket->id, $viewer))->values()->all(),
             'contact_name' => $ticket->contact_name,
             'contact_email' => $ticket->contact_email,
             'contact_phone' => $ticket->contact_phone,

@@ -134,6 +134,20 @@ export function DetailsPanel({ api, ticket, config, onChange }: Props) {
                             </ul>
                         </div>
                     )}
+                    {ticket.related.length > 0 && (
+                        <div className="text-xs">
+                            <p className="mb-1 font-medium text-ink-600">Collegati</p>
+                            <ul className="space-y-0.5">
+                                {ticket.related.map((item) => (
+                                    <li key={item.title}>
+                                        <a href={item.url} className={`text-sm text-brand-600 hover:underline ${FOCUS}`}>
+                                            {item.title}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     {(
                         [
                             ['Referente', 'contact_name', 'text'],

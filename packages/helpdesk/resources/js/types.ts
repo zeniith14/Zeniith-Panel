@@ -83,6 +83,7 @@ export interface Ticket extends TicketSummary {
     site: string | null;
     service: string | null;
     contracts: { title: string; url: string }[];
+    related: { title: string; url: string }[];
     contact_name: string | null;
     contact_email: string | null;
     contact_phone: string | null;

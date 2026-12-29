@@ -52,6 +52,7 @@
 
         {{-- Presente solo se il plugin di assistenza è attivo. --}}
         @includeIf('helpdesk::work-orders.tickets')
+        @includeIf('projects::work-order-tasks')
 
         <section class="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
             <h3 class="font-semibold text-ink-900">Descrizione</h3>
