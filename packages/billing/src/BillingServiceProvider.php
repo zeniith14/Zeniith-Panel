@@ -2,6 +2,7 @@
 
 namespace Modules\Billing;
 
+use App\Contracts\InvoiceDrafter;
 use App\Models\Customer;
 use App\Models\DocumentLine;
 use App\Models\DocumentTaxSummary;
@@ -11,10 +12,14 @@ use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Support\ServiceProvider;
 use Modules\Billing\Models\Invoice;
 use Modules\Billing\Support\BillingCustomerRecord;
+use Modules\Billing\Support\BillingInvoiceDrafter;
 
 class BillingServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(InvoiceDrafter::class, BillingInvoiceDrafter::class);
+    }
 
     public function boot(): void
     {

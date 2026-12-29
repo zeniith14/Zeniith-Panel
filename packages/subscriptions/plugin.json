@@ -1,0 +1,20 @@
+{
+    "name": "Abbonamenti",
+    "description": "Rinnovi periodici con bozza di fattura automatica, scadenze e ricavo ricorrente.",
+    "icon": "credit-card",
+    "default": false,
+    "menu": [
+        { "label": "Abbonamenti", "route": "subscriptions.index", "active": "subscriptions.*", "permission": "subscriptions.view" }
+    ],
+    "permissions": {
+        "subscriptions": {
+            "label": "Abbonamenti",
+            "actions": {
+                "view": "Vedere",
+                "create": "Creare",
+                "edit": "Modificare, sospendere e disdire",
+                "delete": "Eliminare (solo senza rinnovi)"
+            }
+        }
+    }
+}

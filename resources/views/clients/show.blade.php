@@ -175,20 +175,23 @@
 
     {{-- Aree della scheda. L'ultima aperta si ricorda per questo cliente: dopo
          aver salvato una sede si torna alle sedi, non alla panoramica. --}}
+    @php
+        $pluginTabs = app(\App\Support\CustomerExtensions\CustomerExtensionRegistry::class)->tabs($customer);
+    @endphp
     <div
         x-data="{
             tab: 'overview',
             key: 'customer-tab-{{ $customer->id }}',
             init() {
                 const wanted = location.hash === '#sedi' ? 'profile' : sessionStorage.getItem(this.key);
-                if (['overview', 'profile', 'assistance'].includes(wanted)) this.tab = wanted;
+                if (@js(['overview', 'profile', 'assistance', ...$pluginTabs->pluck('key')]).includes(wanted)) this.tab = wanted;
                 this.$watch('tab', (value) => sessionStorage.setItem(this.key, value));
             },
         }"
         @customer-tab.window="tab = $event.detail"
     >
         <div data-tour="client-tabs" class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-ink-100/70 p-1 sm:inline-flex">
-            @foreach (['overview' => ['Panoramica', null], 'profile' => ['Sedi e connettività', $customer->sites->count()], 'assistance' => ['Assistenza e apparati', $allWorkOrders->count() + $allAssetAssignments->count()]] as $tabKey => [$tabLabel, $tabCount])
+            @foreach (['overview' => ['Panoramica', null], 'profile' => ['Sedi e connettività', $customer->sites->count()], 'assistance' => ['Assistenza e apparati', $allWorkOrders->count() + $allAssetAssignments->count()], ...$pluginTabs->mapWithKeys(fn (array $tab): array => [$tab['key'] => [$tab['label'], $tab['count']]])] as $tabKey => [$tabLabel, $tabCount])
                 <button
                     @click="tab = '{{ $tabKey }}'"
                     type="button"
@@ -542,6 +545,12 @@
                 @endif
             @endforeach
         @endcan
+
+        @foreach ($pluginTabs as $pluginTab)
+            <div x-show="tab === '{{ $pluginTab['key'] }}'" x-cloak>
+                @include($pluginTab['view'], $pluginTab['data'])
+            </div>
+        @endforeach
 
         {{-- Presente solo se il plugin di assistenza è attivo. --}}
         @includeIf('helpdesk::clients.tickets')

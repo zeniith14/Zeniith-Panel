@@ -38,6 +38,16 @@ abstract class CustomerExtension
         return [];
     }
 
+    /**
+     * Una sezione in più nella scheda cliente; null se l'utente non può vederla.
+     *
+     * @return array{key: string, label: string, count: int, view: string, data: array<string, mixed>}|null
+     */
+    public function tab(Customer $customer): ?array
+    {
+        return null;
+    }
+
     /** Vista con i campi da aggiungere al modulo del cliente; riceve $customer. */
     public function formView(): ?string
     {

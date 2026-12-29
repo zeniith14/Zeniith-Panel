@@ -1,0 +1,16 @@
+{
+    "name": "panel/subscriptions",
+    "description": "Plugin Abbonamenti: rinnovi e fatturazione ricorrente.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Subscriptions\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Subscriptions\\SubscriptionsServiceProvider"] }
+    }
+}

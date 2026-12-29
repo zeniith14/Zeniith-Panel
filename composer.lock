@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1e1dd22e1d351c586e892f24d9f5d57e",
+    "content-hash": "8d51f2a300ba02dde43b1fd6a748ab0d",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -3210,6 +3210,40 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/subscriptions",
+            "version": "dev-lavoro",
+            "dist": {
+                "type": "path",
+                "url": "packages/subscriptions",
+                "reference": "a1fdcb8b6fdd7715dbbc94ca19bf16f2022629e0"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Subscriptions\\SubscriptionsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Subscriptions\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Abbonamenti: rinnovi e fatturazione ricorrente.",
             "transport-options": {
                 "relative": true
             }
@@ -10458,6 +10492,7 @@
         "panel/isp-network": 20,
         "panel/isp-provisioning": 20,
         "panel/sales": 20,
+        "panel/subscriptions": 20,
         "panel/voip-ucm": 20
     },
     "prefer-stable": true,

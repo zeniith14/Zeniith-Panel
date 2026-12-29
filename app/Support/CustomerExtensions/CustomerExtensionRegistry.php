@@ -33,6 +33,12 @@ final class CustomerExtensionRegistry
         return $this->all()->flatMap(fn (CustomerExtension $extension): array => $extension->listColumns())->keyBy('key');
     }
 
+    /** @return Collection<int, array{key: string, label: string, count: int, view: string, data: array<string, mixed>}> */
+    public function tabs(Customer $customer): Collection
+    {
+        return $this->all()->map(fn (CustomerExtension $extension): ?array => $extension->tab($customer))->filter()->values();
+    }
+
     /** @return array<string, string> */
     public function details(Customer $customer): array
     {
