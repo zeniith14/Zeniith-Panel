@@ -76,8 +76,8 @@ class WorkOrdersController extends Controller
         $events = $workOrders->map(fn (WorkOrder $wo) => [
             'id' => $wo->id,
             'title' => $wo->title,
-            'start' => $wo->scheduled_start->toIso8601String(),
-            'end' => $wo->scheduled_end->toIso8601String(),
+            'start' => $wo->scheduled_start->format('Y-m-d\TH:i:s'),
+            'end' => $wo->scheduled_end->format('Y-m-d\TH:i:s'),
             'color' => $colors[$wo->status] ?? '#8a90ab',
             'extendedProps' => [
                 'customer' => $wo->site?->customer?->name,

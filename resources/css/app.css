@@ -530,33 +530,3 @@ td.metric-nd { background: var(--color-ink-100); color: var(--color-ink-700); fo
     border: none;
     box-shadow: 0 1px 2px color-mix(in oklab, black 12%, transparent);
 }
-
-@media (prefers-color-scheme: dark) {
-    .fc {
-        --fc-border-color: var(--color-ink-700);
-        --fc-neutral-bg-color: var(--color-ink-800);
-        --fc-today-bg-color: color-mix(in oklab, var(--color-brand-700) 35%, transparent);
-        --fc-list-event-hover-bg-color: var(--color-ink-800);
-        --fc-neutral-text-color: var(--color-ink-300);
-    }
-    .fc .fc-toolbar-title {
-        color: white;
-    }
-    .fc .fc-button {
-        background: var(--color-ink-800);
-        border-color: var(--color-ink-700);
-        color: var(--color-ink-200);
-    }
-    .fc .fc-button:hover {
-        background: var(--color-ink-700);
-        color: white;
-    }
-    .fc .fc-daygrid-day-number,
-    .fc .fc-col-header-cell-cushion {
-        color: var(--color-ink-300);
-    }
-    .fc-theme-standard td,
-    .fc-theme-standard th {
-        border-color: var(--color-ink-700);
-    }
-}

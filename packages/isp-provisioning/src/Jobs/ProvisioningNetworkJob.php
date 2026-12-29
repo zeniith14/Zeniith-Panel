@@ -2,12 +2,11 @@
 
 namespace Modules\IspProvisioning\Jobs;
 
-use Modules\IspProvisioning\Contracts\NetworkProvisioningAdapterInterface;
 use App\Models\SiteAssignment;
-use Modules\IspProvisioning\Services\ProvisioningLifecycleService;
-use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Modules\IspProvisioning\Contracts\NetworkProvisioningAdapterInterface;
+use Modules\IspProvisioning\Services\ProvisioningLifecycleService;
 use Throwable;
 
 abstract class ProvisioningNetworkJob implements ShouldQueue
@@ -16,12 +15,10 @@ abstract class ProvisioningNetworkJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public readonly int $siteAssignmentId) {}
+    /** Senza pausa i tentativi ripartono subito e riempiono il registro. */
+    public array $backoff = [60, 300];
 
-    public function retryUntil(): DateTimeInterface
-    {
-        return now()->addMinutes(15);
-    }
+    public function __construct(public readonly int $siteAssignmentId) {}
 
     final public function handle(NetworkProvisioningAdapterInterface $adapter, ProvisioningLifecycleService $lifecycle): void
     {

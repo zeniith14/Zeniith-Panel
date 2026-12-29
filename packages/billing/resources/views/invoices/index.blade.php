@@ -26,11 +26,11 @@
     <div class="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div class="rounded-xl border border-ink-100 p-3">
             <p class="text-xs uppercase tracking-wide text-ink-400">Da incassare</p>
-            <p class="mt-1 text-lg font-semibold text-ink-900">€ {{ number_format($totalUnpaid, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold text-ink-900">€ {{ number_format($totalUnpaid, 2, ',', '.') }}</p>
         </div>
         <div class="rounded-xl border border-critical-100 bg-critical-50/40 p-3">
             <p class="text-xs uppercase tracking-wide text-critical-500">In ritardo</p>
-            <p class="mt-1 text-lg font-semibold text-critical-700">€ {{ number_format($totalOverdue, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold text-critical-700">€ {{ number_format($totalOverdue, 2, ',', '.') }}</p>
         </div>
     </div>
 

@@ -46,15 +46,16 @@ class InvoiceController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $openInvoices = Invoice::query()->where('status', 'unpaid')->get();
+        $openInvoices = Invoice::query()->where('status', 'unpaid')->withSum('payments', 'amount')->get();
+        $residual = fn (Invoice $invoice): float => (float) $invoice->amount - (float) $invoice->payments_sum_amount;
 
         return view('billing::invoices.index', [
             'invoices' => $invoices,
             'currentStatus' => $status,
             'currentCustomerId' => $customerId,
             'customer' => $customerId ? Customer::find($customerId) : null,
-            'totalUnpaid' => $openInvoices->sum('amount'),
-            'totalOverdue' => $openInvoices->filter(fn (Invoice $invoice) => $invoice->isOverdue())->sum('amount'),
+            'totalUnpaid' => $openInvoices->sum($residual),
+            'totalOverdue' => $openInvoices->filter(fn (Invoice $invoice) => $invoice->isOverdue())->sum($residual),
             'nextNumber' => $sequences->preview('invoice'),
             'isFirstIssue' => $sequences->settings($registry->get('invoice'))->last_code === null,
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),

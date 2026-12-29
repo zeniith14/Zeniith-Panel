@@ -48,6 +48,7 @@ class DatabaseSeeder extends Seeder
             'work_orders.view',
             'work_orders.move_status',
             'work_orders.complete',
+            'work_orders.log',
             'intervention_reports.create',
             'assets.view',
             'network_status.view',
