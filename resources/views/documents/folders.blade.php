@@ -9,7 +9,6 @@
             <a href="{{ route('documents.index') }}" class="text-sm font-medium text-brand-600">Documenti</a>
             <h1 class="text-xl font-light text-ink-800">Cartelle</h1>
         </div>
-        @if (session('status'))<div role="status" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>@endif
         @if ($errors->any())<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
 
         <section class="space-y-3 rounded-2xl border border-ink-200 bg-white p-5">

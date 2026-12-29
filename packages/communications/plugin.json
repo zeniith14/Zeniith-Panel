@@ -1,0 +1,19 @@
+{
+    "name": "Comunicazioni",
+    "description": "Una sola casella per email, note interne, chiamate e messaggi da WhatsApp, Telegram o n8n tramite webhook.",
+    "icon": "bell",
+    "default": false,
+    "menu": [
+        { "label": "Comunicazioni", "route": "communications.index", "active": "communications.*", "permission": "communications.view" }
+    ],
+    "permissions": {
+        "communications": {
+            "label": "Comunicazioni",
+            "actions": {
+                "view": "Leggere le conversazioni",
+                "reply": "Rispondere, scrivere note e assegnare",
+                "configure": "Gestire caselle email e webhook"
+            }
+        }
+    }
+}

@@ -2,13 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Events\CallRecorded;
 use App\Models\CustomerSite;
-use Modules\VoipUcm\Models\UcmExtension;
-use Modules\VoipUcm\Services\UcmApiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Modules\VoipUcm\Models\UcmExtension;
+use Modules\VoipUcm\Services\UcmApiService;
 use Tests\TestCase;
 
 class UcmApiServiceTest extends TestCase
@@ -69,6 +71,23 @@ class UcmApiServiceTest extends TestCase
         $this->assertSame(2, $stats['202']['incoming']); // esterna + interna da 201
         $this->assertSame(1, $stats['202']['missed']);
         $this->assertSame(25, $stats['202']['missed_ring_seconds']);
+    }
+
+    public function test_announces_only_calls_with_the_outside_world(): void
+    {
+        Event::fake([CallRecorded::class]);
+        $site = CustomerSite::factory()->create([
+            'ucm_url' => '192.0.2.23', 'ucm_port' => 8080, 'ucm_username' => 'api', 'ucm_password' => 'secret',
+        ]);
+        Http::fake(fn () => Http::response(['cdr' => [
+            ['uniqueid' => '1', 'src' => '0912345678', 'dst' => '202', 'start' => '2026-09-10 10:00:00', 'billsec' => 40],
+            ['uniqueid' => '2', 'src' => '201', 'dst' => '202', 'start' => '2026-09-10 11:00:00', 'billsec' => 5],
+        ]]));
+
+        $this->assertSame(1, $this->service()->announceCalls($site, Carbon::parse('2026-09-10'), Carbon::parse('2026-09-11')));
+
+        Event::assertDispatched(CallRecorded::class, fn (CallRecorded $call): bool => $call->incoming
+            && $call->phone === '0912345678' && $call->startedAt->format('H:i') === '08:00');
     }
 
     public function test_pages_through_more_than_a_thousand_records(): void

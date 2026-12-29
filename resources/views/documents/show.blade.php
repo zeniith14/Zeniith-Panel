@@ -10,7 +10,6 @@
             <h1 class="text-xl font-light text-ink-800">@if ($document->number){{ $document->number }} · @endif{{ $document->title }}</h1>
             @if ($document->customer)<p class="text-sm text-ink-500"><a href="{{ route('clients.show', $document->customer) }}" class="text-brand-600">{{ $document->customer->name }}</a></p>@endif
         </div>
-        @if (session('status'))<div role="status" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>@endif
         @if ($errors->any())<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
         @if (session('share_url'))
             <div role="status" class="rounded-xl border border-ink-200 bg-warning-50 p-3 text-sm text-warning-700">

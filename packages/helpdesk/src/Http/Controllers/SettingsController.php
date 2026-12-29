@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Helpdesk\Models\Mailbox;
@@ -70,6 +71,10 @@ class SettingsController extends Controller
             'address.unique' => 'Questa casella è già collegata a un altro team.',
             'host.regex' => 'Scrivi solo il nome del server, ad esempio imap.example.com.',
         ]);
+        // Letta anche dalle Comunicazioni farebbe nascere doppioni.
+        if (Schema::hasTable('communication_mailboxes') && DB::table('communication_mailboxes')->whereRaw('lower(address) = ?', [mb_strtolower($data['address'])])->exists()) {
+            return $this->back('mailbox')->withErrors(['mailbox' => 'Questa casella è già letta dalle Comunicazioni.'])->withInput($request->except('password'));
+        }
         $password = $data['password'] ?? null;
         unset($data['password']);
 

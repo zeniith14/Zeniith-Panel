@@ -1,7 +1,7 @@
 {
     "name": "Progetti",
     "description": "Progetti con fasi, sotto-attività, dipendenze, vista a colonne e Gantt.",
-    "icon": "clipboard",
+    "icon": "list",
     "default": false,
     "menu": [
         { "label": "Progetti", "route": "projects.index", "active": "projects.*", "permission": "projects.view" }

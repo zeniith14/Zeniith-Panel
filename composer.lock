@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa06381f3e8e9b6f8f15f8820307d0a5",
+    "content-hash": "6fa266fcee09b43de90f63ec8704b468",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -3210,6 +3210,41 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/communications",
+            "version": "dev-lavoro",
+            "dist": {
+                "type": "path",
+                "url": "packages/communications",
+                "reference": "c4aacf1384a4d35611a1eb5848f640529f1c3e45"
+            },
+            "require": {
+                "directorytree/imapengine": "^1.0",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Communications\\CommunicationsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Communications\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Comunicazioni: una sola casella per email, note, chiamate e messaggi.",
             "transport-options": {
                 "relative": true
             }
@@ -10560,6 +10595,7 @@
         "panel/isp-network": 20,
         "panel/isp-provisioning": 20,
         "panel/sales": 20,
+        "panel/communications": 20,
         "panel/projects": 20,
         "panel/warehouse": 20,
         "panel/subscriptions": 20,

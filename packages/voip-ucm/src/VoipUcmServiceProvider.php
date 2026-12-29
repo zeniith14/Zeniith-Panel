@@ -3,7 +3,9 @@
 namespace Modules\VoipUcm;
 
 use App\Models\CustomerSite;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\VoipUcm\Console\ImportCalls;
 use Modules\VoipUcm\Models\UcmExtension;
 
 /**
@@ -23,6 +25,7 @@ class VoipUcmServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/voip-ucm.php', 'voip-ucm');
     }
 
     public function boot(): void
@@ -30,6 +33,12 @@ class VoipUcmServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'voip-ucm');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->commands([ImportCalls::class]);
+
+        if (filled(config('voip-ucm.call_log.site_id'))) {
+            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
+                ->command(ImportCalls::class)->everyFiveMinutes()->withoutOverlapping(10));
+        }
 
         // Collegamento interno telefonico -> dipendente di questa sede,
         // fornito da questo plugin senza che CustomerSite (core) debba

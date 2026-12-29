@@ -15,10 +15,6 @@
         </div>
 
         @error('item')<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $message }}</div>@enderror
-        @if (session('status'))
-            <div role="status" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>
-        @endif
-
         <form method="GET" class="flex flex-wrap gap-2">
             <input type="search" name="search" value="{{ $search }}" placeholder="Cerca per nome o SKU" aria-label="Cerca nel catalogo" class="rounded-xl border border-ink-200 px-3 py-2 text-sm">
             <select name="type" aria-label="Tipo" class="rounded-xl border border-ink-200 px-3 py-2 text-sm">

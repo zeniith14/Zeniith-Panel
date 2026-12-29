@@ -10,7 +10,6 @@
                 <a href="{{ route('subscriptions.create') }}" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Nuovo abbonamento</a>
             @endcan
         </div>
-        @if (session('status'))<div role="status" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>@endif
 
         <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
             @foreach ([

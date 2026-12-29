@@ -2,11 +2,13 @@
 
 namespace Modules\VoipUcm\Services;
 
+use App\Events\CallRecorded;
 use App\Models\CustomerSite;
-use Modules\VoipUcm\Models\UcmExtension;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\VoipUcm\Models\UcmExtension;
 use Throwable;
 
 /**
@@ -85,6 +87,44 @@ class UcmApiService
 
             return [];
         }
+    }
+
+    /**
+     * Annuncia con l'evento CallRecorded le chiamate tra un interno (meno di
+     * 6 cifre) e un numero esterno. Quelle tra interni non interessano.
+     */
+    public function announceCalls(CustomerSite $site, CarbonInterface $from, CarbonInterface $to): int
+    {
+        $timezone = (string) config('voip-ucm.call_log.timezone');
+        $announced = 0;
+
+        foreach ($this->fetchAllRecords($site, $from, $to) as $record) {
+            $source = (string) ($record['src'] ?? $record['caller'] ?? '');
+            $destination = (string) ($record['dst'] ?? $record['callee'] ?? '');
+            $start = (string) ($record['start'] ?? $record['startTime'] ?? '');
+            $external = fn (string $number): bool => strlen((string) preg_replace('/\D/', '', $number)) >= 6;
+
+            if ($start === '' || $external($source) === $external($destination)) {
+                continue;
+            }
+
+            $incoming = $external($source);
+            $seconds = (int) ($record['billsec'] ?? 0);
+            $id = (string) ($record['uniqueid'] ?? $record['AcctId'] ?? '');
+
+            CallRecorded::dispatch(
+                "ucm-{$site->id}-".($id !== '' ? $id : hash('sha256', "{$source}|{$destination}|{$start}")),
+                $incoming ? $source : $destination,
+                $incoming,
+                Carbon::parse($start, $timezone)->utc(),
+                $seconds,
+                $seconds > 0 || strtoupper((string) ($record['disposition'] ?? '')) === 'ANSWERED',
+                $incoming ? $destination : $source,
+            );
+            $announced++;
+        }
+
+        return $announced;
     }
 
     /**

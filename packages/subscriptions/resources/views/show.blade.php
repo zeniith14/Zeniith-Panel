@@ -15,7 +15,6 @@
             </div>
             <span class="zn-badge bg-ink-100 text-ink-700">{{ \Modules\Subscriptions\Models\Subscription::STATUSES[$subscription->status] }}</span>
         </div>
-        @if (session('status'))<div role="status" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>@endif
         @if ($errors->any())<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
         @unless ($hasBilling)
             <p class="rounded-xl border border-ink-200 bg-ink-100 p-3 text-sm text-ink-700">Il plugin Fatturazione è spento: i rinnovi vengono registrati senza fattura.</p>
