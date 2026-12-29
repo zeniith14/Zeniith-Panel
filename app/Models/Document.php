@@ -16,7 +16,7 @@ class Document extends Model
     /** @use HasFactory<DocumentFactory> */
     use HasFactory;
 
-    protected $fillable = ['customer_id', 'customer_site_id', 'document_template_id', 'source_document_id', 'site_assignment_id', 'title', 'type', 'path', 'archived_at', 'number', 'number_locked_at'];
+    protected $fillable = ['customer_id', 'customer_site_id', 'document_template_id', 'source_document_id', 'converted_from_id', 'site_assignment_id', 'title', 'type', 'path', 'archived_at', 'number', 'number_locked_at'];
 
     protected function casts(): array
     {

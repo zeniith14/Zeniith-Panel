@@ -2,8 +2,10 @@
 
 namespace Modules\Billing\Models;
 
+use App\Models\Concerns\HasDocumentLines;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\Sales\CustomerSnapshot;
 use App\Support\Sequences\SequenceGenerator;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -17,10 +19,10 @@ use LogicException;
 class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
-    use HasFactory;
+    use HasDocumentLines, HasFactory;
 
     /** Campi che non cambiano più dopo l'emissione. */
-    private const LOCKED_WHEN_ISSUED = ['number', 'issued_at', 'customer_id', 'description', 'amount'];
+    private const LOCKED_WHEN_ISSUED = ['number', 'issued_at', 'customer_id', 'description', 'amount', 'legacy_unsplit', 'billing_snapshot'];
 
     protected $fillable = [
         'customer_id',
@@ -32,6 +34,8 @@ class Invoice extends Model
         'status',
         'paid_at',
         'created_by',
+        'legacy_unsplit',
+        'billing_snapshot',
     ];
 
     protected function casts(): array
@@ -41,6 +45,8 @@ class Invoice extends Model
             'due_date' => 'date',
             'issued_at' => 'datetime',
             'paid_at' => 'datetime',
+            'legacy_unsplit' => 'boolean',
+            'billing_snapshot' => 'array',
         ];
     }
 
@@ -75,6 +81,7 @@ class Invoice extends Model
             $draft->update([
                 'number' => app(SequenceGenerator::class)->next('invoice'),
                 'issued_at' => now(),
+                'billing_snapshot' => CustomerSnapshot::of($draft->customer),
                 ...$draft->payments()->exists() && bccomp($draft->paidTotal(), (string) $draft->amount, 2) >= 0
                     ? ['status' => 'paid']
                     : ['status' => 'unpaid'],
@@ -82,6 +89,11 @@ class Invoice extends Model
         });
 
         $this->refresh();
+    }
+
+    public function linesAreLocked(): bool
+    {
+        return $this->issued_at !== null;
     }
 
     /** Solo quelle mai numerate, se non hanno pagamenti. */

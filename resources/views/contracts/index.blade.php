@@ -8,6 +8,12 @@
     @endif
     <h2 class="mt-4 text-xl font-light text-ink-800">Contratti: {{ $assignment->label }}</h2>
     <p class="text-sm text-ink-500">{{ $customer->name }} — {{ $site->name }}</p>
+    @if (session('acceptance_url'))
+        <div role="status" class="mt-4 rounded-xl border border-success-200 bg-success-50 p-3 text-sm text-success-800">
+            Link di accettazione creato. Copialo ora: non sarà più mostrato.
+            <input readonly value="{{ session('acceptance_url') }}" aria-label="Link di accettazione" @focus="$event.target.select()" x-data class="mt-2 w-full rounded border border-success-200 bg-white px-2 py-1 font-mono text-xs">
+        </div>
+    @endif
     @if (session('status'))<div class="mt-4 rounded-xl border border-success-200 bg-success-50 p-3 text-sm text-success-800">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="mt-4 rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
 
@@ -17,6 +23,8 @@
             <select name="document_template_id" required class="rounded-xl border border-ink-200 p-2.5"><option value="">Template</option>@foreach($templates as $template)<option value="{{ $template->id }}">{{ $template->name }}</option>@endforeach</select>
             <select name="work_order_id" class="rounded-xl border border-ink-200 p-2.5"><option value="">Nessun ordine di lavoro</option>@foreach($workOrders as $workOrder)<option value="{{ $workOrder->id }}">#{{ $workOrder->id }} {{ $workOrder->title }}</option>@endforeach</select>
             <select name="source_document_id" class="rounded-xl border border-ink-200 p-2.5"><option value="">Nessun preventivo di origine</option>@foreach($sourceQuotes as $quote)<option value="{{ $quote->id }}">{{ $quote->number ? "{$quote->number} · " : '' }}{{ $quote->title }}</option>@endforeach</select>
+            <x-document-lines :customer="$customer" class="md:col-span-3" />
+            <p class="text-xs text-ink-500 md:col-span-3">Senza righe si tengono quelle della versione precedente o del preventivo di origine.</p>
             <button class="rounded-xl bg-ink-800 px-4 py-2.5 text-sm font-medium text-white md:col-span-3">Genera contratto</button>
         </form>
     @endcan
@@ -60,6 +68,9 @@
                                         </form>
                                     </div>
                                 @endcan
+                                @foreach (app(\App\Support\Documents\DocumentVersionActions::class)->views() as $actionView)
+                                    @include($actionView)
+                                @endforeach
                                 @can('documents.void')
                                     @if ($version->status !== \App\Enums\DocumentVersionStatus::Voided)
                                         <form method="POST" action="{{ route('documents.versions.void', [$document, $version]) }}" class="flex gap-1">@csrf<input name="reason" required placeholder="Motivo" class="rounded border border-ink-200 px-2 py-1 text-xs"><button class="text-danger-600">Annulla</button></form>

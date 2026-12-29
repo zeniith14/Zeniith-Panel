@@ -1,0 +1,16 @@
+{
+    "name": "panel/sales",
+    "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Sales\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Sales\\SalesServiceProvider"] }
+    }
+}

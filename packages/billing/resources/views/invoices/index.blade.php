@@ -69,7 +69,13 @@
                             <a href="{{ route('clients.show', $invoice->customer) }}" class="font-medium text-brand-600 hover:underline">{{ $invoice->customer->name }}</a>
                         </td>
                         <td class="px-4 py-3 text-ink-700">{{ $invoice->description }}</td>
-                        <td class="px-4 py-3 text-ink-700">€ {{ number_format($invoice->amount, 2, ',', '.') }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-ink-700">€ {{ number_format($invoice->amount, 2, ',', '.') }}
+                            @if ($invoice->legacy_unsplit)
+                                <span class="block text-xs text-ink-400">senza dettaglio IVA</span>
+                            @elseif ($invoice->taxSummaries->isNotEmpty())
+                                <span class="block text-xs text-ink-400">di cui IVA € {{ number_format((float) $invoice->taxSummaries->sum('tax_total'), 2, ',', '.') }}</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3 text-ink-700">€ {{ number_format($invoice->balance(), 2, ',', '.') }}</td>
                         <td class="px-4 py-3 text-ink-500">{{ $invoice->due_date?->format('d/m/Y') ?? '-' }}</td>
                         <td class="px-4 py-3">
@@ -173,11 +179,12 @@
 @endcan
 
 @can('billing.create')
-    <x-modal name="new-invoice" max-width="lg">
+    <x-modal name="new-invoice" max-width="2xl" :show="$errors->hasAny(['lines', 'lines.*', 'description', 'customer_id'])">
         <form method="POST" action="{{ route('billing.invoices.store') }}">
             @csrf
             <div class="border-b border-ink-100 px-6 py-5">
                 <h3 class="text-base font-semibold text-ink-900">Nuova fattura</h3>
+                @if ($errors->any())<p role="alert" class="mt-1 text-sm text-danger-600">{{ $errors->first() }}</p>@endif
             </div>
             <div class="space-y-4 px-6 py-5">
                 <div>
@@ -193,16 +200,11 @@
                     <label class="mb-1.5 block text-sm font-medium text-ink-700">Descrizione *</label>
                     <input type="text" name="description" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
                 </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="mb-1.5 block text-sm font-medium text-ink-700">Importo (€) *</label>
-                        <input type="number" step="0.01" name="amount" required class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-sm font-medium text-ink-700">Scadenza</label>
-                        <input type="date" name="due_date" class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
-                    </div>
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-ink-700" for="invoice-due">Scadenza</label>
+                    <input type="date" id="invoice-due" name="due_date" value="{{ old('due_date') }}" class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800" />
                 </div>
+                <x-document-lines :required="true" />
             </div>
             <div class="flex items-center justify-end gap-3 border-t border-ink-100 px-6 py-4">
                 <button type="button" @click="$dispatch('close-modal', 'new-invoice')" class="rounded-xl px-4 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50">Annulla</button>

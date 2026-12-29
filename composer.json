@@ -11,6 +11,7 @@
     "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.4",
+        "ext-bcmath": "*",
         "panel/danea-sync": "@dev",
         "panel/helpdesk": "@dev",
         "panel/isp-network": "@dev",
@@ -18,6 +19,7 @@
         "panel/voip-ucm": "@dev",
         "panel/crm-pipeline": "@dev",
         "panel/billing": "@dev",
+        "panel/sales": "@dev",
         "panel/analytics": "@dev",
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^13.17",

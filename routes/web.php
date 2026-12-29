@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\SystemLogController;
 use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\AssetsController;
 use App\Http\Controllers\Auth\MapController;
+use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustomerFolderController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Settings\ContractSectionsController;
 use App\Http\Controllers\Settings\CustomerSitePositionsController;
 use App\Http\Controllers\Settings\DocumentPlaceholdersController;
 use App\Http\Controllers\Settings\SequencesController;
+use App\Http\Controllers\Settings\TaxRatesController;
 use App\Http\Controllers\Settings\WorkOrderOperationTemplateController;
 use App\Http\Controllers\SystemAlertWorkOrderController;
 use App\Http\Controllers\WorkOrderActivityController;
@@ -226,6 +228,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('/clients/{customer}/quotes')->name('quotes.')->group(function () {
         Route::get('/', [QuoteController::class, 'index'])->middleware('permission:documents.view')->name('index');
         Route::post('/', [QuoteController::class, 'store'])->middleware('permission:documents.create')->name('store');
+        Route::post('/{quote}/order', [QuoteController::class, 'convert'])->middleware('permission:documents.create')->name('order');
         Route::put('/{quote}/number', [QuoteController::class, 'updateNumber'])->middleware('permission:documents.create')->name('number.update');
     });
 
@@ -253,6 +256,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [ContractSectionsController::class, 'store'])->name('store');
         Route::put('/{section}', [ContractSectionsController::class, 'update'])->name('update');
         Route::delete('/{section}', [ContractSectionsController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('/catalog')->name('catalog.')->group(function () {
+        Route::get('/', [CatalogItemController::class, 'index'])->middleware('permission:catalog.view')->name('index');
+        Route::get('/create', [CatalogItemController::class, 'create'])->middleware('permission:catalog.create')->name('create');
+        Route::post('/', [CatalogItemController::class, 'store'])->middleware('permission:catalog.create')->name('store');
+        Route::get('/{item}/edit', [CatalogItemController::class, 'edit'])->middleware('permission:catalog.edit')->name('edit');
+        Route::put('/{item}', [CatalogItemController::class, 'update'])->middleware('permission:catalog.edit')->name('update');
+        Route::delete('/{item}', [CatalogItemController::class, 'destroy'])->middleware('permission:catalog.delete')->name('destroy');
+    });
+
+    Route::prefix('/settings/tax-rates')->name('settings.tax-rates.')->middleware('permission:tax_rates.edit')->group(function () {
+        Route::get('/', [TaxRatesController::class, 'index'])->name('index');
+        Route::post('/', [TaxRatesController::class, 'store'])->name('store');
+        Route::put('/{taxRate}', [TaxRatesController::class, 'update'])->name('update');
     });
 
     Route::prefix('/settings/sequences')->name('settings.sequences.')->middleware('permission:sequences.edit')->group(function () {

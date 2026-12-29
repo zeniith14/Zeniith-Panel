@@ -1,0 +1,19 @@
+{
+    "name": "Vendite",
+    "description": "Listini per cliente e per gruppo, e link con cui il cliente accetta o rifiuta preventivi e contratti.",
+    "icon": "receipt",
+    "default": false,
+    "menu": [
+        { "label": "Listini", "route": "sales.price-lists.index", "active": "sales.*", "permission": "price_lists.view" }
+    ],
+    "permissions": {
+        "price_lists": {
+            "label": "Vendite: listini e gruppi",
+            "actions": { "view": "Vedere", "edit": "Creare e modificare" }
+        },
+        "sales_links": {
+            "label": "Vendite: accettazione online",
+            "actions": { "create": "Creare il link per il cliente", "revoke": "Revocare un link" }
+        }
+    }
+}

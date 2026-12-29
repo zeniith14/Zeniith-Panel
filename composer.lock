@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f301a3d1afb1f46c73d7dba9477d4b61",
+    "content-hash": "1e1dd22e1d351c586e892f24d9f5d57e",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -3176,6 +3176,40 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "Plugin di orchestrazione servizi ISP: ciclo di vita provisioning PPPoE (job in coda + adapter di rete pluggable) e controllo live dei servizi (sessioni/traffico/ping su BRAS).",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/sales",
+            "version": "dev-lavoro",
+            "dist": {
+                "type": "path",
+                "url": "packages/sales",
+                "reference": "3eef04a52099fb3ba2b0cff3b81042acddd93b0a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Sales\\SalesServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Sales\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
             "transport-options": {
                 "relative": true
             }
@@ -10423,12 +10457,14 @@
         "panel/helpdesk": 20,
         "panel/isp-network": 20,
         "panel/isp-provisioning": 20,
+        "panel/sales": 20,
         "panel/voip-ucm": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.4"
+        "php": "^8.4",
+        "ext-bcmath": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

@@ -8,5 +8,11 @@
         table { width: 100%; border-collapse: collapse; } td, th { border: 1px solid #d1d5db; padding: 4px; }
     </style>
 </head>
-<body>{!! $html !!}</body>
+<body>{!! $html !!}
+@isset($totals)
+    @unless ($totals->isEmpty())
+        @include('pdf.partials.lines')
+    @endunless
+@endisset
+</body>
 </html>

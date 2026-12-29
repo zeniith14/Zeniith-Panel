@@ -11,6 +11,7 @@ use App\Support\Plugins\PluginState;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\PackageManifest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\Job;
 use Illuminate\Support\Facades\Artisan;
@@ -40,7 +41,7 @@ class PluginsTest extends TestCase
     {
         $this->state()->forget();
 
-        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
+        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/sales', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
         $providers = $this->app->make(PackageManifest::class)->providers();
         $this->assertContains(BillingServiceProvider::class, $providers);
         $this->assertNotContains(DaneaSyncServiceProvider::class, $providers);
@@ -65,6 +66,7 @@ class PluginsTest extends TestCase
 
     public function test_the_core_pages_open_without_any_plugin(): void
     {
+        $this->leaveTestTransaction();
         $this->restartWithoutPlugins();
         Artisan::call('migrate:fresh', ['--seed' => true]);
         $this->actingAs(User::query()->where('role', 'root')->sole());
@@ -194,6 +196,22 @@ class PluginsTest extends TestCase
         $this->app->make(HoldJobsOfDisabledPlugins::class)->handle(new JobProcessing('database', $job));
 
         $this->assertStringContainsString('disattivato', DB::table('failed_jobs')->value('exception'));
+    }
+
+    /**
+     * Su un database server migrate:fresh, lanciato da una nuova connessione,
+     * resta in attesa della transazione aperta dal test. La si chiude prima e
+     * il test successivo ricrea lo schema con tutti i plugin.
+     */
+    private function leaveTestTransaction(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
+        DB::rollBack(0);
+        DB::disconnect();
+        RefreshDatabaseState::$migrated = false;
     }
 
     /** Riavvia l'applicazione come farebbe una nuova richiesta. */

@@ -54,6 +54,7 @@ class ContractController extends Controller
                 $request->user(),
                 $request->filled('work_order_id') ? WorkOrder::query()->findOrFail($request->integer('work_order_id')) : null,
                 $request->filled('source_document_id') ? Document::query()->findOrFail($request->integer('source_document_id')) : null,
+                $request->validated('lines', []),
             ),
             $customer, $site, $assignment,
         );

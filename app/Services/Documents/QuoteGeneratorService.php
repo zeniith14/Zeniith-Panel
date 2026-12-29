@@ -8,6 +8,9 @@ use App\Models\DocumentVersion;
 use App\Models\User;
 use App\Support\DocumentFolderArchiver;
 use App\Support\Documents\QuoteGenerationRequest;
+use App\Support\Sales\CustomerSnapshot;
+use App\Support\Sales\DocumentTotals;
+use App\Support\Sales\LineBuilder;
 use App\Support\Sequences\SequenceGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +34,7 @@ class QuoteGeneratorService
         private PlaceholderRenderer $renderer,
         private DocumentFolderArchiver $folderArchiver,
         private SequenceGenerator $sequences,
+        private LineBuilder $lines,
     ) {}
 
     /**
@@ -51,7 +55,9 @@ class QuoteGeneratorService
         $request->template->loadMissing('sections');
         $context = $this->contextBuilder->build($request);
 
-        return $this->storing(function (?string &$storedPath) use ($request, $context): DocumentVersion {
+        $totals = $this->lines->build($request->lines, $request->site->customer);
+
+        return $this->storing(function (?string &$storedPath) use ($request, $context, $totals): DocumentVersion {
             $number = $request->documentType === 'purchase_order'
                 ? $this->sequences->next('order')
                 : $request->number ?? $this->sequences->next('quote');
@@ -65,8 +71,62 @@ class QuoteGeneratorService
                 'path' => '',
             ]);
 
-            return $this->storeVersion($document, $number, 1, $request, $context, $storedPath);
+            return $this->storeVersion($document, $number, 1, $request, $context, $totals, $storedPath);
         });
+    }
+
+    /**
+     * Crea l'ordine del cliente da un preventivo, con le stesse righe. Se
+     * l'ordine esiste già restituisce quello: non ne nasce un secondo.
+     *
+     * @throws MissingPlaceholderDataException
+     */
+    public function convertToOrder(Document $quote, User $operator): Document
+    {
+        $existing = fn (): ?Document => Document::query()->where('source_document_id', $quote->id)->where('type', 'purchase_order')->first();
+
+        if (($order = $existing()) !== null) {
+            return $order;
+        }
+
+        $this->storing(function (?string &$storedPath) use ($quote, $operator, $existing): DocumentVersion {
+            $document = Document::query()->lockForUpdate()->findOrFail($quote->id);
+            $source = $document->versions()->where('status', DocumentVersionStatus::Active)->first();
+
+            if ($document->type !== 'quote' || $source === null || $document->template === null || $document->customerSite === null) {
+                throw new InvalidArgumentException('Questo preventivo non si può convertire in ordine.');
+            }
+
+            // Ricontrollo sotto blocco: due clic contemporanei fanno un ordine solo.
+            if (($order = $existing()) !== null) {
+                return $order->latestVersion;
+            }
+
+            $request = new QuoteGenerationRequest(
+                $document->template->loadMissing('sections'),
+                $document->customerSite,
+                $operator,
+                $source->parameters['manual_values'] ?? [],
+                'purchase_order',
+            );
+            $number = $this->sequences->next('order');
+            $order = Document::query()->create([
+                'number' => $number,
+                'customer_id' => $document->customer_id,
+                'customer_site_id' => $document->customer_site_id,
+                'document_template_id' => $document->document_template_id,
+                'source_document_id' => $document->id,
+                // Unico nel database: un preventivo non può avere due ordini.
+                'converted_from_id' => $document->id,
+                'type' => 'purchase_order',
+                'title' => $document->title,
+                'path' => '',
+            ]);
+
+            return $this->storeVersion($order, $number, 1, $request, $this->contextBuilder->build($request), $source->storedTotals(), $storedPath);
+        });
+
+        return $existing();
     }
 
     /**
@@ -96,12 +156,12 @@ class QuoteGeneratorService
             $document->update(['number' => $number]);
             $document->versions()->where('status', DocumentVersionStatus::Active)->update(['status' => DocumentVersionStatus::Superseded]);
 
-            return $this->storeVersion($document, $number, $previous->version_number + 1, $request, $this->contextBuilder->build($request), $storedPath);
+            return $this->storeVersion($document, $number, $previous->version_number + 1, $request, $this->contextBuilder->build($request), $previous->storedTotals(), $storedPath);
         });
     }
 
     /** @param array<string, mixed> $context */
-    private function storeVersion(Document $document, string $number, int $versionNumber, QuoteGenerationRequest $request, array $context, ?string &$storedPath): DocumentVersion
+    private function storeVersion(Document $document, string $number, int $versionNumber, QuoteGenerationRequest $request, array $context, DocumentTotals $totals, ?string &$storedPath): DocumentVersion
     {
         $generatedAt = now();
         $context['document'] = [
@@ -114,7 +174,7 @@ class QuoteGeneratorService
         $fullBody = $request->template->fullBody();
         $context = $this->renderer->applyCalculations($context);
         $html = $this->renderer->render($fullBody, $context);
-        $pdf = $this->renderPdf($html);
+        $pdf = $this->renderPdf($html, $totals);
 
         $storedPath = sprintf('quotes/%d/%d-v%d-%s.pdf', $document->customer_id, $document->id, $versionNumber, Str::random(8));
         Storage::disk(self::DISK)->put($storedPath, $pdf);
@@ -127,6 +187,7 @@ class QuoteGeneratorService
             'size_bytes' => strlen($pdf),
             'generated_by_id' => $request->operator->id,
             'generated_at' => $generatedAt,
+            'billing_snapshot' => CustomerSnapshot::of($request->site->customer),
             'parameters' => [
                 'template_id' => $request->template->id,
                 'template_checksum' => hash('sha256', $fullBody),
@@ -135,6 +196,7 @@ class QuoteGeneratorService
             ],
         ]);
 
+        $version->saveTotals($totals);
         $document->update(['path' => $storedPath]);
 
         $folderItem = $this->folderArchiver->archive($version, $pdf);
@@ -165,10 +227,10 @@ class QuoteGeneratorService
         }
     }
 
-    private function renderPdf(string $html): string
+    private function renderPdf(string $html, DocumentTotals $totals): string
     {
         return Pdf::setOptions(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true, 'defaultFont' => 'DejaVu Sans'])
-            ->loadView('pdf.contract', ['html' => $html])
+            ->loadView('pdf.contract', ['html' => $html, 'totals' => $totals])
             ->setPaper('a4', 'portrait')
             ->output();
     }

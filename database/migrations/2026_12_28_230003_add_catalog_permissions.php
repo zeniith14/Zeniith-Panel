@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+
+return new class extends Migration
+{
+    private const PERMISSIONS = ['catalog.view', 'catalog.create', 'catalog.edit', 'catalog.delete', 'tax_rates.edit'];
+
+    public function up(): void
+    {
+        foreach (self::PERMISSIONS as $name) {
+            Permission::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    public function down(): void
+    {
+        Permission::query()->whereIn('name', self::PERMISSIONS)->delete();
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+};

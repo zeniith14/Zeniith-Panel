@@ -2,6 +2,9 @@
 
 namespace Modules\Billing;
 
+use App\Models\Customer;
+use App\Models\DocumentLine;
+use App\Models\DocumentTaxSummary;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
@@ -18,6 +21,14 @@ class BillingServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'billing');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+
+        // Il database cancella le fatture insieme al cliente, ma non le loro righe.
+        Customer::deleting(function (Customer $customer): void {
+            $invoices = Invoice::query()->select('id')->where('customer_id', $customer->id);
+
+            DocumentLine::query()->where('lineable_type', Invoice::class)->whereIn('lineable_id', $invoices)->delete();
+            DocumentTaxSummary::query()->where('lineable_type', Invoice::class)->whereIn('lineable_id', $invoices)->delete();
+        });
 
         $this->app->make(SequenceRegistry::class)->register(new SequenceDefinition(
             key: 'invoice',

@@ -44,7 +44,7 @@ class QuoteController extends Controller
         return view('quotes.index', [
             'customer' => $customer,
             'documents' => Document::query()->where('customer_id', $customer->id)->whereIn('type', ['quote', 'purchase_order'])
-                ->with(['template', 'latestVersion', 'versions.generatedBy', 'versions.folderItem'])
+                ->with(['template', 'latestVersion', 'versions.generatedBy', 'versions.folderItem', 'generatedDocuments'])
                 ->latest()->get(),
             'templates' => $templates,
             'templateFields' => $templateFields,
@@ -63,6 +63,7 @@ class QuoteController extends Controller
                 (array) $request->input('manual', []),
                 $request->string('document_type', 'quote')->toString(),
                 $request->validated('number'),
+                $request->validated('lines', []),
             ));
         } catch (MissingPlaceholderDataException|InvalidArgumentException $e) {
             return back()->withErrors(['quote' => $e->getMessage()])->withInput();
@@ -72,6 +73,19 @@ class QuoteController extends Controller
 
         return redirect()->route('quotes.index', $customer)
             ->with('status', "Documento generato ({$version->parameters['document_number']}, {$version->document->title}).");
+    }
+
+    public function convert(Request $request, Customer $customer, Document $quote, QuoteGeneratorService $generator): RedirectResponse
+    {
+        abort_unless($quote->customer_id === $customer->id && $quote->type === 'quote', 404);
+
+        try {
+            $order = $generator->convertToOrder($quote, $request->user());
+        } catch (MissingPlaceholderDataException|InvalidArgumentException $e) {
+            return back()->withErrors(['quote' => $e->getMessage()]);
+        }
+
+        return back()->with('status', "Ordine {$order->number} creato dal preventivo {$quote->number}.");
     }
 
     public function updateNumber(Request $request, Customer $customer, Document $quote, QuoteGeneratorService $generator): RedirectResponse

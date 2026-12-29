@@ -35,11 +35,12 @@ class InvoiceControllerTest extends TestCase
         $this->actingAs($admin)->post(route('billing.invoices.store'), [
             'customer_id' => $customer->id,
             'description' => 'Installazione',
-            'amount' => 150,
+            'lines' => [['description' => 'Installazione', 'quantity' => '1', 'unit_price' => '150']],
+            'amount' => 1,
             'number' => 'FT-2026/9999',
         ])->assertRedirect(route('billing.invoices.index'));
 
-        $this->assertDatabaseHas('invoices', ['customer_id' => $customer->id, 'amount' => 150, 'status' => 'draft', 'number' => null, 'issued_at' => null]);
+        $this->assertDatabaseHas('invoices', ['customer_id' => $customer->id, 'amount' => 183, 'status' => 'draft', 'number' => null, 'issued_at' => null]);
     }
 
     public function test_issuing_assigns_consecutive_numbers_and_locks_the_invoice(): void

@@ -2,24 +2,24 @@
 
 namespace Tests\Feature;
 
-use Modules\IspProvisioning\Contracts\NasSessionReader;
-use Modules\IspProvisioning\Contracts\NasTrafficReader;
-use Modules\IspProvisioning\Contracts\PingRunner;
 use App\Models\Customer;
 use App\Models\CustomerSite;
-use Modules\IspNetwork\Models\IpAddress;
-use Modules\IspNetwork\Models\IpAssignment;
-use Modules\IspNetwork\Models\NetworkAccessServer;
-use Modules\IspNetwork\Models\NetworkBrasManagementIp;
 use App\Models\ServicePlan;
 use App\Models\SiteAssignment;
 use App\Models\User;
 use App\Services\Network\NetworkProbeException;
-use Modules\IspProvisioning\Services\Network\RouterosTrafficReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Modules\IspNetwork\Models\IpAddress;
+use Modules\IspNetwork\Models\IpAssignment;
+use Modules\IspNetwork\Models\NetworkAccessServer;
+use Modules\IspNetwork\Models\NetworkBrasManagementIp;
+use Modules\IspProvisioning\Contracts\NasSessionReader;
+use Modules\IspProvisioning\Contracts\NasTrafficReader;
+use Modules\IspProvisioning\Contracts\PingRunner;
+use Modules\IspProvisioning\Services\Network\RouterosTrafficReader;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -106,7 +106,12 @@ class ServiceControlTest extends TestCase
     public function test_a_freeradius_failure_is_reported_without_a_500(): void
     {
         [$customer, $service] = $this->pppoeService();
-        Schema::drop('radacct');
+        // Un database a parte e vuoto: su PostgreSQL un errore sulla connessione
+        // del test ne annullerebbe la transazione.
+        config([
+            'database.connections.radius_without_tables' => ['driver' => 'sqlite', 'database' => ':memory:'],
+            'freeradius.connection' => 'radius_without_tables',
+        ]);
 
         $this->actingAs($this->operator)->getJson(route('clients.control.pppoe-status', [$customer, $service]))->assertOk()->assertJson(['ok' => false, 'status' => 'error']);
         $this->actingAs($this->operator)->getJson(route('clients.control.sessions', [$customer, $service]))->assertOk()->assertJson(['ok' => false, 'status' => 'error', 'rows' => []]);

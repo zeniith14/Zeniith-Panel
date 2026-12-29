@@ -22,6 +22,9 @@ class Customer extends Model
         'vat_number',
         'email',
         'phone',
+        'fiscal_code',
+        'pec',
+        'sdi_code',
         'status',
         'presence_tracking_enabled',
         'security_scan_enabled',
@@ -46,7 +49,7 @@ class Customer extends Model
     /** @return list<string> */
     protected function timelineFields(): array
     {
-        return ['code', 'name', 'vat_number', 'email', 'phone', 'status'];
+        return ['code', 'name', 'vat_number', 'fiscal_code', 'pec', 'sdi_code', 'email', 'phone', 'status'];
     }
 
     protected function sequenceKey(): string

@@ -87,6 +87,14 @@ class PermissionCatalog
                 'label' => 'Impostazioni: posizioni sedi',
                 'actions' => ['view' => 'Vedere', 'edit' => 'Modificare'],
             ],
+            'catalog' => [
+                'label' => 'Catalogo prodotti e servizi',
+                'actions' => ['view' => 'Vedere', 'create' => 'Creare', 'edit' => 'Modificare', 'delete' => 'Eliminare'],
+            ],
+            'tax_rates' => [
+                'label' => 'Impostazioni: aliquote IVA',
+                'actions' => ['edit' => 'Vedere e modificare'],
+            ],
             'sequences' => [
                 'label' => 'Impostazioni: numerazioni',
                 'actions' => ['edit' => 'Vedere e modificare'],

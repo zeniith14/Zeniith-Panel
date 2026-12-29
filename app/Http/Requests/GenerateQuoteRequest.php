@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\Document;
+use App\Support\Sales\LineRules;
 use App\Support\Sequences\SequenceCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,12 +18,18 @@ class GenerateQuoteRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['lines' => LineRules::withoutBlankRows($this->input('lines'))]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
+            ...LineRules::rules(),
             'customer_site_id' => ['required', Rule::exists('customer_sites', 'id')],
             'document_template_id' => ['required', Rule::exists('document_templates', 'id')->where('is_active', true)],
             'document_type' => ['nullable', Rule::in(['quote', 'purchase_order'])],

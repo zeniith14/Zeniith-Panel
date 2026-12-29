@@ -226,6 +226,12 @@
                         <dd>@if ($customer->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $customer->phone) }}" class="text-brand-600 hover:underline">{{ $customer->phone }}</a>@else - @endif</dd>
                         <dt class="text-ink-600">Partita IVA</dt>
                         <dd>{{ $customer->vat_number ?? '-' }}</dd>
+                        @foreach (['Codice fiscale' => $customer->fiscal_code, 'PEC' => $customer->pec, 'Codice SDI' => $customer->sdi_code] as $label => $value)
+                            @if ($value)
+                                <dt class="text-ink-600">{{ $label }}</dt>
+                                <dd>{{ $value }}</dd>
+                            @endif
+                        @endforeach
                         @foreach ($extraDetails as $label => $value)
                             <dt class="text-ink-600">{{ $label }}</dt>
                             <dd>{{ $value }}</dd>

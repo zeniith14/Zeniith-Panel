@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DocumentVersionStatus;
+use App\Models\Concerns\HasDocumentLines;
 use Database\Factories\DocumentVersionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DocumentVersion extends Model
 {
     /** @use HasFactory<DocumentVersionFactory> */
-    use HasFactory;
+    use HasDocumentLines, HasFactory;
 
     protected $fillable = [
         'document_id',
@@ -25,6 +26,7 @@ class DocumentVersion extends Model
         'generated_by_id',
         'generated_at',
         'parameters',
+        'billing_snapshot',
         'voided_by_id',
         'voided_at',
         'void_reason',
@@ -37,6 +39,7 @@ class DocumentVersion extends Model
             'generated_at' => 'datetime',
             'voided_at' => 'datetime',
             'parameters' => 'array',
+            'billing_snapshot' => 'array',
         ];
     }
 

@@ -22,10 +22,37 @@
             </div>
 
             <div>
-                <label class="mb-1.5 block text-sm font-medium text-ink-700">P.IVA / Codice Fiscale</label>
+                <label class="mb-1.5 block text-sm font-medium text-ink-700">Partita IVA</label>
                 <input
                     type="text" name="vat_number"
                     value="{{ old('vat_number', $customer->vat_number) }}"
+                    class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60"
+                />
+            </div>
+
+            <div>
+                <label for="customer-fiscal_code" class="mb-1.5 block text-sm font-medium text-ink-700">Codice fiscale</label>
+                <input
+                    type="text" id="customer-fiscal_code" name="fiscal_code" maxlength="16"
+                    value="{{ old('fiscal_code', $customer->fiscal_code) }}"
+                    class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60"
+                />
+            </div>
+
+            <div>
+                <label for="customer-pec" class="mb-1.5 block text-sm font-medium text-ink-700">PEC</label>
+                <input
+                    type="email" id="customer-pec" name="pec" maxlength="255"
+                    value="{{ old('pec', $customer->pec) }}"
+                    class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60"
+                />
+            </div>
+
+            <div>
+                <label for="customer-sdi_code" class="mb-1.5 block text-sm font-medium text-ink-700">Codice destinatario SDI</label>
+                <input
+                    type="text" id="customer-sdi_code" name="sdi_code" maxlength="7"
+                    value="{{ old('sdi_code', $customer->sdi_code) }}"
                     class="w-full rounded-xl border border-ink-200 px-3 py-2.5 text-sm text-ink-800 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-accent-300/60"
                 />
             </div>

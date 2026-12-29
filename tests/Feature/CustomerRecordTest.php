@@ -91,13 +91,15 @@ class CustomerRecordTest extends TestCase
     {
         $author = $this->userWith('clients.view', 'clients.notes');
 
-        $noteId = $this->actingAs($author)
+        $response = $this->actingAs($author)
             ->postJson(route('clients.record.notes.store', $this->customer), ['body' => 'Preferisce essere chiamato al mattino'])
             ->assertOk()
             ->assertJsonPath('notes.0.author', $author->name)
             ->assertJsonPath('notes.0.can_delete', true)
-            ->assertJsonFragment(['key' => 'note-1', 'body' => 'Preferisce essere chiamato al mattino'])
-            ->json('notes.0.note_id');
+            ->assertJsonPath('notes.0.body', 'Preferisce essere chiamato al mattino');
+        $noteId = $response->json('notes.0.note_id');
+        // Il numero della nota non riparte da 1 su MySQL e PostgreSQL.
+        $response->assertJsonFragment(['key' => "note-{$noteId}"]);
 
         $this->actingAs($this->userWith('clients.view', 'clients.notes'));
         $this->getJson(route('clients.record.show', $this->customer))->assertJsonPath('notes.0.can_delete', false);
@@ -193,7 +195,7 @@ class CustomerRecordTest extends TestCase
         $workOrder->logs()->create(['action' => 'created']);
         $document = Document::factory()->create(['customer_id' => $this->customer->id, 'title' => 'Contratto fibra']);
         DocumentVersion::factory()->create(['document_id' => $document->id]);
-        Document::factory()->create(['customer_id' => $this->customer->id, 'type' => 'report', 'title' => 'Rapporto senza versioni']);
+        Document::factory()->create(['customer_id' => $this->customer->id, 'type' => 'intervention_report', 'title' => 'Rapporto senza versioni']);
         Document::factory()->create(['title' => 'Contratto di un altro']);
 
         $this->actingAs($this->userWith('clients.view'))

@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Contracts\NetworkDeviceProbe;
+use App\Contracts\PriceResolver;
 use App\Enums\SequenceReset;
+use App\Models\CatalogItem;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\Document;
@@ -17,7 +19,9 @@ use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\CustomerRecord\Sources\CustomerDataSource;
 use App\Support\CustomerRecord\Sources\DocumentsSource;
 use App\Support\CustomerRecord\Sources\WorkOrdersSource;
+use App\Support\Documents\DocumentVersionActions;
 use App\Support\Plugins\HoldJobsOfDisabledPlugins;
+use App\Support\Pricing\BasePriceResolver;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Database\Connection;
@@ -46,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
         // Campi, colonne e ricerche dei clienti aggiunti dai plugin.
         $this->app->singleton(CustomerExtensionRegistry::class);
 
+        // Azioni dei plugin accanto alle versioni dei documenti.
+        $this->app->singleton(DocumentVersionActions::class);
+
         // Numerazioni del core; i plugin aggiungono le proprie dal loro provider.
         $this->app->singleton(SequenceRegistry::class);
         $this->app->afterResolving(SequenceRegistry::class, function (SequenceRegistry $registry): void {
@@ -56,6 +63,17 @@ class AppServiceProvider extends ServiceProvider
                 model: Customer::class,
                 column: 'code',
                 prefix: 'CLI',
+                format: '{PREFIX}-{SEQ}',
+                digits: 5,
+                reset: SequenceReset::Never,
+            ));
+            $registry->register(new SequenceDefinition(
+                key: 'catalog_item',
+                label: 'Catalogo (SKU)',
+                description: 'Assegnato alle voci create senza uno SKU scritto a mano.',
+                model: CatalogItem::class,
+                column: 'sku',
+                prefix: 'ART',
                 format: '{PREFIX}-{SEQ}',
                 digits: 5,
                 reset: SequenceReset::Never,
@@ -95,6 +113,9 @@ class AppServiceProvider extends ServiceProvider
                 prefix: 'WO',
             ));
         });
+
+        // Prezzi delle righe: il plugin Vendite sostituisce questo legame.
+        $this->app->bindIf(PriceResolver::class, BasePriceResolver::class);
 
         // I binding di NasSessionReader/NasTrafficReader/PingRunner sono
         // registrati dal plugin isp-provisioning (IspProvisioningServiceProvider),

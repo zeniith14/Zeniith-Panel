@@ -5,6 +5,12 @@
 @section('content')
     <a href="{{ route('clients.show', $customer) }}" class="text-sm font-medium text-brand-600">← Torna al cliente</a>
     <h2 class="mt-4 text-xl font-light text-ink-800">Preventivi: {{ $customer->name }}</h2>
+    @if (session('acceptance_url'))
+        <div role="status" class="mt-4 rounded-xl border border-success-200 bg-success-50 p-3 text-sm text-success-800">
+            Link di accettazione creato. Copialo ora: non sarà più mostrato.
+            <input readonly value="{{ session('acceptance_url') }}" aria-label="Link di accettazione" @focus="$event.target.select()" x-data class="mt-2 w-full rounded border border-success-200 bg-white px-2 py-1 font-mono text-xs">
+        </div>
+    @endif
     @if (session('status'))<div class="mt-4 rounded-xl border border-success-200 bg-success-50 p-3 text-sm text-success-800">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="mt-4 rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
 
@@ -57,6 +63,8 @@
                         class="rounded-xl border border-ink-200 p-2.5"
                     >
 
+                    <x-document-lines :customer="$customer" class="md:col-span-3" />
+
                     <button class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white md:col-span-3">Genera preventivo</button>
                 </form>
             </div>
@@ -71,6 +79,16 @@
                     {{ $document->title }}
                     <span class="zn-badge bg-ink-100 text-ink-600">{{ $document->type === 'purchase_order' ? 'Ordine di acquisto' : 'Preventivo' }}</span>
                 </h3>
+                @if ($order = $document->generatedDocuments->firstWhere('type', 'purchase_order'))
+                    <p class="text-xs text-ink-500">Convertito nell'ordine {{ $order->number }}.</p>
+                @elseif ($document->type === 'quote' && $document->customer_site_id && $document->document_template_id && $document->latestVersion?->status === \App\Enums\DocumentVersionStatus::Active)
+                    @can('documents.create')
+                        <form method="POST" action="{{ route('quotes.order', [$customer, $document]) }}" class="mt-1">
+                            @csrf
+                            <button class="text-xs font-medium text-brand-600">Converti in ordine</button>
+                        </form>
+                    @endcan
+                @endif
                 @can('documents.create')
                     @if ($document->canRenumber())
                         <div x-data="{ editing: false }" class="mt-1 text-xs">
@@ -114,6 +132,9 @@
                                         </form>
                                     </div>
                                 @endcan
+                                @foreach (app(\App\Support\Documents\DocumentVersionActions::class)->views() as $actionView)
+                                    @include($actionView)
+                                @endforeach
                                 @can('documents.void')
                                     @if ($version->status !== \App\Enums\DocumentVersionStatus::Voided)
                                         <form method="POST" action="{{ route('documents.versions.void', [$document, $version]) }}" class="flex gap-1">@csrf<input name="reason" required placeholder="Motivo" class="rounded border border-ink-200 px-2 py-1 text-xs"><button class="text-danger-600">Annulla</button></form>

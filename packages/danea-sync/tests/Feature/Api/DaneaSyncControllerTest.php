@@ -243,7 +243,8 @@ class DaneaSyncControllerTest extends TestCase
         $this->assertSame('Mario Rossi', $importedContact->name);
         $this->assertTrue($importedContact->is_admin_reference);
         $this->assertSame('Valore completo', $importedContact->danea_data['CampoPersonalizzato']);
-        $this->assertSame(array_keys($contact['data']), array_keys($importedContact->danea_data));
+        // MySQL riordina le chiavi delle colonne JSON: contano i campi, non l'ordine.
+        $this->assertEqualsCanonicalizing(array_keys($contact['data']), array_keys($importedContact->danea_data));
     }
 
     public function test_old_daemon_payload_does_not_change_existing_danea_sites(): void

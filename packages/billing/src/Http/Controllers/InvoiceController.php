@@ -4,11 +4,14 @@ namespace Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Support\Sales\LineBuilder;
 use App\Support\Sequences\SequenceGenerator;
 use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use LogicException;
 use Modules\Billing\Http\Requests\StoreInvoiceRequest;
 use Modules\Billing\Http\Requests\StorePaymentRequest;
@@ -32,7 +35,7 @@ class InvoiceController extends Controller
         $customerId = $validated['customer_id'] ?? null;
 
         $invoices = Invoice::query()
-            ->with(['customer', 'payments'])
+            ->with(['customer', 'payments', 'taxSummaries'])
             ->withExists('payments')
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
             ->when($status === 'overdue', fn ($query) => $query->where('status', 'unpaid')->whereDate('due_date', '<', now()))
@@ -57,12 +60,31 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function store(StoreInvoiceRequest $request): RedirectResponse
+    public function store(StoreInvoiceRequest $request, LineBuilder $lines): RedirectResponse
     {
         $data = $request->validated();
-        $data['created_by'] = $request->user()->id;
 
-        Invoice::query()->create([...$data, 'status' => 'draft']);
+        try {
+            $totals = $lines->build($data['lines'], Customer::query()->findOrFail($data['customer_id']));
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['lines' => $exception->getMessage()])->withInput();
+        }
+
+        if (bccomp($totals->gross, '0', 2) <= 0) {
+            return back()->withErrors(['lines' => 'Il totale della fattura deve essere maggiore di zero.'])->withInput();
+        }
+
+        DB::transaction(function () use ($data, $totals, $request): void {
+            $invoice = Invoice::query()->create([
+                'customer_id' => $data['customer_id'],
+                'description' => $data['description'],
+                'due_date' => $data['due_date'] ?? null,
+                'amount' => $totals->gross,
+                'status' => 'draft',
+                'created_by' => $request->user()->id,
+            ]);
+            $invoice->saveTotals($totals);
+        });
 
         return redirect()->route('billing.invoices.index')->with('status', 'Bozza salvata. Il numero viene assegnato quando la emetti.');
     }

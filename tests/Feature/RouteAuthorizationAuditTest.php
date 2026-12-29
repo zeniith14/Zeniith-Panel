@@ -24,6 +24,13 @@ class RouteAuthorizationAuditTest extends TestCase
         'install.admin.store' => 'chiusa dopo l installazione',
     ];
 
+    /** Pagine del cliente che risponde a un preventivo: valgono solo col token del link. */
+    private const ACCEPTANCE_ROUTES = [
+        'sales.acceptance.show' => 'pubblica: token del link, scadenza e limite di richieste',
+        'sales.acceptance.pdf' => 'pubblica: token del link, scadenza e limite di richieste',
+        'sales.acceptance.decide' => 'pubblica: token del link, CSRF e limite di richieste',
+    ];
+
     /**
      * Rotte senza middleware di permesso, con il motivo per cui è corretto.
      *
@@ -48,6 +55,7 @@ class RouteAuthorizationAuditTest extends TestCase
         // Wizard di installazione: pubblico per definizione, InstallController
         // lo chiude appena esiste un root (vedi InstallControllerTest).
         ...self::INSTALLER_ROUTES,
+        ...self::ACCEPTANCE_ROUTES,
         // Autorizzazione dinamica dentro il controller.
         'work-orders.update-status' => 'permesso work_orders.move_status/complete scelto in base allo stato di destinazione',
         'customer-folders.index' => 'permessi per cartella/elemento via FolderPermissionResolver',
@@ -110,7 +118,7 @@ class RouteAuthorizationAuditTest extends TestCase
         $exposed = [];
         foreach ($this->appRoutes() as $route) {
             $middleware = $route->gatherMiddleware();
-            $isPublic = $route->uri() === '/' || array_key_exists((string) $route->getName(), self::INSTALLER_ROUTES) || in_array('guest', $middleware, true) || $this->hasProtection(array_filter($middleware, fn ($m) => in_array($m, ['danea.token', 'voice.token', 'mobile.token'], true)));
+            $isPublic = $route->uri() === '/' || array_key_exists((string) $route->getName(), [...self::INSTALLER_ROUTES, ...self::ACCEPTANCE_ROUTES]) || in_array('guest', $middleware, true) || $this->hasProtection(array_filter($middleware, fn ($m) => in_array($m, ['danea.token', 'voice.token', 'mobile.token'], true)));
             $authenticated = in_array('auth', $middleware, true) || in_array('root', $middleware, true);
             if (! $isPublic && ! $authenticated && ! str_starts_with($route->uri(), 'verify-email/') && $route->getName() !== null) {
                 $exposed[] = implode('|', $route->methods()).' '.$route->uri();

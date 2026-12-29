@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Services\WorkOrderAuditLog;
 use App\Support\DocumentFolderArchiver;
 use App\Support\Documents\ContractGenerationRequest;
+use App\Support\Sales\CustomerSnapshot;
+use App\Support\Sales\DocumentTotals;
+use App\Support\Sales\LineBuilder;
 use App\Support\Sequences\SequenceGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +31,7 @@ class ContractGeneratorService
         private WorkOrderAuditLog $audit,
         private DocumentFolderArchiver $folderArchiver,
         private SequenceGenerator $sequences,
+        private LineBuilder $lines,
     ) {}
 
     /**
@@ -60,9 +64,10 @@ class ContractGeneratorService
         $context = $this->contextBuilder->build($assignment);
 
         $storedPath = null;
+        $newTotals = $request->lines !== [] ? $this->lines->build($request->lines, $customer) : null;
 
         try {
-            $version = DB::transaction(function () use ($request, $assignment, $customer, $context, &$storedPath): DocumentVersion {
+            $version = DB::transaction(function () use ($request, $assignment, $customer, $context, $newTotals, &$storedPath): DocumentVersion {
                 $document = Document::query()->firstOrCreate([
                     'customer_id' => $customer->id,
                     'document_template_id' => $request->template->id,
@@ -92,10 +97,14 @@ class ContractGeneratorService
                     'operator' => $request->operator->name,
                 ];
 
+                $totals = $newTotals
+                    ?? ($document->versions()->first() ?? $request->sourceQuote?->latestVersion)?->storedTotals()
+                    ?? DocumentTotals::fromStored([], []);
+
                 $fullBody = $request->template->fullBody();
                 $context = $this->renderer->applyCalculations($context);
                 $html = $this->renderer->render($fullBody, $context);
-                $pdf = $this->renderPdf($html);
+                $pdf = $this->renderPdf($html, $totals);
 
                 $storedPath = sprintf('contracts/%d/%d-v%d-%s.pdf', $document->customer_id, $document->id, $versionNumber, Str::random(8));
                 Storage::disk(self::DISK)->put($storedPath, $pdf);
@@ -112,6 +121,7 @@ class ContractGeneratorService
                     'work_order_id' => $request->workOrder?->id,
                     'generated_by_id' => $request->operator->id,
                     'generated_at' => $generatedAt,
+                    'billing_snapshot' => CustomerSnapshot::of($customer),
                     'parameters' => [
                         'template_id' => $request->template->id,
                         'template_checksum' => hash('sha256', $fullBody),
@@ -122,6 +132,7 @@ class ContractGeneratorService
                     ],
                 ]);
 
+                $version->saveTotals($totals);
                 $document->update(['path' => $storedPath]);
 
                 // Ogni documento generato finisce anche nelle Cartelle del cliente, cosi da poterlo controllare dal suo profilo.
@@ -170,10 +181,10 @@ class ContractGeneratorService
      * DomPDF senza risorse remote e con parser HTML5: nessuna fetch di rete
      * durante il rendering e memoria proporzionale al solo testo del contratto.
      */
-    private function renderPdf(string $html): string
+    private function renderPdf(string $html, DocumentTotals $totals): string
     {
         return Pdf::setOptions(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true, 'defaultFont' => 'DejaVu Sans'])
-            ->loadView('pdf.contract', ['html' => $html])
+            ->loadView('pdf.contract', ['html' => $html, 'totals' => $totals])
             ->setPaper('a4', 'portrait')
             ->output();
     }

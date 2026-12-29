@@ -25,6 +25,9 @@ class StoreCustomerRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'vat_number' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
+            'fiscal_code' => ['nullable', 'string', 'max:16', 'alpha_num:ascii'],
+            'pec' => ['nullable', 'email', 'max:255'],
+            'sdi_code' => ['nullable', 'string', 'size:7', 'alpha_num:ascii'],
             'phone' => ['nullable', 'string', 'max:50'],
             'status' => ['nullable', 'in:active,suspended,archived'],
 

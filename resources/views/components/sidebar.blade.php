@@ -152,6 +152,7 @@
                 ['label' => 'Catalogo Zeniith', 'href' => url('/settings/assignable-items?scope=internal'), 'disabled' => true],
             ],
         ],
+        ['key' => 'catalog', 'label' => 'Catalogo', 'icon' => 'box', 'href' => route('catalog.index'), 'active' => request()->routeIs('catalog.*'), 'permission' => 'catalog.view'],
         ...$pluginNavGroups,
         [
             'key' => 'impostazioni',
@@ -159,6 +160,7 @@
             'icon' => 'cog',
             'children' => [
                 ['label' => 'Posizioni sedi', 'href' => route('settings.customer-site-positions.index'), 'active' => request()->routeIs('settings.customer-site-positions.*'), 'permission' => 'site_positions.view'],
+                ['label' => 'Aliquote IVA', 'href' => route('settings.tax-rates.index'), 'active' => request()->routeIs('settings.tax-rates.*'), 'permission' => 'tax_rates.edit'],
                 ['label' => 'Numerazioni', 'href' => route('settings.sequences.index'), 'active' => request()->routeIs('settings.sequences.*'), 'permission' => 'sequences.edit'],
                 ['label' => 'Magazzino apparati', 'href' => route('assets.index'), 'active' => request()->routeIs('assets.*'), 'permission' => 'assets.view'],
                 ['label' => 'FreeRADIUS', 'href' => $safeRoute('settings.freeradius'), 'active' => request()->routeIs('settings.freeradius'), 'permission' => 'freeradius_settings.view'],
