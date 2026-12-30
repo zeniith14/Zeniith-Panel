@@ -4,12 +4,16 @@ namespace Modules\Communications;
 
 use App\Events\CallRecorded;
 use App\Support\CustomerExtensions\CustomerExtensionRegistry;
+use App\Support\CustomerRecord\CustomerRecordRegistry;
+use App\Support\Documents\DocumentLinkRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Communications\Console\FetchMail;
 use Modules\Communications\Listeners\LogCall;
 use Modules\Communications\Support\CommunicationCustomerExtension;
+use Modules\Communications\Support\CommunicationCustomerRecord;
+use Modules\Communications\Support\ConversationLinkTarget;
 
 class CommunicationsServiceProvider extends ServiceProvider
 {
@@ -25,5 +29,7 @@ class CommunicationsServiceProvider extends ServiceProvider
 
         Event::listen(CallRecorded::class, LogCall::class);
         $this->app->make(CustomerExtensionRegistry::class)->register(CommunicationCustomerExtension::class);
+        $this->app->make(CustomerRecordRegistry::class)->register(CommunicationCustomerRecord::class);
+        $this->app->make(DocumentLinkRegistry::class)->register(new ConversationLinkTarget);
     }
 }

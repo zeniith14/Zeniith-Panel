@@ -1,0 +1,51 @@
+{
+    "name": "Pranzi",
+    "description": "Menu del giorno, ordini dei colleghi entro un orario e conto di ciascuno.",
+    "icon": "list",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Pranzi",
+            "route": "lunch.index",
+            "active": "lunch.*",
+            "permission": "lunch.order"
+        }
+    ],
+    "permissions": {
+        "lunch": {
+            "label": "Pranzi",
+            "actions": {
+                "order": "Ordinare il pranzo",
+                "manage": "Scrivere il menu e vedere tutti gli ordini"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "lunch.order",
+            "lunch.manage"
+        ],
+        "responsabile_vendite": [
+            "lunch.order"
+        ],
+        "venditore": [
+            "lunch.order"
+        ],
+        "marketing": [
+            "lunch.order"
+        ],
+        "tecnico": [
+            "lunch.order"
+        ],
+        "assistenza": [
+            "lunch.order"
+        ],
+        "magazzino": [
+            "lunch.order"
+        ],
+        "capo_progetto": [
+            "lunch.order"
+        ]
+    }
+}

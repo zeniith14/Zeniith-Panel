@@ -1,0 +1,30 @@
+{
+    "name": "Acquisti",
+    "description": "Fornitori, ordini ai fornitori e ricezione della merce in magazzino.",
+    "icon": "receipt",
+    "area": "magazzino",
+    "default": false,
+    "menu": [
+        { "label": "Acquisti", "route": "purchasing.orders.index", "active": "purchasing.orders.*", "permission": "purchases.view" },
+        { "label": "Richieste di acquisto", "route": "purchasing.requests.index", "active": "purchasing.requests.*", "permission": "purchases.request" },
+        { "label": "Fornitori", "route": "purchasing.suppliers.index", "active": "purchasing.suppliers.*", "permission": "purchases.view" }
+    ],
+    "permissions": {
+        "purchases": {
+            "label": "Acquisti",
+            "actions": {
+                "view": "Vedere fornitori e ordini",
+                "edit": "Gestire fornitori e ordini",
+                "receive": "Ricevere la merce",
+                "request": "Chiedere un acquisto"
+            }
+        }
+    },
+    "roles": {
+        "magazzino": ["purchases.view", "purchases.edit", "purchases.receive", "purchases.request"],
+        "tecnico": ["purchases.request"],
+        "assistenza": ["purchases.request"],
+        "capo_progetto": ["purchases.request"],
+        "amministrazione": ["purchases.view"]
+    }
+}

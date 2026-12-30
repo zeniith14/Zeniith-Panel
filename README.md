@@ -85,7 +85,11 @@ pacchetto installato con Composer perché compaia nell'elenco.
 ```
 
 `default` indica se è già selezionato nel wizard, `icon` è un nome tra quelli di
-`resources/views/components/icon.blade.php`. `permissions` e `menu` sono facoltativi.
+`resources/views/components/icon.blade.php`. `permissions`, `menu`, `area` e `roles` sono facoltativi. `area` dice sotto quale voce del menu laterale compaiono le pagine del plugin: `clienti`, `vendite`, `amministrazione`, `assistenza`, `magazzino`, `progetti`, `personale`, `comunicazioni` o `marketing`; senza, finiscono in "Altro".
+
+`roles` aggiunge permessi del plugin ai ruoli pronti di **Ruoli e permessi**,
+per chiave del ruolo (le chiavi sono in `app/Support/Roles/RoleTemplates.php`):
+`"roles": { "assistenza": ["helpdesk.view"] }`.
 
 ## Requisiti
 

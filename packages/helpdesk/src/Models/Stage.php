@@ -35,6 +35,17 @@ class Stage extends Model
         return self::query()->where('category', $category)->orderBy('position')->orderBy('id')->firstOrFail();
     }
 
+    /** Come si chiama per il cliente: i nomi delle colonne sono interni. */
+    public function customerLabel(): string
+    {
+        return match ($this->category) {
+            'open' => 'In lavorazione',
+            'waiting' => 'Aspettiamo una tua risposta',
+            'done' => 'Risolta',
+            default => 'Annullata',
+        };
+    }
+
     public function isClosed(): bool
     {
         return ! in_array($this->category, self::ACTIVE, true);

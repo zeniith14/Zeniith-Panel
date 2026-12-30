@@ -1,0 +1,42 @@
+{
+    "name": "Produzione",
+    "description": "Distinte base, ordini di produzione, lavorazioni, scarico dei componenti e carico del prodotto finito.",
+    "icon": "building",
+    "area": "magazzino",
+    "default": false,
+    "menu": [
+        {
+            "label": "Produzione",
+            "route": "manufacturing.index",
+            "active": "manufacturing.*",
+            "permission": "manufacturing.view"
+        }
+    ],
+    "permissions": {
+        "manufacturing": {
+            "label": "Produzione",
+            "actions": {
+                "view": "Vedere ordini e distinte",
+                "produce": "Creare e lavorare gli ordini di produzione",
+                "manage": "Gestire le distinte base"
+            }
+        }
+    },
+    "roles": {
+        "magazzino": [
+            "manufacturing.view",
+            "manufacturing.produce"
+        ],
+        "tecnico": [
+            "manufacturing.view",
+            "manufacturing.produce"
+        ],
+        "amministrazione": [
+            "manufacturing.view",
+            "manufacturing.manage"
+        ],
+        "capo_progetto": [
+            "manufacturing.view"
+        ]
+    }
+}

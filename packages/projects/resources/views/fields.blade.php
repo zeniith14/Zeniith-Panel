@@ -20,4 +20,5 @@
 <label class="text-sm">Inizio<input type="date" name="start_date" value="{{ old('start_date', $project?->start_date?->toDateString()) }}" class="{{ $input }}"></label>
 <label class="text-sm">Consegna<input type="date" name="due_date" value="{{ old('due_date', $project?->due_date?->toDateString()) }}" class="{{ $input }}"></label>
 <label class="text-sm">Ordine o contratto (numero)<input name="document_number" maxlength="100" value="{{ old('document_number', $project?->document?->number) }}" placeholder="ORD-..., CTR-..." class="{{ $input }}"></label>
+<label class="text-sm">Prezzo orario (IVA esclusa)<input type="number" step="0.01" min="0" name="hourly_rate" value="{{ old('hourly_rate', $project?->hourly_rate) }}" class="{{ $input }}"></label>
 <label class="text-sm md:col-span-2">Descrizione<textarea name="description" rows="2" maxlength="5000" class="{{ $input }}">{{ old('description', $project?->description) }}</textarea></label>

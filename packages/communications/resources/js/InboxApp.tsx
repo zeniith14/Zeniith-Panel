@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { FAST } from '../../../../resources/js/shared/motion';
 import { Button, FIELD, FOCUS, INPUT, Skeleton } from '../../../../resources/js/shared/ui';
 import { ApiError, request } from './api';
-import type { Config, Conversation, Summary } from './types';
+import type { CannedResponse, Config, Conversation, Summary } from './types';
 
 const POLL_MS = 15000;
 
@@ -11,13 +11,12 @@ const when = (date: string | null) => (date ? new Intl.DateTimeFormat('it-IT', {
 
 export function InboxApp({ config }: { config: Config }) {
     const [list, setList] = useState<Summary[] | null>(null);
-    const [filters, setFilters] = useState({ channel: '', status: 'open' });
+    const [filters, setFilters] = useState({ channel: '', status: 'open', q: '', unread: '' });
     const [openId, setOpenId] = useState<number | null>(config.open);
     const [current, setCurrent] = useState<Conversation | null>(null);
     const [writing, setWriting] = useState(false);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
-    // La risposta di una conversazione lasciata non deve coprire quella aperta.
     const wanted = useRef(openId);
     wanted.current = openId;
 
@@ -39,7 +38,6 @@ export function InboxApp({ config }: { config: Config }) {
 
     useEffect(() => {
         void load();
-        // Con la scheda nascosta non si chiede niente al server.
         const tick = () => document.visibilityState === 'visible' && void load();
         const timer = window.setInterval(tick, POLL_MS);
         document.addEventListener('visibilitychange', tick);
@@ -94,6 +92,22 @@ export function InboxApp({ config }: { config: Config }) {
                         </option>
                     ))}
                 </select>
+                <input
+                    type="search"
+                    aria-label="Cerca conversazioni"
+                    placeholder="Cerca oggetto, cliente, testo…"
+                    value={filters.q}
+                    onChange={(event) => setFilters({ ...filters, q: event.target.value })}
+                    className={`${FIELD} min-w-52`}
+                />
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-1.5 text-xs text-ink-700">
+                    <input
+                        type="checkbox"
+                        checked={filters.unread === '1'}
+                        onChange={(event) => setFilters({ ...filters, unread: event.target.checked ? '1' : '' })}
+                    />
+                    Solo non lette
+                </label>
                 {config.canReply && (
                     <Button
                         variant="primary"
@@ -225,7 +239,17 @@ export function InboxApp({ config }: { config: Config }) {
                                     </li>
                                 ))}
                             </ol>
-                            {config.canReply && <Reply key={current.id} canAnswer={current.can_answer} busy={busy} onSend={(body, note) => act(`/conversations/${current.id}/messages`, 'POST', { body, note })} />}
+                            {config.canReply && (
+                                <Reply
+                                    key={current.id}
+                                    canAnswer={current.can_answer}
+                                    busy={busy}
+                                    customerName={current.customer ?? current.contact ?? 'Cliente'}
+                                    operatorName={config.currentUser ?? ''}
+                                    cannedResponses={config.cannedResponses ?? []}
+                                    onSend={(body, note) => act(`/conversations/${current.id}/messages`, 'POST', { body, note })}
+                                />
+                            )}
                         </motion.div>
                     )}
                 </section>
@@ -234,9 +258,30 @@ export function InboxApp({ config }: { config: Config }) {
     );
 }
 
-function Reply({ canAnswer, busy, onSend }: { canAnswer: boolean; busy: boolean; onSend: (body: string, note: boolean) => Promise<boolean> }) {
+function Reply({
+    canAnswer,
+    busy,
+    customerName,
+    operatorName,
+    cannedResponses,
+    onSend,
+}: {
+    canAnswer: boolean;
+    busy: boolean;
+    customerName: string;
+    operatorName: string;
+    cannedResponses: CannedResponse[];
+    onSend: (body: string, note: boolean) => Promise<boolean>;
+}) {
     const [body, setBody] = useState('');
     const [note, setNote] = useState(!canAnswer);
+
+    const insertCanned = (id: string) => {
+        const found = cannedResponses.find((item) => String(item.id) === id);
+        if (!found) return;
+        const expanded = found.body.split('{cliente}').join(customerName).split('{operatore}').join(operatorName);
+        setBody((prev) => (prev ? `${prev}\n${expanded}` : expanded));
+    };
 
     return (
         <form
@@ -246,6 +291,26 @@ function Reply({ canAnswer, busy, onSend }: { canAnswer: boolean; busy: boolean;
             }}
             className="space-y-2"
         >
+            {cannedResponses.length > 0 && (
+                <div className="flex items-center gap-2">
+                    <select
+                        aria-label="Inserisci risposta rapida"
+                        className={FIELD}
+                        value=""
+                        onChange={(event) => {
+                            insertCanned(event.target.value);
+                            event.target.value = '';
+                        }}
+                    >
+                        <option value="">Inserisci risposta rapida…</option>
+                        {cannedResponses.map((cr) => (
+                            <option key={cr.id} value={cr.id}>
+                                /{cr.shortcut} — {cr.title}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
             <textarea aria-label={note ? 'Nota interna' : 'Risposta'} required maxLength={20000} rows={3} value={body} onChange={(event) => setBody(event.target.value)} className={INPUT} />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-2 text-sm">

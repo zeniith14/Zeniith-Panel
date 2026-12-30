@@ -1,20 +1,23 @@
 import { motion } from 'motion/react';
 import { memo, useState } from 'react';
+import { dueState, formatDue } from '../../../../resources/js/shared/dates';
 import { daysInStage, formatDay, formatDays, formatEuro, initials, isOverdue, isStale, sumValue } from './format';
 import { FAST } from './motion';
-import { OPEN_STAGES, STAGES, STAGE_FILL, STAGE_LABEL, isOpen, type Lead, type Stage } from './types';
+import { useStages } from './stages';
+import { isOpen, type Lead, type Stage } from './types';
 import { FOCUS, Skeleton } from './ui';
 
 const GRID = 'grid auto-cols-[minmax(200px,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2';
 const COLUMN = 'flex min-w-0 flex-col rounded-xl border bg-ink-100/50';
 
-const EMPTY: Record<Stage, string> = {
-    new: 'I lead appena creati arrivano qui.',
-    qualified: 'Trascina qui i lead con un interesse confermato.',
-    proposal: 'Trascina qui i lead a cui hai inviato un’offerta.',
-    won: 'Qui restano i lead convertiti in clienti.',
-    lost: 'Qui restano i lead chiusi senza accordo.',
+const emptyText = (stage: Stage, first: boolean): string => {
+    if (stage === 'won') return 'Qui restano i lead convertiti in clienti.';
+    if (stage === 'lost') return 'Qui restano i lead chiusi senza accordo.';
+
+    return first ? 'I lead appena creati arrivano qui.' : 'Trascina qui i lead arrivati a questa fase.';
 };
+
+const TODO_STYLE = { overdue: 'text-critical-600', today: 'text-warning-600', planned: 'text-ink-500' };
 
 const Card = memo(function Card({ lead, draggable, onOpen }: { lead: Lead; draggable: boolean; onOpen: (id: number) => void }) {
     const overdue = isOverdue(lead);
@@ -35,6 +38,11 @@ const Card = memo(function Card({ lead, draggable, onOpen }: { lead: Lead; dragg
         >
             <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-semibold text-ink-900">{lead.company_name}</span>
+                {lead.priority > 0 && (
+                    <span className="shrink-0 text-xs text-warning-600" aria-label={`Priorità ${lead.priority} su 3`}>
+                        {'★'.repeat(lead.priority)}
+                    </span>
+                )}
                 {lead.owner && (
                     <span title={`Responsabile: ${lead.owner.name}`} className="shrink-0 text-xs font-medium text-ink-500">
                         <span aria-hidden="true">{initials(lead.owner.name)}</span>
@@ -50,7 +58,7 @@ const Card = memo(function Card({ lead, draggable, onOpen }: { lead: Lead; dragg
             </span>
             {isOpen(lead) && (
                 <span className="mt-1.5 flex items-center justify-between gap-2 whitespace-nowrap text-xs text-ink-500">
-                    <span title={`In questo stadio ${formatDays(days)}`} className={stale ? 'font-medium text-warning-600' : ''}>
+                    <span title={`In questa fase ${formatDays(days)}`} className={stale ? 'font-medium text-warning-600' : ''}>
                         {days === 0 ? 'Arrivato oggi' : `${stale ? 'Fermo' : 'Qui'} da ${days} g`}
                     </span>
                     {lead.expected_close_date && (
@@ -59,6 +67,11 @@ const Card = memo(function Card({ lead, draggable, onOpen }: { lead: Lead; dragg
                             {formatDay(lead.expected_close_date)}
                         </span>
                     )}
+                </span>
+            )}
+            {isOpen(lead) && lead.next_todo && (
+                <span className={`mt-1 block truncate text-xs font-medium ${TODO_STYLE[dueState(lead.next_todo.due_date)]}`}>
+                    {formatDue(lead.next_todo.due_date)}: {lead.next_todo.summary}
                 </span>
             )}
         </button>
@@ -76,18 +89,19 @@ interface BoardProps {
 export function Board({ leads, canEdit, movedId, onOpen, onDrop }: BoardProps) {
     const [over, setOver] = useState<Stage | null>(null);
     const openValue = sumValue(leads.filter(isOpen));
+    const stages = useStages();
 
     return (
         <div className={GRID}>
-            {STAGES.map((stage) => {
-                const column = leads.filter((lead) => lead.stage === stage);
+            {stages.all.map(({ key: stage, kind, name }, index) => {
+                const column = leads.filter((lead) => lead.stage === stage).sort((a, b) => b.priority - a.priority);
                 const value = sumValue(column);
-                const share = OPEN_STAGES.includes(stage) && openValue > 0 ? value / openValue : 0;
+                const share = kind === 'open' && openValue > 0 ? value / openValue : 0;
 
                 return (
                     <section
                         key={stage}
-                        aria-label={`${STAGE_LABEL[stage]}, ${column.length} lead`}
+                        aria-label={`${name}, ${column.length} lead`}
                         onDragOver={(event) => {
                             if (!canEdit) return;
                             event.preventDefault();
@@ -107,7 +121,7 @@ export function Board({ leads, canEdit, movedId, onOpen, onDrop }: BoardProps) {
                         <header className="px-3 pt-2.5">
                             <div className="flex items-baseline justify-between gap-2">
                                 <h2 className="text-sm font-semibold text-ink-900">
-                                    {STAGE_LABEL[stage]} <span className="font-normal tabular-nums text-ink-500">{column.length}</span>
+                                    {name} <span className="font-normal tabular-nums text-ink-500">{column.length}</span>
                                 </h2>
                                 <span className="text-sm font-semibold tabular-nums text-ink-800">{formatEuro(value)}</span>
                             </div>
@@ -117,8 +131,8 @@ export function Board({ leads, canEdit, movedId, onOpen, onDrop }: BoardProps) {
                                 title={share ? `${Math.round(share * 100)}% del valore in trattativa` : undefined}
                             >
                                 <div
-                                    className={`h-full origin-left transition-transform duration-200 motion-reduce:transition-none ${STAGE_FILL[stage]}`}
-                                    style={{ transform: `scaleX(${OPEN_STAGES.includes(stage) ? share : column.length ? 1 : 0})` }}
+                                    className={`h-full origin-left transition-transform duration-200 motion-reduce:transition-none ${stages.fill(stage)}`}
+                                    style={{ transform: `scaleX(${kind === 'open' ? share : column.length ? 1 : 0})` }}
                                 />
                             </div>
                         </header>
@@ -135,7 +149,7 @@ export function Board({ leads, canEdit, movedId, onOpen, onDrop }: BoardProps) {
                                     <li key={lead.id}>{card}</li>
                                 );
                             })}
-                            {column.length === 0 && <li className="px-1 py-2 text-xs text-ink-600">{EMPTY[stage]}</li>}
+                            {column.length === 0 && <li className="px-1 py-2 text-xs text-ink-600">{emptyText(stage, index === 0)}</li>}
                         </ul>
                     </section>
                 );

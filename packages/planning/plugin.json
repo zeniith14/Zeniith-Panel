@@ -1,0 +1,25 @@
+{
+    "name": "Pianificazione",
+    "description": "Turni delle persone e carico della settimana, con ordini di lavoro e appuntamenti.",
+    "icon": "users",
+    "area": "progetti",
+    "default": false,
+    "menu": [
+        { "label": "Pianificazione", "route": "planning.index", "active": "planning.*", "permission": "planning.view" }
+    ],
+    "permissions": {
+        "planning": {
+            "label": "Pianificazione",
+            "actions": {
+                "view": "Vedere i propri turni",
+                "view_team": "Vedere quelli della squadra",
+                "view_all": "Vedere tutti",
+                "edit": "Assegnare i turni"
+            }
+        }
+    },
+    "roles": {
+        "tecnico": ["planning.view"],
+        "assistenza": ["planning.view", "planning.view_team"]
+    }
+}

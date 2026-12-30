@@ -1,3 +1,4 @@
+import { dueState } from '../../../../resources/js/shared/dates';
 import type { Lead } from './types';
 import { isOpen } from './types';
 
@@ -55,5 +56,12 @@ export const initials = (name: string): string =>
         .slice(0, 2)
         .map((word) => word[0]?.toUpperCase() ?? '')
         .join('');
+
+/** Valore per probabilità della fase: quanto ci si può aspettare. */
+export const weightedValue = (leads: Lead[], probability: (stage: string) => number): number =>
+    leads.reduce((sum, lead) => sum + ((lead.estimated_value ?? 0) * probability(lead.stage)) / 100, 0);
+
+/** Da chiamare o seguire: la prossima attività è oggi o è già passata. */
+export const isDue = (lead: Lead): boolean => isOpen(lead) && lead.next_todo !== null && dueState(lead.next_todo.due_date) !== 'planned';
 
 export const sumValue = (leads: Lead[]): number => leads.reduce((sum, lead) => sum + (lead.estimated_value ?? 0), 0);

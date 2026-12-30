@@ -35,13 +35,6 @@ return [
         ],
     ],
 
-    // Token bearer statico per gli endpoint /api/audit/*, consumato dal bot
-    // Python "audit-centralizzato" (Zabbix + OSINT). Segreto indipendente
-    // da quelli degli altri script: non condividono credenziali.
-    'audit_ingest' => [
-        'token' => env('AUDIT_INGEST_TOKEN'),
-    ],
-
     // Assistente vocale AI (GUI-CHIAMATE): token bearer statico per gli
     // endpoint /api/voice/*, più tipologia e assegnatario dei ticket che apre.
     // La tipologia deve esistere tra quelle configurate nell'assistenza.

@@ -13,5 +13,8 @@
                 "credentials_manage": "Ruotare credenziali PPPoE"
             }
         }
+    },
+    "roles": {
+        "assistenza": ["services.view"]
     }
 }

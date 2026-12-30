@@ -7,12 +7,20 @@
         "leads": {
             "label": "Pipeline commerciale (lead)",
             "actions": {
-                "view": "Vedere la pipeline",
+                "view": "Aprire la pipeline e vedere i propri lead",
+                "view_team": "Vedere anche i lead della squadra",
+                "view_all": "Vedere i lead di tutti",
                 "create": "Creare lead",
                 "edit": "Modificare, cambiare stadio e aggiungere note",
                 "convert": "Convertire un lead in cliente",
-                "delete": "Eliminare (solo se non ancora convertito)"
+                "delete": "Eliminare (solo se non ancora convertito)",
+                "configure": "Configurare le fasi di vendita"
             }
         }
+    },
+    "roles": {
+        "venditore": ["leads.view", "leads.create", "leads.edit", "leads.convert"],
+        "responsabile_vendite": ["leads.view", "leads.view_team", "leads.create", "leads.edit", "leads.convert", "leads.delete", "leads.configure"],
+        "marketing": ["leads.view", "leads.view_all", "leads.create", "leads.edit"]
     }
 }

@@ -1,0 +1,51 @@
+{
+    "name": "Competenze e valutazioni",
+    "description": "Competenze di ogni persona con il livello, e colloqui di valutazione con autovalutazione e obiettivi.",
+    "icon": "trending-up",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Competenze",
+            "route": "talent.index",
+            "active": "talent.*",
+            "permission": "talent.self"
+        }
+    ],
+    "permissions": {
+        "talent": {
+            "label": "Competenze e valutazioni",
+            "actions": {
+                "self": "Vedere le proprie competenze e compilare l'autovalutazione",
+                "manage": "Gestire competenze e valutazioni di tutti"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "talent.self",
+            "talent.manage"
+        ],
+        "responsabile_vendite": [
+            "talent.self"
+        ],
+        "venditore": [
+            "talent.self"
+        ],
+        "marketing": [
+            "talent.self"
+        ],
+        "tecnico": [
+            "talent.self"
+        ],
+        "assistenza": [
+            "talent.self"
+        ],
+        "magazzino": [
+            "talent.self"
+        ],
+        "capo_progetto": [
+            "talent.self"
+        ]
+    }
+}

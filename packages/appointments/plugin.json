@@ -1,0 +1,27 @@
+{
+    "name": "Appuntamenti",
+    "description": "Calendario degli appuntamenti e pagina dove il cliente prenota da solo.",
+    "icon": "clock",
+    "area": "clienti",
+    "default": false,
+    "menu": [
+        { "label": "Appuntamenti", "route": "appointments.index", "active": "appointments.*", "permission": "appointments.view" }
+    ],
+    "permissions": {
+        "appointments": {
+            "label": "Appuntamenti",
+            "actions": {
+                "view": "Vedere i propri",
+                "view_team": "Vedere quelli della squadra",
+                "view_all": "Vedere tutti",
+                "edit": "Fissare e annullare",
+                "configure": "Configurare tipi e orari"
+            }
+        }
+    },
+    "roles": {
+        "venditore": ["appointments.view", "appointments.view_team", "appointments.edit"],
+        "assistenza": ["appointments.view", "appointments.view_all", "appointments.edit"],
+        "tecnico": ["appointments.view"]
+    }
+}

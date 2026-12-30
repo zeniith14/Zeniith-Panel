@@ -1,0 +1,22 @@
+{
+    "name": "panel/signatures",
+    "description": "Plugin di firma elettronica documenti: richieste multifirmatario, pagina pubblica con firma disegnata o digitata, audit trail e certificato PDF archiviato nei Documenti.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Signatures\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Signatures\\SignaturesServiceProvider"
+            ]
+        }
+    }
+}

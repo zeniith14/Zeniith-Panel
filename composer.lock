@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6fa266fcee09b43de90f63ec8704b468",
+    "content-hash": "0109abbc9ec0e5b9505b891cc3e6ccbc",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -2939,8 +2939,41 @@
             "published-time": "2026-11-07T04:01:24+00:00"
         },
         {
+            "name": "panel/accounting",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/accounting",
+                "reference": "d525bac2ac032e7095f941b9c63e3870562310db"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Accounting\\AccountingServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Accounting\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Contabilità.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "panel/analytics",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/analytics",
@@ -2976,12 +3009,112 @@
             }
         },
         {
+            "name": "panel/appointments",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/appointments",
+                "reference": "9a5eef7580dcc8dfaeb31d5621ce15d27a48dae3"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Appointments\\AppointmentsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Appointments\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Appuntamenti: tipi di appuntamento, prenotazione online e calendario.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/approvals",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/approvals",
+                "reference": "8901618900fc6f33a7016e5a51ccb1345fd972d6"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Approvals\\ApprovalsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Approvals\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Approvazioni.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/attendance",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/attendance",
+                "reference": "dd1e2a6d47cd001c07d5b917f22d2ba40cfe220a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Attendance\\AttendanceServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Attendance\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Presenze.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "panel/billing",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/billing",
-                "reference": "dbcc8c4ef91eba5aceeded5cf0f101d8fde2c1ce"
+                "reference": "8bacb77e735357a79c440e1805fc064439cee92a"
             },
             "require": {
                 "illuminate/support": "^12.0|^13.0",
@@ -3004,18 +3137,18 @@
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Plugin di fatturazione interna: scadenziario clienti (fatture/pagamenti tracciati solo internamente, non e-fattura/SDI - Danea resta il sistema contabile fiscale).",
+            "description": "Plugin di fatturazione interna: scadenziario clienti (fatture/pagamenti numerazione configurabile, senza invio allo SDI).",
             "transport-options": {
                 "relative": true
             }
         },
         {
-            "name": "panel/crm-pipeline",
-            "version": "dev-lavoro",
+            "name": "panel/calendar",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/crm-pipeline",
-                "reference": "89fe40f21fcb634a6b18fa5482b87aeb9a78dda2"
+                "url": "packages/calendar",
+                "reference": "9d55c021f8ec2a110880480e52ef6e43bbe195ab"
             },
             "require": {
                 "illuminate/support": "^12.0|^13.0",
@@ -3025,198 +3158,26 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "Modules\\CrmPipeline\\CrmPipelineServiceProvider"
+                        "Modules\\Calendar\\CalendarServiceProvider"
                     ]
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Modules\\CrmPipeline\\": "src/",
-                    "Database\\Factories\\": "database/factories/"
+                    "Modules\\Calendar\\": "src/"
                 }
             },
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Plugin di pipeline commerciale: lead/opportunita pre-vendita con stadi (nuovo, qualificato, proposta, vinto, perso), timeline attivita e conversione in cliente.",
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "panel/danea-sync",
-            "version": "dev-lavoro",
-            "dist": {
-                "type": "path",
-                "url": "packages/danea-sync",
-                "reference": "766f5b1d633dbfdccc35d1639f34cde5493807af"
-            },
-            "require": {
-                "illuminate/support": "^12.0|^13.0",
-                "php": "^8.4"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Modules\\DaneaSync\\DaneaSyncServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Modules\\DaneaSync\\": "src/"
-                }
-            },
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "description": "Plugin di sincronizzazione anagrafiche da Danea EasyFatt (Firebird) per il gestionale.",
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "panel/helpdesk",
-            "version": "dev-lavoro",
-            "dist": {
-                "type": "path",
-                "url": "packages/helpdesk",
-                "reference": "b8cee776ba335aa1662ac3996c53f15718f716ec"
-            },
-            "require": {
-                "directorytree/imapengine": "^1.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": "^8.4"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Modules\\Helpdesk\\HelpdeskServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Modules\\Helpdesk\\": "src/",
-                    "Database\\Factories\\": "database/factories/"
-                }
-            },
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "description": "Assistenza clienti: ticket con vista kanban ed elenco, team, stati configurabili, scadenze SLA, conversazione con note interne, attività e collegamento a ordini di lavoro.",
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "panel/isp-network",
-            "version": "dev-lavoro",
-            "dist": {
-                "type": "path",
-                "url": "packages/isp-network",
-                "reference": "245ce71ac12ec5b723e00cdf035cd838b752bb52"
-            },
-            "require": {
-                "illuminate/support": "^12.0|^13.0",
-                "php": "^8.4"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Modules\\IspNetwork\\IspNetworkServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Modules\\IspNetwork\\": "src/",
-                    "Database\\Factories\\": "database/factories/"
-                }
-            },
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "description": "Plugin di rete per ISP: infrastruttura fisica (PoP/rack/nodi/link/uplink), BRAS/RADIUS (NetworkKit, FreeRADIUS NAS) e IPAM (blocchi/subnet/indirizzi/assegnazioni IP).",
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "panel/isp-provisioning",
-            "version": "dev-lavoro",
-            "dist": {
-                "type": "path",
-                "url": "packages/isp-provisioning",
-                "reference": "d420ab357718efd160f8efca3da899ad355bdc74"
-            },
-            "require": {
-                "illuminate/support": "^12.0|^13.0",
-                "panel/isp-network": "@dev",
-                "php": "^8.4"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Modules\\IspProvisioning\\IspProvisioningServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Modules\\IspProvisioning\\": "src/",
-                    "Database\\Factories\\": "database/factories/"
-                }
-            },
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "description": "Plugin di orchestrazione servizi ISP: ciclo di vita provisioning PPPoE (job in coda + adapter di rete pluggable) e controllo live dei servizi (sessioni/traffico/ping su BRAS).",
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "panel/sales",
-            "version": "dev-lavoro",
-            "dist": {
-                "type": "path",
-                "url": "packages/sales",
-                "reference": "3eef04a52099fb3ba2b0cff3b81042acddd93b0a"
-            },
-            "require": {
-                "illuminate/support": "^12.0|^13.0",
-                "php": "^8.4"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Modules\\Sales\\SalesServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Modules\\Sales\\": "src/",
-                    "Database\\Factories\\": "database/factories/"
-                }
-            },
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+            "description": "Plugin Calendario.",
             "transport-options": {
                 "relative": true
             }
         },
         {
             "name": "panel/communications",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/communications",
@@ -3250,8 +3211,609 @@
             }
         },
         {
+            "name": "panel/crm-pipeline",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/crm-pipeline",
+                "reference": "89fe40f21fcb634a6b18fa5482b87aeb9a78dda2"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\CrmPipeline\\CrmPipelineServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\CrmPipeline\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin di pipeline commerciale: lead/opportunita pre-vendita con stadi (nuovo, qualificato, proposta, vinto, perso), timeline attivita e conversione in cliente.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/danea-sync",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/danea-sync",
+                "reference": "766f5b1d633dbfdccc35d1639f34cde5493807af"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\DaneaSync\\DaneaSyncServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\DaneaSync\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin di sincronizzazione anagrafiche da Danea EasyFatt (Firebird) per il gestionale.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/elearning",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/elearning",
+                "reference": "8db288ca74e19f4a44c5035e2e1d1006f423976b"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Elearning\\ElearningServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Elearning\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Corsi.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/events",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/events",
+                "reference": "8dc5457e72a1704f5519dd1f14ea5a8feeb9c022"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Events\\EventsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Events\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Eventi.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/fleet",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/fleet",
+                "reference": "5a1b771af3764b2c80d30f738d075006f5804668"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Fleet\\FleetServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Fleet\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Flotta.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/forum",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/forum",
+                "reference": "5a6e6fa413de24a2222169e9c67870cdc8726d1a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Forum\\ForumServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Forum\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Forum.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/helpdesk",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/helpdesk",
+                "reference": "b8cee776ba335aa1662ac3996c53f15718f716ec"
+            },
+            "require": {
+                "directorytree/imapengine": "^1.0",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Helpdesk\\HelpdeskServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Helpdesk\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Assistenza clienti: ticket con vista kanban ed elenco, team, stati configurabili, scadenze SLA, conversazione con note interne, attività e collegamento a ordini di lavoro.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/hr",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/hr",
+                "reference": "90481483ac9342e3e562e51749a551d3dc507a0a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Hr\\HrServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Hr\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Risorse Umane: anagrafica dipendenti, reparti, ferie e permessi con saldi e calendario, note spese con ricevute e rimborsi.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/isp-network",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/isp-network",
+                "reference": "245ce71ac12ec5b723e00cdf035cd838b752bb52"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\IspNetwork\\IspNetworkServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\IspNetwork\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin di rete per ISP: infrastruttura fisica (PoP/rack/nodi/link/uplink), BRAS/RADIUS (NetworkKit, FreeRADIUS NAS) e IPAM (blocchi/subnet/indirizzi/assegnazioni IP).",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/isp-provisioning",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/isp-provisioning",
+                "reference": "d420ab357718efd160f8efca3da899ad355bdc74"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "panel/isp-network": "@dev",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\IspProvisioning\\IspProvisioningServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\IspProvisioning\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin di orchestrazione servizi ISP: ciclo di vita provisioning PPPoE (job in coda + adapter di rete pluggable) e controllo live dei servizi (sessioni/traffico/ping su BRAS).",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/knowledge",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/knowledge",
+                "reference": "d8a8f3cfb975dc38a37d81216c2366c0c2fae256"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Knowledge\\KnowledgeServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Knowledge\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Knowledge: base di conoscenza aziendale gerarchica con spazi interni o pubblici, revisioni, ricerca full-text e feedback.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/livechat",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/livechat",
+                "reference": "0592c3944bc5ce36a736c87875c0b32e55dfc1c7"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Livechat\\LivechatServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Livechat\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Live chat.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/lunch",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/lunch",
+                "reference": "11ed187f727064c3f14115f692be218ba20830a8"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Lunch\\LunchServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Lunch\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Pranzi.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/maintenance",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/maintenance",
+                "reference": "9170fc1ea28850ac45a6e1037eb9e8c9bb791c71"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Maintenance\\MaintenanceServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Maintenance\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Manutenzione.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/manufacturing",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/manufacturing",
+                "reference": "63aaf59524e4d63fc9a4731921584d1a8ea120d2"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Manufacturing\\ManufacturingServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Manufacturing\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Produzione.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/marketing",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/marketing",
+                "reference": "6481b4798787b38fc3874acb1e00ab3d7503f7f6"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Marketing\\MarketingServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Marketing\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Email Marketing: liste contatti con import da Clienti, modelli email, campagne con invio test, tracking aperture/click, UTM e disiscrizione GDPR.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/planning",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/planning",
+                "reference": "9129f9cd34839ca4f51de7904e295c12dfe4cb7d"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Planning\\PlanningServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Planning\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Pianificazione: turni e carico della settimana.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/pos",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pos",
+                "reference": "bb1ff3e5f3ed1ce4ad0028239ef543c1f9213407"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Pos\\PosServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Pos\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Punto vendita.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "panel/projects",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/projects",
@@ -3284,12 +3846,12 @@
             }
         },
         {
-            "name": "panel/warehouse",
-            "version": "dev-lavoro",
+            "name": "panel/purchasing",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/warehouse",
-                "reference": "234332cb2263dfab24fb6e0bb775920e1ab0b0cd"
+                "url": "packages/purchasing",
+                "reference": "a18b48ec24bed0e6221169d8cf400b6b1bd74b13"
             },
             "require": {
                 "illuminate/support": "^12.0|^13.0",
@@ -3299,27 +3861,259 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "Modules\\Warehouse\\WarehouseServiceProvider"
+                        "Modules\\Purchasing\\PurchasingServiceProvider"
                     ]
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Modules\\Warehouse\\": "src/",
+                    "Modules\\Purchasing\\": "src/",
                     "Database\\Factories\\": "database/factories/"
                 }
             },
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Plugin Magazzino: giacenze, movimenti e numeri seriali.",
+            "description": "Plugin Acquisti: fornitori, ordini ai fornitori e ricezione della merce.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/quality",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/quality",
+                "reference": "521f24a217b05298833a72a2fd5cce12ddaf0b8f"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Quality\\QualityServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Quality\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Qualità.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/recruitment",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/recruitment",
+                "reference": "8c94889baa618e6b671ca5a849ea0ffb4e4e56a7"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Recruitment\\RecruitmentServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Recruitment\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Selezione del personale.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/rental",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/rental",
+                "reference": "0532f652213c2b4ef824d054bd53878f87f6ba78"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Rental\\RentalServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Rental\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Noleggio.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/repairs",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/repairs",
+                "reference": "efe534c4bca091fbf69bad96ac1218e16b07d0c0"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Repairs\\RepairsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Repairs\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Riparazioni.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/sales",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/sales",
+                "reference": "3eef04a52099fb3ba2b0cff3b81042acddd93b0a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Sales\\SalesServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Sales\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Vendite: listini, gruppi di clienti e accettazione online di preventivi e contratti.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/shop",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/shop",
+                "reference": "b29891f39c8f3d947ecc4603c52ea09fe486dcd5"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Shop\\ShopServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Shop\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Negozio online.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/signatures",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/signatures",
+                "reference": "580b28bf6c3348829aa1c5e971e87bb7a12b73ec"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Signatures\\SignaturesServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Signatures\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin di firma elettronica documenti: richieste multifirmatario, pagina pubblica con firma disegnata o digitata, audit trail e certificato PDF archiviato nei Documenti.",
             "transport-options": {
                 "relative": true
             }
         },
         {
             "name": "panel/subscriptions",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/subscriptions",
@@ -3352,8 +4146,107 @@
             }
         },
         {
+            "name": "panel/surveys",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/surveys",
+                "reference": "33e93be5670f616f88a525e5f83d3dd08cd6695a"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Surveys\\SurveysServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Surveys\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Sondaggi.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/talent",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/talent",
+                "reference": "92cb4d8a6d832b90700800e2d8671d0a8a544fc0"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Talent\\TalentServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Talent\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Competenze e valutazioni.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/todo",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/todo",
+                "reference": "cd59d6f4920d5e7095e2bb561ea6b2d74a1cc3e6"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Todo\\TodoServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Todo\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Da fare.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "panel/voip-ucm",
-            "version": "dev-lavoro",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/voip-ucm",
@@ -3380,6 +4273,73 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "Plugin di integrazione col centralino Grandstream UCM (telefonia) di una sede: configurazione CDR API, mappatura interno->dipendente e statistiche chiamate per il report mensile.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/warehouse",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/warehouse",
+                "reference": "234332cb2263dfab24fb6e0bb775920e1ab0b0cd"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Warehouse\\WarehouseServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Warehouse\\": "src/",
+                    "Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Magazzino: giacenze, movimenti e numeri seriali.",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "panel/website",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/website",
+                "reference": "4c013fe195b0d5a8f1505b864567a8b2a9e911da"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Website\\WebsiteServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Website\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "Plugin Sito web.",
             "transport-options": {
                 "relative": true
             }
@@ -10587,19 +11547,48 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "panel/accounting": 20,
         "panel/analytics": 20,
+        "panel/appointments": 20,
+        "panel/approvals": 20,
+        "panel/attendance": 20,
         "panel/billing": 20,
+        "panel/calendar": 20,
+        "panel/communications": 20,
         "panel/crm-pipeline": 20,
         "panel/danea-sync": 20,
+        "panel/elearning": 20,
+        "panel/events": 20,
+        "panel/fleet": 20,
+        "panel/forum": 20,
         "panel/helpdesk": 20,
+        "panel/hr": 20,
         "panel/isp-network": 20,
         "panel/isp-provisioning": 20,
-        "panel/sales": 20,
-        "panel/communications": 20,
+        "panel/knowledge": 20,
+        "panel/livechat": 20,
+        "panel/lunch": 20,
+        "panel/maintenance": 20,
+        "panel/manufacturing": 20,
+        "panel/marketing": 20,
+        "panel/planning": 20,
+        "panel/pos": 20,
         "panel/projects": 20,
-        "panel/warehouse": 20,
+        "panel/purchasing": 20,
+        "panel/quality": 20,
+        "panel/recruitment": 20,
+        "panel/rental": 20,
+        "panel/repairs": 20,
+        "panel/sales": 20,
+        "panel/shop": 20,
+        "panel/signatures": 20,
         "panel/subscriptions": 20,
-        "panel/voip-ucm": 20
+        "panel/surveys": 20,
+        "panel/talent": 20,
+        "panel/todo": 20,
+        "panel/voip-ucm": 20,
+        "panel/warehouse": 20,
+        "panel/website": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

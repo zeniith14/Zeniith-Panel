@@ -2,6 +2,7 @@
 
 namespace Modules\Subscriptions\Http\Controllers;
 
+use App\Contracts\InvoiceDelivery;
 use App\Contracts\InvoiceDrafter;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
@@ -9,11 +10,13 @@ use App\Support\Sales\LineBuilder;
 use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Modules\Subscriptions\Http\Requests\SubscriptionRequest;
 use Modules\Subscriptions\Models\Subscription;
+use Modules\Subscriptions\Models\SubscriptionRenewal;
 use Modules\Subscriptions\Support\SubscriptionLifecycle;
 use Modules\Subscriptions\Support\SubscriptionMetrics;
 
@@ -35,7 +38,22 @@ class SubscriptionController extends Controller
                 ->paginate(25)->withQueryString(),
             'metrics' => $metrics->summary(),
             'filters' => $filters,
+            'unpaid' => $this->unpaidRenewals(),
         ]);
+    }
+
+    /** @return Collection<int, array{renewal: SubscriptionRenewal, overdue: bool}> Rinnovi fatturati e non ancora pagati. */
+    private function unpaidRenewals(): Collection
+    {
+        if (! app()->bound(InvoiceDelivery::class)) {
+            return collect();
+        }
+
+        $unpaid = app(InvoiceDelivery::class)->unpaid(SubscriptionRenewal::query()->whereNotNull('invoice_id')->pluck('invoice_id')->all());
+
+        return SubscriptionRenewal::query()->whereIn('invoice_id', array_keys($unpaid))->with('subscription.customer')
+            ->orderBy('period_start')->get()->toBase()
+            ->map(fn (SubscriptionRenewal $renewal): array => ['renewal' => $renewal, 'overdue' => $unpaid[$renewal->invoice_id]]);
     }
 
     public function create(Request $request): View
@@ -63,7 +81,7 @@ class SubscriptionController extends Controller
                 'number' => $sequences->next('subscription'),
                 'status' => 'active',
                 'next_billing_date' => $data['start_date'],
-                'billing_anchor_day' => (int) date('j', strtotime($data['start_date'])),
+                'billing_anchor_day' => $data['align_to_calendar'] ? 1 : (int) date('j', strtotime($data['start_date'])),
                 'created_by' => $request->user()->id,
             ]);
             $subscription->saveTotals($totals);
@@ -85,6 +103,9 @@ class SubscriptionController extends Controller
             'invoices' => $subscription->renewals->whereNotNull('invoice_id')
                 ->mapWithKeys(fn ($renewal): array => [$renewal->id => $drafter?->label($renewal->invoice_id)]),
             'hasBilling' => $drafter !== null,
+            'unpaid' => app()->bound(InvoiceDelivery::class)
+                ? app(InvoiceDelivery::class)->unpaid($subscription->renewals->pluck('invoice_id')->filter()->values()->all())
+                : [],
         ]);
     }
 

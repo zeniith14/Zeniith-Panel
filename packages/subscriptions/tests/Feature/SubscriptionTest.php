@@ -10,6 +10,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Modules\Billing\Mail\InvoiceMail;
 use Modules\Billing\Models\Invoice;
 use Modules\Subscriptions\Models\Subscription;
 use Modules\Subscriptions\Support\SubscriptionMetrics;
@@ -58,6 +60,30 @@ class SubscriptionTest extends TestCase
         $this->get(route('subscriptions.edit', $subscription))->assertSee('Canone');
         $this->get(route('clients.show', $customer))->assertSee('ABB-00001');
         $this->get(route('clients.record.show', $customer))->assertSee('Abbonamento ABB-00001 rinnovato');
+    }
+
+    public function test_an_aligned_subscription_bills_the_first_period_in_proportion(): void
+    {
+        $customer = Customer::factory()->create(['status' => 'active']);
+        $this->post(route('subscriptions.store'), [
+            'customer_id' => $customer->id, 'name' => 'Canone', 'period' => 'monthly', 'start_date' => '2027-03-15',
+            'payment_days' => 30, 'notice_days' => 30, 'auto_renew' => '1', 'align_to_calendar' => '1',
+            'lines' => [['description' => 'Canone', 'quantity' => '1', 'unit_price' => '31']],
+        ])->assertSessionHasNoErrors();
+
+        $this->artisan('subscriptions:renew', ['--sync' => true])->assertSuccessful();
+
+        $subscription = Subscription::query()->sole();
+        $renewal = $subscription->renewals()->sole();
+        $this->assertSame(['17.00', '2027-03-31', '2027-04-01'], [(string) $renewal->net_total, $renewal->period_end->toDateString(), $subscription->next_billing_date->toDateString()]);
+        $this->assertSame('20.74', Invoice::query()->sole()->amount);
+
+        $this->travelTo('2027-04-01 10:00');
+        $this->artisan('subscriptions:renew', ['--sync' => true])->assertSuccessful();
+        $this->assertSame('31.00', (string) $subscription->renewals()->first()->net_total);
+
+        $quarterly = Subscription::factory()->make(['period' => 'quarterly', 'align_to_calendar' => true]);
+        $this->assertSame([45, 90], $quarterly->daysBilled(CarbonImmutable::parse('2027-02-15')));
     }
 
     public function test_the_day_of_the_month_survives_short_months(): void
@@ -137,5 +163,27 @@ class SubscriptionTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'user']));
         $this->get(route('subscriptions.index'))->assertForbidden();
         $this->post(route('subscriptions.transition', $subscription), ['action' => 'cancel'])->assertForbidden();
+    }
+
+    public function test_an_issued_renewal_invoice_is_emailed_and_stays_listed_until_paid(): void
+    {
+        Mail::fake();
+        $customer = Customer::factory()->create(['status' => 'active', 'email' => 'cliente@example.test']);
+        $data = [
+            'customer_id' => $customer->id, 'name' => 'Assistenza', 'period' => 'monthly', 'start_date' => '2027-03-15',
+            'payment_days' => 0, 'notice_days' => 30, 'auto_renew' => '1', 'auto_send' => '1',
+            'lines' => [['description' => 'Canone', 'quantity' => '1', 'unit_price' => '20']],
+        ];
+
+        $this->post(route('subscriptions.store'), $data)->assertSessionHasErrors('auto_send');
+        $this->post(route('subscriptions.store'), [...$data, 'auto_issue' => '1'])->assertSessionHasNoErrors();
+        $this->artisan('subscriptions:renew', ['--sync' => true])->assertSuccessful();
+        $this->artisan('subscriptions:renew', ['--sync' => true])->assertSuccessful();
+
+        Mail::assertSent(InvoiceMail::class, 1);
+        $this->assertSame('cliente@example.test', Invoice::query()->sole()->sent_to);
+        $this->get(route('subscriptions.index'))->assertSee('Rinnovi non ancora pagati: 1, di cui scaduti 0');
+        $this->travel(1)->days();
+        $this->get(route('subscriptions.show', Subscription::query()->sole()))->assertSee('scaduta');
     }
 }

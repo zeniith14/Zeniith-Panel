@@ -1,0 +1,31 @@
+{
+    "name": "Firma elettronica",
+    "description": "Richieste di firma sui documenti con link pubblico sicuro, firma disegnata o digitata, audit trail e certificato PDF.",
+    "icon": "edit",
+    "default": false,
+    "menu": [
+        {
+            "label": "Firme elettroniche",
+            "route": "signatures.index",
+            "active": "signatures.*",
+            "permission": "signatures.view",
+            "group": "documenti"
+        }
+    ],
+    "permissions": {
+        "signatures": {
+            "label": "Firma elettronica",
+            "actions": {
+                "view": "Vedere le richieste di firma e i certificati",
+                "create": "Creare e inviare richieste di firma",
+                "manage": "Sollecitare e revocare richieste di firma"
+            }
+        }
+    },
+    "roles": {
+        "venditore": ["signatures.view", "signatures.create"],
+        "responsabile_vendite": ["signatures.view", "signatures.create", "signatures.manage"],
+        "amministrazione": ["signatures.view", "signatures.create", "signatures.manage"],
+        "capo_progetto": ["signatures.view", "signatures.create"]
+    }
+}

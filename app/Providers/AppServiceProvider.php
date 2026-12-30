@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\CompanyProfile;
 use App\Contracts\NetworkDeviceProbe;
 use App\Contracts\PriceResolver;
 use App\Enums\SequenceReset;
@@ -19,11 +20,13 @@ use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\CustomerRecord\Sources\CustomerDataSource;
 use App\Support\CustomerRecord\Sources\DocumentsSource;
 use App\Support\CustomerRecord\Sources\WorkOrdersSource;
+use App\Support\DefaultCompanyProfile;
 use App\Support\Documents\CoreLinkTarget;
 use App\Support\Documents\DocumentLinkRegistry;
 use App\Support\Documents\DocumentVersionActions;
 use App\Support\Plugins\HoldJobsOfDisabledPlugins;
 use App\Support\Pricing\BasePriceResolver;
+use App\Support\PublicUrl;
 use App\Support\Sequences\SequenceDefinition;
 use App\Support\Sequences\SequenceRegistry;
 use Carbon\CarbonInterface;
@@ -135,6 +138,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Prezzi delle righe: il plugin Vendite sostituisce questo legame.
         $this->app->bindIf(PriceResolver::class, BasePriceResolver::class);
+        $this->app->bindIf(CompanyProfile::class, DefaultCompanyProfile::class);
 
         // I binding di NasSessionReader/NasTrafficReader/PingRunner sono
         // registrati dal plugin isp-provisioning (IspProvisioningServiceProvider),
@@ -163,17 +167,15 @@ class AppServiceProvider extends ServiceProvider
         // Prepara la cartella documenti di ogni nuovo cliente.
         Customer::observe(CustomerObserver::class);
 
-        // Il link di recupero password segue APP_URL e non l'intestazione Host
-        // della richiesta, che può essere falsa. Con APP_URL locale resta il
-        // comportamento di Laravel (accesso da IP della rete).
-        ResetPassword::createUrlUsing(function (User $user, string $token): string {
-            $path = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false);
-            $base = rtrim((string) config('app.url'), '/');
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => PublicUrl::to(
+            route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false),
+        ));
 
-            return in_array(parse_url($base, PHP_URL_HOST), [null, false, 'localhost', '127.0.0.1'], true)
-                ? url($path)
-                : $base.$path;
-        });
+        // Nella demo pubblica chiunque sceglie destinatario e testo (es. la
+        // risposta a un ticket): nessuna email deve uscire davvero.
+        if (config('demo.enabled')) {
+            config(['mail.default' => 'array']);
+        }
 
         Event::listen(JobProcessing::class, HoldJobsOfDisabledPlugins::class);
 

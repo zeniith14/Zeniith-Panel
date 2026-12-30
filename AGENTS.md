@@ -185,7 +185,7 @@ Queste regole valgono per ogni assistente e stanno uguali in `AGENTS.md` e `CLAU
 - Danea è un collegamento facoltativo, scelto nel passo database del wizard e solo con database locale. Nel core nessun campo dedicato (es. `codice_danea`): i codici di altri programmi stanno in `external_identifiers` (trait `HasExternalIdentifiers`).
 - I codici visibili (clienti, preventivi, fatture, ticket) si assegnano con `App\Support\Sequences\SequenceGenerator`, mai calcolati a mano. Partono da 1; il prossimo numero si cambia dalle Impostazioni. Le relazioni usano sempre l'ID interno e il numero di una fattura emessa non si cambia.
 - Ticket solo interni (`packages/helpdesk`), simili a Odoo/Frappe: niente Zammad.
-- La parte NOC è stata rimossa: non reintrodurla.
+- La parte NOC e Zabbix sono stati rimossi: non reintrodurli.
 - Database supportati: SQLite, MySQL 8.4, PostgreSQL 16. Migrazioni e query devono funzionare su tutti e tre.
 - PHP minimo 8.4 (`composer.json`, Docker): non usare sintassi solo di 8.5.
 

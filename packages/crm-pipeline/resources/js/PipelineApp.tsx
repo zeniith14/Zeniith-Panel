@@ -1,17 +1,21 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, createApi } from './api';
+import { Agenda } from './Agenda';
 import { Board, BoardSkeleton } from './Board';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LeadDrawer } from './LeadDrawer';
 import { LeadForm } from './LeadForm';
 import { LeadList, LeadListSkeleton } from './LeadList';
-import { formatEuro, isOverdue, sumValue } from './format';
+import { Forecast } from './Forecast';
+import { formatEuro, isDue, isOverdue, sumValue, weightedValue } from './format';
 import { FAST } from './motion';
-import { STAGE_LABEL, isOpen, type Lead, type LeadInput, type PipelineConfig, type Stage } from './types';
+import { StageSettings } from './StageSettings';
+import { StagesContext, describeStages } from './stages';
+import { isOpen, type Lead, type LeadInput, type PipelineConfig, type Stage, type StageDef } from './types';
 import { Button, FIELD, FOCUS, Icon, Overlay, Tabs } from './ui';
 
-type View = 'board' | 'list';
+type View = 'board' | 'list' | 'todo' | 'forecast';
 
 type Dialog =
     | { kind: 'lost' | 'convert' | 'delete'; id: number }
@@ -32,8 +36,16 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
     const api = useMemo(() => createApi(config.baseUrl), [config.baseUrl]);
 
     const [leads, setLeads] = useState<Lead[] | null>(null);
+    const [stageDefs, setStageDefs] = useState<StageDef[]>([]);
+    const stages = useMemo(() => describeStages(stageDefs), [stageDefs]);
+    const [configuring, setConfiguring] = useState(false);
+    const [onlyDue, setOnlyDue] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
-    const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'board'));
+    const [view, setView] = useState<View>(() => {
+        const stored = localStorage.getItem(VIEW_KEY);
+
+        return stored === 'list' || stored === 'todo' || stored === 'forecast' ? stored : 'board';
+    });
     const [search, setSearch] = useState('');
     const [owner, setOwner] = useState('');
     const [onlyOverdue, setOnlyOverdue] = useState(false);
@@ -49,10 +61,15 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
         dirty.current = value;
     }, []);
 
+    const [lostReasons, setLostReasons] = useState<string[]>([]);
+
     const load = useCallback(async () => {
         setLoadError(null);
         try {
-            setLeads(await api.board());
+            const board = await api.board();
+            setStageDefs(board.stages);
+            setLeads(board.leads);
+            setLostReasons(board.lost_reasons);
         } catch (cause) {
             setLoadError((cause as ApiError).message);
         }
@@ -89,7 +106,12 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
     );
     const overdueCount = matching.filter(isOverdue).length;
     const overdueActive = onlyOverdue && overdueCount > 0;
-    const visible = useMemo(() => (overdueActive ? matching.filter(isOverdue) : matching), [matching, overdueActive]);
+    const dueCount = matching.filter(isDue).length;
+    const dueActive = onlyDue && dueCount > 0;
+    const visible = useMemo(
+        () => matching.filter((lead) => (!overdueActive || isOverdue(lead)) && (!dueActive || isDue(lead))),
+        [matching, overdueActive, dueActive],
+    );
     const open = matching.filter(isOpen);
 
     const openLead = leads?.find((lead) => lead.id === openId) ?? null;
@@ -121,7 +143,7 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
         replace({ ...lead, stage, stage_changed_at: new Date().toISOString() });
         try {
             replace(await api.move(id, stage));
-            notify(`${lead.company_name}: ${STAGE_LABEL[stage]}`);
+            notify(`${lead.company_name}: ${stages.label(stage)}`);
         } catch (cause) {
             replace(lead);
             notify((cause as ApiError).message, true);
@@ -132,7 +154,7 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
         replace(await api.move(lead.id, 'lost', reason));
         setMovedId(lead.id);
         setDialog(null);
-        notify(`${lead.company_name}: ${STAGE_LABEL.lost}`);
+        notify(`${lead.company_name}: ${stages.label('lost')}`);
     };
 
     const convert = async (lead: Lead) => {
@@ -152,11 +174,11 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
     };
 
     const create = async (input: LeadInput) => {
-        const lead = await api.create(input);
+        const { lead, warning } = await api.create(input);
         setLeads((current) => [lead, ...(current ?? [])]);
         setMovedId(lead.id);
         setCreating(false);
-        notify(`${lead.company_name} creato.`);
+        notify(warning ?? `${lead.company_name} creato.`, warning !== null);
     };
 
     const save = async (id: number, input: LeadInput) => {
@@ -176,9 +198,24 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
         }
     };
 
-    const filtered = query !== '' || owner !== '' || overdueActive;
+    const filtered = query !== '' || owner !== '' || overdueActive || dueActive;
+
+    const quote = async (lead: Lead) => {
+        try {
+            location.assign((await api.quote(lead.id)).url);
+        } catch (cause) {
+            notify((cause as ApiError).message, true);
+        }
+    };
+
+    /** Le fasi sono cambiate: i lead di una fase eliminata si sono spostati, quindi si ricarica. */
+    const stagesChanged = (next: StageDef[], moved: boolean) => {
+        setStageDefs(next);
+        if (moved) void load();
+    };
 
     return (
+        <StagesContext.Provider value={stages}>
         <div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink-200">
                 <Tabs<View>
@@ -189,6 +226,8 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                     items={[
                         { id: 'board', label: 'Board' },
                         { id: 'list', label: 'Elenco' },
+                        { id: 'todo', label: 'Da fare' },
+                        { id: 'forecast', label: 'Previsioni' },
                     ]}
                 />
                 <div className="ml-auto flex flex-wrap items-center gap-2 pb-2">
@@ -207,6 +246,19 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                             ))}
                         </select>
                     )}
+                    <a href={`${config.baseUrl}/export`} className={`rounded-lg px-2 py-1 text-sm font-medium text-brand-600 hover:underline ${FOCUS}`}>
+                        Esporta
+                    </a>
+                    {can.create && (
+                        <form method="POST" action={`${config.baseUrl}/import`} encType="multipart/form-data">
+                            <input type="hidden" name="_token" value={document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ''} />
+                            <label className="cursor-pointer rounded-lg px-2 py-1 text-sm font-medium text-brand-600 hover:underline focus-within:ring-2">
+                                Importa CSV
+                                <input type="file" name="file" accept=".csv,.txt" className="sr-only" onChange={(event) => event.target.form?.submit()} />
+                            </label>
+                        </form>
+                    )}
+                    {can.configure && leads && <Button onClick={() => setConfiguring(true)}>Fasi</Button>}
                     {can.create && (
                         <Button variant="primary" onClick={() => setCreating(true)}>
                             <Icon name="plus" />
@@ -221,8 +273,20 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                     <>
                         <p>
                             <strong className="font-semibold tabular-nums text-ink-900">{formatEuro(sumValue(open))}</strong> in trattativa su{' '}
-                            <strong className="font-semibold tabular-nums text-ink-900">{open.length}</strong> lead aperti
+                            <strong className="font-semibold tabular-nums text-ink-900">{open.length}</strong> lead aperti, previsti{' '}
+                            <strong className="font-semibold tabular-nums text-ink-900">{formatEuro(weightedValue(open, stages.probability))}</strong>
                         </p>
+                        {dueCount > 0 && (
+                            <button
+                                type="button"
+                                aria-pressed={dueActive}
+                                onClick={() => setOnlyDue(!dueActive)}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-medium ${dueActive ? 'border-warning-600 bg-warning-600 text-white' : 'border-warning-400 bg-warning-50 text-warning-700'} ${FOCUS}`}
+                            >
+                                <Icon name="clock" className="h-3.5 w-3.5" />
+                                {dueCount} da seguire oggi
+                            </button>
+                        )}
                         {overdueCount > 0 && (
                             <button
                                 type="button"
@@ -263,6 +327,7 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                                         setSearch('');
                                         setOwner('');
                                         setOnlyOverdue(false);
+                                        setOnlyDue(false);
                                     }}
                                 >
                                     Azzera i filtri
@@ -270,8 +335,12 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                             </div>
                         ) : view === 'board' ? (
                             <Board leads={visible} canEdit={can.edit} movedId={movedId} onOpen={setOpenId} onDrop={(id, stage) => void move(id, stage)} />
-                        ) : (
+                        ) : view === 'todo' ? (
+                            <Agenda api={api} leads={visible} userId={config.userId} types={config.activityTypes} onOpen={setOpenId} />
+                        ) : view === 'list' ? (
                             <LeadList leads={visible} onOpen={setOpenId} />
+                        ) : (
+                            <Forecast leads={visible} />
                         )}
                     </motion.div>
                 )}
@@ -282,22 +351,30 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                     <LeadDrawer
                         key={openLead.id}
                         lead={openLead}
-                        can={can}
+                        config={config}
                         api={api}
                         onClose={() => guarded(() => setOpenId(null))}
                         onSave={(input) => save(openLead.id, input)}
                         onMove={(stage) => void move(openLead.id, stage)}
                         onConvert={() => setDialog({ kind: 'convert', id: openLead.id })}
+                        onQuote={() => guarded(() => void quote(openLead))}
                         onDelete={() => setDialog({ kind: 'delete', id: openLead.id })}
                         onLeadChange={replace}
+                        onMerged={(merged, removed) => {
+                            setLeads((current) => current?.flatMap((item) => (item.id === removed ? [] : [item.id === merged.id ? merged : item])) ?? null);
+                            notify('Lead uniti.');
+                        }}
                         onDirtyChange={setDirty}
                     />
                 )}
                 {creating && (
                     <Overlay key="create" kind="modal" label="Nuovo lead" onClose={() => guarded(() => setCreating(false))}>
                         <h2 className="border-b border-ink-100 px-5 py-3 text-base font-semibold text-ink-900">Nuovo lead</h2>
-                        <LeadForm submitLabel="Crea lead" onSubmit={create} onDirtyChange={setDirty} onCancel={() => guarded(() => setCreating(false))} />
+                        <LeadForm owners={config.owners} userId={config.userId} allowUnassigned={can.unassigned} submitLabel="Crea lead" onSubmit={create} onDirtyChange={setDirty} onCancel={() => guarded(() => setCreating(false))} />
                     </Overlay>
+                )}
+                {configuring && (
+                    <StageSettings key="stages" api={api} leads={leads ?? []} onChange={stagesChanged} onClose={() => setConfiguring(false)} />
                 )}
             </AnimatePresence>
 
@@ -309,6 +386,7 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
                         title={`Segnare ${dialogLead.company_name} come perso?`}
                         text="Un lead perso è chiuso: non potrai rimetterlo in trattativa."
                         reasonLabel="Motivo (obbligatorio)"
+                        suggestions={lostReasons}
                         confirmLabel="Segna perso"
                         danger
                         onConfirm={(reason) => markLost(dialogLead, reason)}
@@ -351,6 +429,7 @@ export function PipelineApp({ config }: { config: PipelineConfig }) {
 
             <Toasts toast={toast} onDone={() => setToast(null)} />
         </div>
+        </StagesContext.Provider>
     );
 }
 

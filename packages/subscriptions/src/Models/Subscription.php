@@ -40,7 +40,7 @@ class Subscription extends Model
     protected $fillable = [
         'number', 'customer_id', 'customer_site_id', 'name', 'status', 'period', 'start_date',
         'next_billing_date', 'billing_anchor_day', 'end_date', 'auto_renew', 'auto_issue',
-        'payment_days', 'notice_days', 'expiry_notified_for', 'notes', 'created_by',
+        'payment_days', 'notice_days', 'expiry_notified_for', 'notes', 'created_by', 'align_to_calendar', 'auto_send',
     ];
 
     protected function casts(): array
@@ -51,7 +51,9 @@ class Subscription extends Model
             'end_date' => 'immutable_date',
             'expiry_notified_for' => 'immutable_date',
             'auto_renew' => 'boolean',
+            'align_to_calendar' => 'boolean',
             'auto_issue' => 'boolean',
+            'auto_send' => 'boolean',
             'billing_anchor_day' => 'integer',
             'payment_days' => 'integer',
             'notice_days' => 'integer',
@@ -100,9 +102,28 @@ class Subscription extends Model
      */
     public function periodAfter(CarbonInterface $date): CarbonImmutable
     {
+        // Allineato al calendario: il prossimo inizio di mese, trimestre, anno...
+        if ($this->align_to_calendar) {
+            return $date->toImmutable()->startOfYear()->addMonthsNoOverflow((intdiv($date->month - 1, $this->months()) + 1) * $this->months());
+        }
+
         $month = $date->toImmutable()->startOfMonth()->addMonthsNoOverflow($this->months());
 
         return $month->day(min($this->billing_anchor_day, $month->daysInMonth));
+    }
+
+    /**
+     * Giorni fatturati e giorni del periodo intero. Diversi solo per il primo
+     * periodo (o la ripresa) di un abbonamento allineato al calendario.
+     *
+     * @return array{int, int}
+     */
+    public function daysBilled(CarbonInterface $start): array
+    {
+        $next = $this->periodAfter($start);
+        $days = (int) $start->toImmutable()->diffInDays($next);
+
+        return [$days, $this->align_to_calendar ? (int) $next->subMonthsNoOverflow($this->months())->diffInDays($next) : $days];
     }
 
     /** L'ultimo giorno di validità; null finché si rinnova da solo. */

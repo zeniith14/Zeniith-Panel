@@ -30,5 +30,8 @@
             "rootOnly": true,
             "group": "sistema"
         }
-    ]
+    ],
+    "roles": {
+        "amministrazione": ["danea.view"]
+    }
 }

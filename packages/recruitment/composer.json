@@ -1,0 +1,22 @@
+{
+    "name": "panel/recruitment",
+    "description": "Plugin Selezione del personale.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Recruitment\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Recruitment\\RecruitmentServiceProvider"
+            ]
+        }
+    }
+}

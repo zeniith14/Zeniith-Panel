@@ -1,0 +1,40 @@
+{
+    "name": "Punto vendita",
+    "description": "Cassa da banco e ai tavoli: sessioni, scontrino di cortesia, incassi in contanti o carta, scarico di magazzino e chiusura.",
+    "icon": "credit-card",
+    "area": "vendite",
+    "default": false,
+    "menu": [
+        {
+            "label": "Punto vendita",
+            "route": "pos.index",
+            "active": "pos.*",
+            "permission": "pos.sell"
+        }
+    ],
+    "permissions": {
+        "pos": {
+            "label": "Punto vendita",
+            "actions": {
+                "sell": "Aprire la cassa e vendere",
+                "manage": "Configurare casse e tavoli, vedere tutte le chiusure"
+            }
+        }
+    },
+    "roles": {
+        "venditore": [
+            "pos.sell"
+        ],
+        "magazzino": [
+            "pos.sell"
+        ],
+        "responsabile_vendite": [
+            "pos.sell",
+            "pos.manage"
+        ],
+        "amministrazione": [
+            "pos.manage",
+            "pos.sell"
+        ]
+    }
+}

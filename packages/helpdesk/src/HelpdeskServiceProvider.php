@@ -11,6 +11,7 @@ use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Modules\Helpdesk\Console\CloseStaleTickets;
 use Modules\Helpdesk\Console\FetchMail;
 use Modules\Helpdesk\Models\Stage;
 use Modules\Helpdesk\Models\Ticket;
@@ -32,9 +33,11 @@ class HelpdeskServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([FetchMail::class]);
-            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
-                ->command(FetchMail::class)->everyMinute()->withoutOverlapping(10));
+            $this->commands([FetchMail::class, CloseStaleTickets::class]);
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+                $schedule->command(FetchMail::class)->everyMinute()->withoutOverlapping(10);
+                $schedule->command(CloseStaleTickets::class)->dailyAt('03:30')->withoutOverlapping();
+            });
         }
 
         $this->app->make(SequenceRegistry::class)->register(new SequenceDefinition(

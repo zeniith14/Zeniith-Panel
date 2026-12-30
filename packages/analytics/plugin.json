@@ -10,5 +10,9 @@
                 "view": "Vedere"
             }
         }
+    },
+    "roles": {
+        "responsabile_vendite": ["analytics.view"],
+        "amministrazione": ["analytics.view"]
     }
 }

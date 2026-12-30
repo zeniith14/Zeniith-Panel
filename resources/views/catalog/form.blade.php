@@ -18,6 +18,9 @@
             <label class="text-sm font-medium text-ink-700">SKU
                 <input name="sku" maxlength="30" value="{{ old('sku', $item->sku) }}" placeholder="Automatico" class="{{ $input }} mt-1 font-mono">
             </label>
+            <label class="text-sm font-medium text-ink-700">Codice a barre
+                <input name="barcode" maxlength="64" value="{{ old('barcode', $item->barcode) }}" class="{{ $input }} mt-1 font-mono">
+            </label>
             <label class="text-sm font-medium text-ink-700">Tipo
                 <select name="type" class="{{ $input }} mt-1">
                     @foreach ($types as $type)<option value="{{ $type->value }}" @selected(old('type', $item->type->value) === $type->value)>{{ $type->label() }}</option>@endforeach

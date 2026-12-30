@@ -118,6 +118,11 @@ export function DetailsPanel({ api, ticket, config, onChange }: Props) {
                     />
                 )}
                 <div className="mt-2.5 space-y-2.5">
+                    {ticket.portal_url && (
+                        <a href={ticket.portal_url} target="_blank" rel="noreferrer" className={`block text-xs font-medium text-brand-600 hover:underline ${FOCUS}`}>
+                            Pagina che vede il cliente
+                        </a>
+                    )}
                     {ticket.customer_id !== null && select('Sede', 'customer_site_id', ticket.customer_site_id, sites, 'Non indicata')}
                     {ticket.customer_site_id !== null && select('Servizio', 'site_assignment_id', ticket.site_assignment_id, services, 'Non indicato')}
                     {ticket.contracts.length > 0 && (

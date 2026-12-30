@@ -14,5 +14,9 @@
                 "configure": "Configurare team, stati, tipologie, SLA e casella email"
             }
         }
+    },
+    "roles": {
+        "assistenza": ["tickets.view", "tickets.create", "tickets.update", "tickets.reply"],
+        "tecnico": ["tickets.view"]
     }
 }

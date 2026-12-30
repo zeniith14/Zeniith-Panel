@@ -1,0 +1,51 @@
+{
+    "name": "Approvazioni",
+    "description": "Richieste di autorizzazione (acquisti, spese, permessi interni) con categorie e approvatori.",
+    "icon": "check",
+    "area": "progetti",
+    "default": false,
+    "menu": [
+        {
+            "label": "Approvazioni",
+            "route": "approvals.index",
+            "active": "approvals.*",
+            "permission": "approvals.use"
+        }
+    ],
+    "permissions": {
+        "approvals": {
+            "label": "Approvazioni",
+            "actions": {
+                "use": "Chiedere approvazioni e rispondere a quelle assegnate",
+                "manage": "Gestire le categorie e vedere tutte le richieste"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "approvals.use",
+            "approvals.manage"
+        ],
+        "responsabile_vendite": [
+            "approvals.use"
+        ],
+        "venditore": [
+            "approvals.use"
+        ],
+        "marketing": [
+            "approvals.use"
+        ],
+        "tecnico": [
+            "approvals.use"
+        ],
+        "assistenza": [
+            "approvals.use"
+        ],
+        "magazzino": [
+            "approvals.use"
+        ],
+        "capo_progetto": [
+            "approvals.use"
+        ]
+    }
+}

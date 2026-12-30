@@ -1,19 +1,27 @@
 {
-    "name": "Comunicazioni",
-    "description": "Una sola casella per email, note interne, chiamate e messaggi da WhatsApp, Telegram o n8n tramite webhook.",
+    "name": "Comunicazioni e Telefono",
+    "description": "Casella unica per email, webhook, note interne, registro chiamate/rubrica telefonica e canali chat di team.",
     "icon": "bell",
+    "area": "comunicazioni",
     "default": false,
     "menu": [
-        { "label": "Comunicazioni", "route": "communications.index", "active": "communications.*", "permission": "communications.view" }
+        { "label": "Comunicazioni", "route": "communications.index", "active": "communications.index", "permission": "communications.view", "icon": "bell" },
+        { "label": "Telefono", "route": "communications.phone.index", "active": "communications.phone.*", "permission": "communications.view", "icon": "phone" }
     ],
     "permissions": {
         "communications": {
-            "label": "Comunicazioni",
+            "label": "Comunicazioni e Telefono",
             "actions": {
-                "view": "Leggere le conversazioni",
-                "reply": "Rispondere, scrivere note e assegnare",
-                "configure": "Gestire caselle email e webhook"
+                "view": "Leggere conversazioni, chiamate, rubrica e canali di team",
+                "reply": "Rispondere, registrare chiamate, scrivere note e usare i canali di team",
+                "configure": "Gestire caselle email, webhook e risposte rapide"
             }
         }
+    },
+    "roles": {
+        "venditore": ["communications.view", "communications.reply"],
+        "responsabile_vendite": ["communications.view", "communications.reply"],
+        "marketing": ["communications.view", "communications.reply"],
+        "assistenza": ["communications.view", "communications.reply"]
     }
 }

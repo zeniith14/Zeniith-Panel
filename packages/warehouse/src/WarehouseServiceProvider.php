@@ -2,6 +2,9 @@
 
 namespace Modules\Warehouse;
 
+use App\Contracts\StockIssuer;
+use App\Contracts\StockReceiver;
+use App\Contracts\StockShortages;
 use App\Enums\SequenceReset;
 use App\Support\CustomerRecord\CustomerRecordRegistry;
 use App\Support\Sequences\SequenceDefinition;
@@ -9,9 +12,18 @@ use App\Support\Sequences\SequenceRegistry;
 use Illuminate\Support\ServiceProvider;
 use Modules\Warehouse\Models\StockMovement;
 use Modules\Warehouse\Support\WarehouseCustomerRecord;
+use Modules\Warehouse\Support\WarehouseStockIssuer;
+use Modules\Warehouse\Support\WarehouseStockShortages;
 
 class WarehouseServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(StockIssuer::class, WarehouseStockIssuer::class);
+        $this->app->bind(StockReceiver::class, WarehouseStockIssuer::class);
+        $this->app->bind(StockShortages::class, WarehouseStockShortages::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');

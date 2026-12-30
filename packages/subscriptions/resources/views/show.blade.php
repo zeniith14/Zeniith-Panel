@@ -69,7 +69,7 @@
                 @forelse ($subscription->renewals as $renewal)
                     <li class="flex flex-wrap justify-between gap-2 py-2">
                         <span>Dal {{ $renewal->period_start->format('d/m/Y') }} al {{ $renewal->period_end->format('d/m/Y') }}</span>
-                        <span class="text-ink-500">{{ number_format((float) $renewal->gross_total, 2, ',', '.') }} € · {{ $invoices[$renewal->id] ?? 'senza fattura' }}</span>
+                        <span class="text-ink-500">{{ number_format((float) $renewal->gross_total, 2, ',', '.') }} € · {{ $invoices[$renewal->id] ?? 'senza fattura' }}@if (isset($unpaid[$renewal->invoice_id])) · <strong class="{{ $unpaid[$renewal->invoice_id] ? 'text-danger-600' : 'text-ink-700' }}">{{ $unpaid[$renewal->invoice_id] ? 'scaduta' : 'da incassare' }}</strong>@endif</span>
                     </li>
                 @empty
                     <li class="py-2 text-ink-400">Ancora nessuno: il primo arriva alla data di partenza.</li>

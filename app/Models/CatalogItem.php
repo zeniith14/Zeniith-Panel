@@ -16,7 +16,7 @@ class CatalogItem extends Model
     /** @use HasFactory<CatalogItemFactory> */
     use HasDocumentSequence, HasExternalIdentifiers, HasFactory;
 
-    protected $fillable = ['sku', 'type', 'name', 'description', 'unit', 'base_price', 'tax_rate_id', 'is_active'];
+    protected $fillable = ['sku', 'barcode', 'type', 'name', 'description', 'unit', 'base_price', 'tax_rate_id', 'is_active'];
 
     protected function casts(): array
     {

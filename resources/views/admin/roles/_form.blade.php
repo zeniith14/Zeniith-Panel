@@ -2,7 +2,7 @@
      Va incluso con @include('admin.roles._form', ['role' => $role, 'modules' => $modules, 'selectedPermissions' => $selectedPermissions]) --}}
 <div data-tour="role-form" class="rounded-2xl border border-ink-200 bg-white shadow-sm shadow-ink-900/5">
     <div class="border-b border-ink-100 px-6 py-5">
-        <label class="mb-1.5 block text-sm font-medium text-ink-700">Nome azione *</label>
+        <label class="mb-1.5 block text-sm font-medium text-ink-700">Nome del ruolo *</label>
         <input
             type="text" name="name" required
             value="{{ old('name', $role->name ?? '') }}"
@@ -41,7 +41,7 @@
         type="submit"
         class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
     >
-        {{ isset($role) ? 'Salva modifiche' : 'Crea azione' }}
+        {{ isset($role) ? 'Salva modifiche' : 'Crea ruolo' }}
     </button>
     <a href="{{ route('admin.roles.index') }}" class="text-sm font-medium text-ink-500 hover:text-ink-800">Annulla</a>
 </div>

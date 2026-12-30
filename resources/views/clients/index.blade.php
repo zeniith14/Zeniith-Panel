@@ -6,9 +6,12 @@
 
     @php
         $hasTechnicalCheck = \Illuminate\Support\Facades\Route::has('clients.control.services');
+        // La colonna "Servizio / IP" ha senso solo con un modulo ISP acceso.
+        $hasConnectivity = \Illuminate\Support\Facades\Route::has('network-status.index') || \Illuminate\Support\Facades\Route::has('customer-services.index');
+        $columnCount = ($hasConnectivity ? 6 : 5) + $extraColumns->count();
         $tourSteps = [
             ['selector' => '[data-tour="clients-table"]', 'title' => 'Anagrafica clienti', 'text' => 'L\'elenco di tutti i clienti, con il numero di sedi collegate. Clicca su una riga per aprire la scheda completa.'],
-            ['selector' => '[data-tour="clients-new-button"]', 'title' => 'Creare un nuovo cliente', 'text' => 'Apre il form di creazione: anagrafica. Una volta salvato, dalla scheda cliente puoi aggiungere sedi, ordini di lavoro, diagnostica di rete.'],
+            ['selector' => '[data-tour="clients-new-button"]', 'title' => 'Creare un nuovo cliente', 'text' => 'Apre il form di creazione: anagrafica. Una volta salvato, dalla scheda cliente puoi aggiungere sedi e ordini di lavoro.'],
         ];
     @endphp
     <x-tour-steps :steps="$tourSteps" />
@@ -66,7 +69,7 @@
                         <th class="px-4 py-3"><a href="{{ $sortLink('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
                         <th class="px-4 py-3"><a href="{{ $sortLink('name') }}" class="hover:text-ink-800">Intestazione <span class="text-ink-400">{{ $sortMark('name') }}</span></a></th>
                         <th class="px-4 py-3">Stato</th>
-                        <th class="px-4 py-3">Servizio / IP</th>
+                        @if ($hasConnectivity)<th class="px-4 py-3">Servizio / IP</th>@endif
                         <th class="px-4 py-3"><a href="{{ $sortLink('wo') }}" class="hover:text-ink-800">WO in corso <span class="text-ink-400">{{ $sortMark('wo') }}</span></a></th>
                         @foreach ($extraColumns as $column)
                             <th class="px-4 py-3">
@@ -118,6 +121,7 @@
 
                             <td class="px-4 py-3.5"><span class="zn-badge {{ $statusStyles[$customer->status] ?? 'bg-ink-100 text-ink-500' }}">{{ $statusLabels[$customer->status] ?? $customer->status }}</span></td>
 
+                            @if ($hasConnectivity)
                             <td class="px-4 py-3.5">
                                 @if ($activeService)
                                     <p class="text-ink-700">{{ $activeService->servicePlan?->name ?? $activeService->label }}</p>
@@ -127,6 +131,7 @@
                                     <span class="zn-badge bg-ink-100 text-ink-500">Nessun servizio attivo</span>
                                 @endif
                             </td>
+                            @endif
 
                             <td class="px-4 py-3.5">
                                 <span title="Ordini di lavoro pianificati o in corso" class="inline-flex min-w-[1.75rem] justify-center rounded-lg border px-2 py-0.5 text-xs font-semibold {{ $customer->open_work_orders_count > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-amber-100 bg-amber-50/50 text-amber-700/70' }}">{{ $customer->open_work_orders_count }}</span>
@@ -138,7 +143,7 @@
 
                             <td class="px-4 py-3.5">
                                 <div class="flex justify-end gap-1.5">
-                                    {{-- Poche azioni di ingresso: il resto (cartelle, diagnostica, report Zabbix, servizi per sede) vive nella scheda cliente --}}
+                                    {{-- Poche azioni di ingresso: il resto (cartelle, diagnostica, servizi per sede) vive nella scheda cliente --}}
                                     <a href="{{ route('clients.show', $customer) }}" title="Scheda cliente" aria-label="Scheda cliente" class="{{ $iconButton }} bg-sky-500"><x-icon name="info" class="h-4.5 w-4.5" /></a>
                                     @if ($primarySite)
                                         @can('work_orders.assign')
@@ -162,7 +167,7 @@
 
                         @if ($customer->sites_count > 0)
                             <tr x-show="open" x-cloak>
-                                <td colspan="{{ 6 + $extraColumns->count() }}" class="bg-ink-50/70 px-4 py-3 pl-12">
+                                <td colspan="{{ $columnCount }}" class="bg-ink-50/70 px-4 py-3 pl-12">
                                     <ul class="space-y-2">
                                         @foreach ($customer->sites as $site)
                                             <li class="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm shadow-ink-900/5">
@@ -183,7 +188,7 @@
                     @empty
                         <tbody>
                         <tr>
-                            <td colspan="{{ 6 + $extraColumns->count() }}" class="px-4 py-10 text-center text-sm text-ink-400">
+                            <td colspan="{{ $columnCount }}" class="px-4 py-10 text-center text-sm text-ink-400">
                                 @if ($search !== '')
                                     Nessun cliente o sede corrisponde a “{{ $search }}”.
                                 @else

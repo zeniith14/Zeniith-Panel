@@ -1,0 +1,31 @@
+{
+    "name": "Marketing",
+    "description": "Email marketing: liste contatti, import clienti, modelli, campagne con invio test, statistiche apertura/click e disiscrizione.",
+    "icon": "trending-up",
+    "area": "marketing",
+    "default": false,
+    "menu": [
+        {
+            "label": "Marketing",
+            "route": "marketing.campaigns.index",
+            "active": "marketing.*",
+            "permission": "marketing.view",
+            "icon": "trending-up"
+        }
+    ],
+    "permissions": {
+        "marketing": {
+            "label": "Marketing (Campagne e Liste)",
+            "actions": {
+                "view": "Vedere campagne, liste, modelli e statistiche",
+                "create": "Creare e modificare liste, iscritti, modelli e bozze",
+                "send": "Inviare email di prova e avviare l'invio delle campagne",
+                "manage": "Eliminare liste, modelli e campagne"
+            }
+        }
+    },
+    "roles": {
+        "marketing": ["marketing.view", "marketing.create", "marketing.send", "marketing.manage"],
+        "responsabile_vendite": ["marketing.view", "marketing.create", "marketing.send"]
+    }
+}

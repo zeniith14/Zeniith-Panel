@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Azioni e permessi')
+@section('title', 'Ruoli e permessi')
 
 @section('content')
 
     @php
         $tourSteps = [
-            ['selector' => '[data-tour="roles-new-button"]', 'title' => 'Creare un\'azione', 'text' => 'Un\'azione è un insieme di permessi (es. "Tecnico", "Project Manager"). Da qui scegli, modulo per modulo, cosa può vedere/creare/modificare/eliminare chi la riceve.'],
-            ['selector' => '[data-tour="roles-hierarchy"]', 'title' => 'Gerarchia (stile Discord)', 'text' => 'Trascina un\'azione più in alto o più in basso per decidere chi vede il lavoro di chi: un\'azione più in alto vede anche gli ordini di lavoro assegnati a chi ha un\'azione più in basso. Root vede sempre tutto, a prescindere.'],
+            ['selector' => '[data-tour="roles-new-button"]', 'title' => 'Creare un ruolo', 'text' => 'Un ruolo è un insieme di permessi (es. "Tecnico", "Project Manager"). Da qui scegli, modulo per modulo, cosa può vedere/creare/modificare/eliminare chi la riceve.'],
+            ['selector' => '[data-tour="roles-hierarchy"]', 'title' => 'Gerarchia (stile Discord)', 'text' => 'Trascina un ruolo più in alto o più in basso per decidere chi vede il lavoro di chi: un ruolo più in alto vede anche gli ordini di lavoro assegnati a chi ha un ruolo più in basso. Root vede sempre tutto, a prescindere.'],
         ];
     @endphp
     <x-tour-steps :steps="$tourSteps" />
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-xl font-light text-ink-800">Azioni e permessi</h2>
+            <h2 class="text-xl font-light text-ink-800">Ruoli e permessi</h2>
             <p class="mt-1 text-sm text-ink-500">
-                Un'azione è un insieme di permessi (es. "Tecnico", "Project Manager") da assegnare a uno o più utenti in
+                Un ruolo è un insieme di permessi (es. "Tecnico", "Project Manager") da assegnare a uno o più utenti in
                 <a href="{{ route('admin.users.index') }}" class="font-medium text-brand-600 hover:underline">Gestione utenti</a>.
                 L'ordine qui sotto è la gerarchia: trascina per riordinare.
             </p>
@@ -27,12 +27,42 @@
             class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
         >
             <x-icon name="plus" class="h-4 w-4" />
-            Nuova azione
+            Nuovo ruolo
         </a>
     </div>
 
     @if (session('status'))
         <div class="mb-4 rounded-xl bg-success-50 px-4 py-3 text-sm font-medium text-success-700">{{ session('status') }}</div>
+    @endif
+
+    @if ($templates->isNotEmpty())
+        <section class="mb-6 rounded-2xl border border-ink-200 bg-white p-4 shadow-sm shadow-ink-900/5">
+            <h3 class="text-sm font-semibold text-ink-900">Ruoli pronti</h3>
+            <p class="mt-1 text-xs text-ink-500">
+                Modelli per mestiere, con i permessi dei plugin accesi. Dopo averli aggiunti si modificano come gli altri.
+                Nascono in fondo alla gerarchia.
+            </p>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($templates as $item)
+                    <li class="flex items-start justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2.5">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-ink-900">{{ $item['template']->name }}</p>
+                            <p class="text-xs text-ink-500">{{ $item['template']->description }}</p>
+                        </div>
+                        @if ($item['role'] !== null && $item['missing'] === [])
+                            <span class="zn-badge shrink-0 bg-success-50 text-success-700">Presente</span>
+                        @else
+                            <form method="POST" action="{{ route('admin.roles.from-template', $item['template']->key) }}" class="shrink-0">
+                                @csrf
+                                <button type="submit" class="text-xs font-semibold text-brand-600 hover:underline" aria-label="{{ $item['role'] === null ? 'Aggiungi il ruolo' : 'Aggiungi i permessi mancanti al ruolo' }} {{ $item['template']->name }}">
+                                    {{ $item['role'] === null ? 'Aggiungi' : 'Aggiungi '.count($item['missing']).' '.(count($item['missing']) === 1 ? 'permesso' : 'permessi') }}
+                                </button>
+                            </form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     @endif
 
     <div
@@ -42,14 +72,14 @@
     >
         <div class="flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-3 text-xs text-ink-500 shadow-sm shadow-ink-900/5">
             <x-icon name="signal" class="h-4 w-4 shrink-0 text-brand-500" />
-            Root vede sempre tutto, a prescindere da questo ordine. Chi ha un'azione più in alto vede anche gli ordini di
-            lavoro di chi ha un'azione più in basso.
+            Root vede sempre tutto, a prescindere da questo ordine. Chi ha un ruolo più in alto vede anche gli ordini di
+            lavoro di chi ha un ruolo più in basso.
             <span x-show="saving" x-cloak class="ml-auto shrink-0 font-medium text-brand-600">Salvataggio…</span>
         </div>
 
         @if ($roles->isEmpty())
             <div class="rounded-2xl border border-dashed border-ink-200 p-10 text-center text-sm text-ink-400">
-                Nessuna azione creata finora.
+                Nessun ruolo creato finora.
             </div>
         @else
             <ul class="space-y-2">
@@ -78,7 +108,7 @@
 
                         <div class="flex shrink-0 items-center gap-3 text-xs font-medium">
                             <a href="{{ route('admin.roles.edit', $role) }}" class="text-brand-600 hover:underline">Modifica</a>
-                            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" onsubmit="return confirm('Eliminare l\'azione «{{ $role->name }}»? Chi la aveva assegnata la perderà.');">
+                            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" onsubmit="return confirm('Eliminare il ruolo «{{ $role->name }}»? Chi lo aveva lo perderà.');">
                                 @csrf
                                 @method('delete')
                                 <button type="submit" class="text-critical-600 hover:underline">Elimina</button>
@@ -134,7 +164,7 @@
                             body: JSON.stringify({ order: this.order }),
                         });
                         // Semplice ma corretto: i numeri "#1, #2, ..." accanto
-                        // a ogni azione sono resi da Blade in base all'ordine
+                        // a ogni ruolo sono resi da Blade in base all'ordine
                         // al caricamento della pagina - un ricaricamento dopo
                         // il salvataggio li rimette in sincrono col nuovo
                         // ordine, invece di gestire quel conteggio anche lato

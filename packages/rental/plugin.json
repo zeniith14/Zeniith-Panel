@@ -1,0 +1,43 @@
+{
+    "name": "Noleggio",
+    "description": "Beni a noleggio, prenotazioni per periodo senza sovrapposizioni, consegna, rientro e fattura.",
+    "icon": "server",
+    "area": "vendite",
+    "default": false,
+    "menu": [
+        {
+            "label": "Noleggio",
+            "route": "rental.index",
+            "active": "rental.*",
+            "permission": "rental.view"
+        }
+    ],
+    "permissions": {
+        "rental": {
+            "label": "Noleggio",
+            "actions": {
+                "view": "Vedere beni e noleggi",
+                "manage": "Gestire beni, prenotazioni, consegne e rientri",
+                "invoice": "Creare la fattura di un noleggio"
+            }
+        }
+    },
+    "roles": {
+        "venditore": [
+            "rental.view",
+            "rental.manage"
+        ],
+        "responsabile_vendite": [
+            "rental.view",
+            "rental.manage"
+        ],
+        "magazzino": [
+            "rental.view",
+            "rental.manage"
+        ],
+        "amministrazione": [
+            "rental.view",
+            "rental.invoice"
+        ]
+    }
+}

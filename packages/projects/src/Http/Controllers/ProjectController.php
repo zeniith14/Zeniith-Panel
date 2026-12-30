@@ -61,6 +61,10 @@ class ProjectController extends Controller
 
     public function destroy(Project $project): RedirectResponse
     {
+        if ($project->timeEntries()->exists()) {
+            return back()->withErrors(['project' => 'Il progetto ha ore registrate: segnalo come annullato invece di eliminarlo.']);
+        }
+
         $project->delete();
 
         return to_route('projects.index')->with('status', "Progetto {$project->number} eliminato.");
@@ -78,6 +82,7 @@ class ProjectController extends Controller
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date', ...$request->filled('start_date') ? ['after_or_equal:start_date'] : []],
             'document_number' => ['nullable', 'string', 'max:100'],
+            'hourly_rate' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'between:0,99999999'],
         ]);
 
         // Ordine o contratto di partenza, scritto col suo numero.

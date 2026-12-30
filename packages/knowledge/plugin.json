@@ -1,0 +1,36 @@
+{
+    "name": "Knowledge",
+    "description": "Base di conoscenza aziendale: spazi interni o pubblici, articoli gerarchici, cronologia revisioni e ricerca.",
+    "icon": "document",
+    "area": "comunicazioni",
+    "default": false,
+    "menu": [
+        {
+            "label": "Knowledge",
+            "route": "knowledge.index",
+            "active": "knowledge.*",
+            "permission": "knowledge.view",
+            "icon": "document"
+        }
+    ],
+    "permissions": {
+        "knowledge": {
+            "label": "Knowledge (Base di conoscenza)",
+            "actions": {
+                "view": "Leggere articoli e cercare nella knowledge base",
+                "edit": "Creare e modificare bozze e articoli",
+                "publish": "Pubblicare e archiviare articoli",
+                "manage": "Gestire spazi, visibilità pubblica ed eliminare articoli"
+            }
+        }
+    },
+    "roles": {
+        "assistenza": ["knowledge.view", "knowledge.edit", "knowledge.publish"],
+        "tecnico": ["knowledge.view", "knowledge.edit"],
+        "venditore": ["knowledge.view"],
+        "responsabile_vendite": ["knowledge.view", "knowledge.edit", "knowledge.publish"],
+        "marketing": ["knowledge.view", "knowledge.edit", "knowledge.publish"],
+        "capo_progetto": ["knowledge.view", "knowledge.edit", "knowledge.publish"],
+        "amministrazione": ["knowledge.view", "knowledge.edit", "knowledge.manage"]
+    }
+}

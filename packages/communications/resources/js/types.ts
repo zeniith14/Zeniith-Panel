@@ -1,10 +1,19 @@
+export interface CannedResponse {
+    id: number;
+    shortcut: string;
+    title: string;
+    body: string;
+}
+
 export interface Config {
     url: string;
     open: number | null;
     canReply: boolean;
+    currentUser?: string;
     channels: Record<string, string>;
     statuses: Record<string, string>;
     users: { id: number; name: string }[];
+    cannedResponses?: CannedResponse[];
 }
 
 export interface Summary {

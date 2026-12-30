@@ -10,6 +10,7 @@ use App\Support\Sequences\SequenceGenerator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Modules\Warehouse\Models\StockItemCost;
 use Modules\Warehouse\Models\StockLevel;
 use Modules\Warehouse\Models\StockMovement;
 use Modules\Warehouse\Models\StockUnit;
@@ -68,6 +69,10 @@ final class StockLedger
             // Sempre nello stesso ordine, per non bloccarsi a vicenda.
             ksort($changes);
 
+            if ($type === 'in' && filled($data['unit_cost'] ?? null)) {
+                $this->averageCost($item->id, $quantity, (string) $data['unit_cost']);
+            }
+
             foreach ($changes as $warehouseId => $delta) {
                 $this->apply($warehouseId, $item->id, $delta);
             }
@@ -98,6 +103,22 @@ final class StockLedger
 
             return $movement;
         }, 3);
+    }
+
+    /**
+     * Costo medio mobile: ogni carico con un costo lo aggiorna, in base a ciò
+     * che c'è già. Va chiamato prima di aggiornare le giacenze.
+     */
+    private function averageCost(int $itemId, string $quantity, string $unitCost): void
+    {
+        $onHand = (string) StockLevel::query()->where('catalog_item_id', $itemId)->sum('quantity');
+        $current = StockItemCost::query()->where('catalog_item_id', $itemId)->value('average_cost');
+
+        $average = $current === null || bccomp($onHand, '0', 4) <= 0
+            ? $unitCost
+            : bcdiv(bcadd(bcmul($onHand, (string) $current, 12), bcmul($quantity, $unitCost, 12), 12), bcadd($onHand, $quantity, 4), 8);
+
+        StockItemCost::query()->updateOrCreate(['catalog_item_id' => $itemId], ['average_cost' => $average]);
     }
 
     private function quantity(string $type, string $written, int $serials): string

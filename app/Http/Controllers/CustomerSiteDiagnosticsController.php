@@ -6,13 +6,11 @@ use App\Http\Requests\UpdateCustomerSiteDiagnosticsRequest;
 use App\Models\Customer;
 use App\Models\CustomerSite;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Route;
 
 /**
- * Configura i parametri di diagnostica di rete (Zabbix/RADIUS) di UNA
- * singola sede - non del cliente: un cliente con più sedi ha PC diversi
- * in luoghi diversi, ognuno col proprio gruppo host Zabbix (vedi
- * CustomerSite::hasNetworkDiagnostics()). Stesso valore usato sia dalla
- * pagina "Diagnostica Rete" nel gestionale sia dal bot Audit Centralizzato.
+ * Parametri di diagnostica RADIUS di una singola sede (vedi
+ * CustomerSite::hasNetworkDiagnostics()).
  */
 class CustomerSiteDiagnosticsController extends Controller
 {
@@ -21,18 +19,13 @@ class CustomerSiteDiagnosticsController extends Controller
         Customer $customer,
         CustomerSite $site,
     ): RedirectResponse {
+        abort_unless(Route::has('network-status.index'), 404);
+
         // La sede deve appartenere davvero al cliente della URL - evita che
         // qualcuno modifichi la sede di un altro cliente passando un id a caso.
         abort_unless($site->customer_id === $customer->id, 404);
 
         $data = $request->validated();
-
-        // Campo password-like: se lasciato vuoto in modifica, non tocca il
-        // valore già salvato (evita di "cancellare" un token già cifrato
-        // solo perché l'utente non lo ha ridigitato).
-        if (blank($data['zabbix_auth_token'] ?? null)) {
-            unset($data['zabbix_auth_token']);
-        }
 
         $site->update($data);
 

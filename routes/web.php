@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\PluginsController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\SystemLogController;
+use App\Http\Controllers\Admin\TeamsController;
 use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\AssetsController;
 use App\Http\Controllers\Auth\MapController;
@@ -22,7 +23,6 @@ use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\DocumentUploadController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InterventionReportsController;
-use App\Http\Controllers\MonitoringReportsController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuoteController;
@@ -97,6 +97,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('/admin/roles/reorder', [RolesController::class, 'reorder'])
             ->name('admin.roles.reorder');
+
+        Route::post('/admin/roles/templates/{template}', [RolesController::class, 'fromTemplate'])
+            ->name('admin.roles.from-template');
+
+        Route::get('/admin/teams', [TeamsController::class, 'index'])->name('admin.teams.index');
+        Route::post('/admin/teams', [TeamsController::class, 'store'])->name('admin.teams.store');
+        Route::put('/admin/teams/{team}', [TeamsController::class, 'update'])->name('admin.teams.update');
+        Route::delete('/admin/teams/{team}', [TeamsController::class, 'destroy'])->name('admin.teams.destroy');
 
         Route::get('/admin/roles/create', [RolesController::class, 'create'])
             ->name('admin.roles.create');
@@ -174,30 +182,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/items/{item}/permissions', [CustomerFolderController::class, 'updatePermissions'])->whereNumber('item')->name('permissions.update');
         Route::get('/{folder}', [CustomerFolderController::class, 'show'])->whereNumber('folder')->name('show');
     });
-
-    Route::get('/clients/{customer}/monitoring-reports', [MonitoringReportsController::class, 'index'])
-        ->middleware('permission:monitoring_reports.view')
-        ->name('monitoring-reports.index');
-
-    Route::post('/clients/{customer}/monitoring-reports', [MonitoringReportsController::class, 'store'])
-        ->middleware('permission:monitoring_reports.edit')
-        ->name('monitoring-reports.store');
-
-    Route::get('/clients/{customer}/monitoring-reports/{monitoringReport}/preview', [MonitoringReportsController::class, 'preview'])
-        ->middleware('permission:monitoring_reports.view')
-        ->name('monitoring-reports.preview');
-
-    Route::get('/clients/{customer}/monitoring-reports/{monitoringReport}', [MonitoringReportsController::class, 'show'])
-        ->middleware('permission:monitoring_reports.view')
-        ->name('monitoring-reports.show');
-
-    Route::post('/clients/{customer}/monitoring-reports/{monitoringReport}/approve', [MonitoringReportsController::class, 'approve'])
-        ->middleware('permission:monitoring_reports.approve')
-        ->name('monitoring-reports.approve');
-
-    Route::post('/clients/{customer}/monitoring-reports/{monitoringReport}/send', [MonitoringReportsController::class, 'send'])
-        ->middleware('permission:monitoring_reports.send')
-        ->name('monitoring-reports.send');
 
     Route::get('/clients/{customer}', [ClientsController::class, 'show'])
         ->middleware('permission:clients.view')

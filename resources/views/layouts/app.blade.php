@@ -22,7 +22,7 @@
             <x-topbar :title="trim($__env->yieldContent('title', 'Dashboard'))" />
 
             <div class="flex min-h-0 flex-1">
-            <main class="scrollbar-thin min-w-0 flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6">
+            <main class="scrollbar-thin relative min-w-0 flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6">
                 @if (session('status'))
                     <div
                         x-data="{ show: true }"

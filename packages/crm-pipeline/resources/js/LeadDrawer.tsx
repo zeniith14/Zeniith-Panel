@@ -2,32 +2,41 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, type Api } from './api';
 import { LeadForm } from './LeadForm';
+import { LeadTodos } from './LeadTodos';
+import { useStages } from './stages';
 import { daysInStage, formatDateTime, formatDays, formatEuro } from './format';
 import { FAST } from './motion';
-import { OPEN_STAGES, STAGE_FILL, STAGE_LABEL, isOpen, type Activity, type Lead, type LeadInput, type Permissions, type Stage } from './types';
+import { isOpen, type Activity, type Duplicate, type Lead, type LeadInput, type PipelineConfig, type Stage } from './types';
 import { Button, FOCUS, INPUT, Icon, Overlay, Skeleton, Tabs } from './ui';
 
-type Tab = 'details' | 'activity';
+type Tab = 'details' | 'todos' | 'activity';
 
 interface Props {
     lead: Lead;
-    can: Permissions;
+    config: PipelineConfig;
     api: Api;
     onClose: () => void;
     onSave: (input: LeadInput) => Promise<void>;
     onMove: (stage: Stage) => void;
     onConvert: () => void;
+    onQuote: () => void;
     onDelete: () => void;
     onLeadChange: (lead: Lead) => void;
+    onMerged: (lead: Lead, removed: number) => void;
     onDirtyChange: (dirty: boolean) => void;
 }
 
-export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert, onDelete, onLeadChange, onDirtyChange }: Props) {
+export function LeadDrawer({ lead, config, api, onClose, onSave, onMove, onConvert, onQuote, onDelete, onLeadChange, onMerged, onDirtyChange }: Props) {
     const [tab, setTab] = useState<Tab>('details');
     const [formDirty, setFormDirty] = useState(false);
     const [note, setNote] = useState('');
+    const [todoDirty, setTodoDirty] = useState(false);
+    // Dopo un'unione il modulo riparte dai dati nuovi.
+    const [merges, setMerges] = useState(0);
+    const { can } = config;
+    const stages = useStages();
 
-    useEffect(() => onDirtyChange(formDirty || note.trim() !== ''), [formDirty, note, onDirtyChange]);
+    useEffect(() => onDirtyChange(formDirty || todoDirty || note.trim() !== ''), [formDirty, todoDirty, note, onDirtyChange]);
 
     return (
         <Overlay kind="drawer" label={`Lead ${lead.company_name}`} onClose={onClose}>
@@ -37,7 +46,7 @@ export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert,
                         <h2 className="text-lg font-semibold leading-tight text-ink-900 [overflow-wrap:anywhere]">{lead.company_name}</h2>
                         <p className="mt-0.5 text-sm text-ink-600">
                             {lead.estimated_value !== null && <span className="font-semibold tabular-nums text-ink-800">{formatEuro(lead.estimated_value)} </span>}
-                            {STAGE_LABEL[lead.stage]} {formatDays(daysInStage(lead))}
+                            {stages.label(lead.stage)} {formatDays(daysInStage(lead))}
                             {lead.owner && `, seguito da ${lead.owner.name}`}
                         </p>
                     </div>
@@ -61,7 +70,7 @@ export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert,
                     </p>
                 )}
 
-                <StageControl lead={lead} can={can} onMove={onMove} onConvert={onConvert} />
+                <StageControl lead={lead} can={can} onMove={onMove} onConvert={onConvert} onQuote={onQuote} />
 
                 <div className="mt-2">
                     <Tabs<Tab>
@@ -71,7 +80,8 @@ export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert,
                         onChange={setTab}
                         items={[
                             { id: 'details', label: 'Dati' },
-                            { id: 'activity', label: `Attività (${lead.activities_count})` },
+                            { id: 'todos', label: 'Da fare' },
+                            { id: 'activity', label: `Storia (${lead.activities_count})` },
                         ]}
                     />
                 </div>
@@ -80,14 +90,22 @@ export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert,
             {/* Il modulo resta montato: cambiando tab non si perde ciò che si sta scrivendo. */}
             <div id="lead-panel" role="tabpanel" aria-labelledby={`lead-tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
                 <div className={tab === 'details' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
-                    <LeadForm lead={lead} readOnly={!can.edit} submitLabel="Salva modifiche" onSubmit={onSave} onDirtyChange={setFormDirty} />
-                    {can.delete && !lead.customer_url && (
+                    {can.edit && can.delete && <Duplicates key={lead.id} lead={lead} api={api} disabled={formDirty} onMerged={(merged, removed) => {
+                        setMerges((count) => count + 1);
+                        onMerged(merged, removed);
+                    }} />}
+                    <LeadForm key={merges} lead={lead} owners={config.owners} userId={config.userId} allowUnassigned={can.unassigned} readOnly={!can.edit} submitLabel="Salva modifiche" onSubmit={onSave} onDirtyChange={setFormDirty} />
+                    {can.delete && !lead.converted && (
                         <div className="border-t border-ink-100 px-5 py-2.5">
                             <button type="button" onClick={onDelete} className={`text-sm font-medium text-critical-600 hover:underline ${FOCUS}`}>
                                 Elimina lead
                             </button>
                         </div>
                     )}
+                </div>
+                {/* Montata sempre, come il modulo: un'attività a metà non si perde cambiando tab. */}
+                <div className={tab === 'todos' ? 'min-h-0 flex-1 overflow-y-auto' : 'hidden'}>
+                    <LeadTodos lead={lead} config={config} api={api} onLeadChange={onLeadChange} onDirtyChange={setTodoDirty} />
                 </div>
                 {tab === 'activity' && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FAST} className="flex min-h-0 flex-1 flex-col">
@@ -99,19 +117,77 @@ export function LeadDrawer({ lead, can, api, onClose, onSave, onMove, onConvert,
     );
 }
 
-function StageControl({ lead, can, onMove, onConvert }: Pick<Props, 'lead' | 'can' | 'onMove' | 'onConvert'>) {
+function Duplicates({ lead, api, disabled, onMerged }: { lead: Lead; api: Api; disabled: boolean; onMerged: (lead: Lead, removed: number) => void }) {
+    const [items, setItems] = useState<Duplicate[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [asking, setAsking] = useState<number | null>(null);
+
+    useEffect(() => {
+        // Un errore qui non deve fermare la scheda: semplicemente non si propongono doppioni.
+        api.duplicates(lead.id).then(setItems, () => setItems([]));
+    }, [api, lead.id]);
+
+    const merge = async (id: number) => {
+        setBusy(true);
+        setError(null);
+        try {
+            const result = await api.merge(lead.id, id);
+            setItems((current) => current.filter((item) => item.id !== id));
+            onMerged(result.lead, result.removed);
+        } catch (cause) {
+            setError((cause as ApiError).message);
+        }
+        setBusy(false);
+        setAsking(null);
+    };
+
+    if (items.length === 0) return null;
+
+    return (
+        <section aria-label="Possibili doppioni" className="border-b border-warning-200 bg-warning-50 px-5 py-2.5 text-sm">
+            <p className="font-medium text-ink-900">Possibili doppioni</p>
+            <ul className="mt-1 space-y-1">
+                {items.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-ink-700">{[item.company_name, item.contact_name, item.email ?? item.phone].filter(Boolean).join(' · ')}</span>
+                        {item.converted ? (
+                            <span className="text-xs text-ink-500">già cliente</span>
+                        ) : asking === item.id ? (
+                            <Button disabled={busy} onClick={() => merge(item.id)}>Conferma: assorbi ed elimina</Button>
+                        ) : (
+                            <button type="button" disabled={disabled} onClick={() => setAsking(item.id)} className={`font-semibold text-brand-600 hover:underline disabled:opacity-50 ${FOCUS}`}>
+                                Unisci qui
+                            </button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {disabled && <p className="mt-1 text-xs text-ink-500">Salva le modifiche prima di unire.</p>}
+            {error && <p role="alert" className="mt-1 text-critical-600">{error}</p>}
+        </section>
+    );
+}
+
+function StageControl({ lead, can, onMove, onConvert, onQuote }: Pick<Props, 'lead' | 'onMove' | 'onConvert' | 'onQuote'> & { can: PipelineConfig['can'] }) {
+    const stages = useStages();
+    const quote = can.quote && lead.stage !== 'lost' && <Button onClick={onQuote}>Prepara preventivo</Button>;
+
     if (!isOpen(lead)) {
         return (
             <div className="mt-3 text-sm">
                 <p className="flex items-center gap-2">
-                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STAGE_FILL[lead.stage]}`} />
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${stages.fill(lead.stage)}`} />
                     {lead.stage === 'won' ? 'Convertito in cliente.' : `Perso: ${lead.lost_reason ?? 'motivo non indicato'}`}
                 </p>
-                {lead.customer_url && (
-                    <a href={lead.customer_url} className={`mt-1 inline-block font-semibold text-brand-600 hover:underline ${FOCUS}`}>
-                        Apri la scheda cliente
-                    </a>
-                )}
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                    {lead.customer_url && (
+                        <a href={lead.customer_url} className={`font-semibold text-brand-600 hover:underline ${FOCUS}`}>
+                            Apri la scheda cliente
+                        </a>
+                    )}
+                    {quote}
+                </div>
             </div>
         );
     }
@@ -121,30 +197,36 @@ function StageControl({ lead, can, onMove, onConvert }: Pick<Props, 'lead' | 'ca
     return (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {can.edit && (
-                <div role="group" aria-label="Stadio" className="flex rounded-lg border border-ink-200">
-                    {OPEN_STAGES.map((stage) => {
-                        const active = lead.stage === stage;
+                <div role="group" aria-label="Fase" className="flex flex-wrap rounded-lg border border-ink-200">
+                    {stages.open.map(({ key, name }) => {
+                        const active = lead.stage === key;
 
                         return (
                             <button
-                                key={stage}
+                                key={key}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => !active && onMove(stage)}
+                                onClick={() => !active && onMove(key)}
                                 className={`relative px-2 py-1.5 text-sm font-medium ${active ? 'text-white' : 'text-ink-600 hover:text-ink-900'} ${FOCUS}`}
                             >
                                 {active && <motion.span layoutId="lead-stage" transition={FAST} className="absolute inset-0 rounded-md bg-brand-600" />}
-                                <span className="relative">{STAGE_LABEL[stage]}</span>
+                                <span className="relative">{name}</span>
                             </button>
                         );
                     })}
                 </div>
             )}
             {can.convert && <Button onClick={onConvert}>Converti in cliente</Button>}
+            {quote}
             {can.edit && (
                 <Button variant="ghost" className="px-2" onClick={() => onMove('lost')}>
                     Perso
                 </Button>
+            )}
+            {lead.customer_url && (
+                <a href={lead.customer_url} className={`text-sm font-semibold text-brand-600 hover:underline ${FOCUS}`}>
+                    Scheda cliente
+                </a>
             )}
         </div>
     );
@@ -227,7 +309,7 @@ function Activities({
                         ))}
                     </div>
                 )}
-                {items?.length === 0 && <p className="text-sm text-ink-600">Nessuna attività. Le note e i cambi di stadio compaiono qui.</p>}
+                {items?.length === 0 && <p className="text-sm text-ink-600">Nessuna attività. Note, cambi di fase e cose fatte compaiono qui.</p>}
                 {items && items.length > 0 && (
                     <ol className="space-y-3">
                         <AnimatePresence initial={false}>

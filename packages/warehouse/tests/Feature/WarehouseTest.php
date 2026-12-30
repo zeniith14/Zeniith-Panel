@@ -124,4 +124,20 @@ class WarehouseTest extends TestCase
     {
         return (string) StockLevel::query()->where('warehouse_id', $warehouse->id)->where('catalog_item_id', $this->item->id)->sole()->quantity;
     }
+
+    public function test_a_stock_count_adjusts_only_what_differs_and_the_stock_can_be_exported(): void
+    {
+        $this->move('in', ['quantity' => '10'])->assertSessionHasNoErrors();
+        $other = CatalogItem::factory()->create(['type' => 'product', 'name' => '=Formula']);
+        $count = fn (array $counted) => $this->post(route('warehouse.inventory.store'), ['warehouse_id' => $this->main->id, 'counted' => $counted]);
+
+        $this->get(route('warehouse.inventory', ['warehouse_id' => $this->main->id]))->assertOk()->assertSee($this->item->sku);
+        $count([$this->item->id => '8', $other->id => '2'])->assertSessionHas('status', 'Rettifiche registrate: 2.');
+        $this->assertSame('8.0000', $this->stock($this->main));
+        $count([$this->item->id => '8', $other->id => null])->assertSessionHas('status', 'La conta coincide con le giacenze.');
+
+        $csv = $this->get(route('warehouse.export'))->assertOk()->streamedContent();
+        $this->assertStringContainsString($this->item->sku, $csv);
+        $this->assertStringContainsString("'=Formula", $csv);
+    }
 }

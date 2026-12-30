@@ -13,7 +13,10 @@
     @if ($note)
         <p>{{ $note }}</p>
     @endif
-    <p>Cordiali saluti,<br>Zeniith</p>
+    @if ($actionUrl)
+        <p><a href="{{ $actionUrl }}">Leggi il documento e rispondi (accetta o rifiuta)</a></p>
+    @endif
+    <p>Cordiali saluti,<br>{{ $company }}</p>
     <p class="footer">Documento generato automaticamente il {{ $version->generated_at->toDisplayTimezone()->format('d/m/Y H:i') }}.</p>
 </body>
 </html>

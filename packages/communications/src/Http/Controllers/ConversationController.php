@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Communications\Jobs\DeliverMessage;
+use Modules\Communications\Models\CannedResponse;
 use Modules\Communications\Models\Conversation;
 use Modules\Communications\Support\ConversationPresenter;
 
@@ -29,9 +30,11 @@ class ConversationController extends Controller
             'url' => route('communications.index'),
             'open' => $request->integer('conversation') ?: null,
             'canReply' => $request->user()->can('communications.reply'),
+            'currentUser' => $request->user()->name,
             'channels' => Conversation::CHANNELS,
             'statuses' => Conversation::STATUSES,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'cannedResponses' => CannedResponse::query()->orderBy('shortcut')->get(['id', 'shortcut', 'title', 'body']),
         ]]);
     }
 
@@ -41,12 +44,27 @@ class ConversationController extends Controller
             'channel' => ['nullable', Rule::in(array_keys(Conversation::CHANNELS))],
             'status' => ['nullable', Rule::in(array_keys(Conversation::STATUSES))],
             'customer_id' => ['nullable', 'integer'],
+            'unread' => ['nullable', 'boolean'],
+            'q' => ['nullable', 'string', 'max:100'],
         ]);
+
+        $search = trim((string) ($filters['q'] ?? ''));
 
         $conversations = Conversation::query()->with(['customer', 'assignee'])
             ->when($filters['channel'] ?? null, fn ($query, $channel) => $query->where('channel', $channel))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['customer_id'] ?? null, fn ($query, $id) => $query->where('customer_id', $id))
+            ->when($request->boolean('unread'), fn ($query) => $query->where('is_unread', true))
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(function ($inner) use ($like): void {
+                    $inner->where('subject', 'like', $like)
+                        ->orWhere('contact_name', 'like', $like)
+                        ->orWhere('contact_address', 'like', $like)
+                        ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', $like))
+                        ->orWhereHas('messages', fn ($message) => $message->where('body', 'like', $like));
+                });
+            })
             ->orderByDesc('last_message_at')->orderByDesc('id')->limit(100)->get();
 
         return response()->json(['conversations' => $conversations->map($this->presenter->summary(...))->all()]);

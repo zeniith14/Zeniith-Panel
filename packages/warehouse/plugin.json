@@ -2,6 +2,7 @@
     "name": "Magazzino",
     "description": "Più magazzini, giacenze, carichi e scarichi registrati, scorta minima e numeri seriali.",
     "icon": "box",
+    "area": "magazzino",
     "default": false,
     "menu": [
         { "label": "Magazzino", "route": "warehouse.index", "active": "warehouse.*", "permission": "warehouse.view" }
@@ -15,5 +16,8 @@
                 "edit": "Gestire magazzini e scorte minime"
             }
         }
+    },
+    "roles": {
+        "magazzino": ["warehouse.view", "warehouse.move", "warehouse.edit"]
     }
 }

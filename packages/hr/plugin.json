@@ -1,0 +1,38 @@
+{
+    "name": "Risorse Umane",
+    "description": "Dipendenti, reparti, ferie e permessi con calendario assenze e note spese con approvazioni e rimborsi.",
+    "icon": "users",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Risorse Umane",
+            "route": "hr.leaves.index",
+            "active": "hr.*",
+            "permission": "hr.self",
+            "icon": "users"
+        }
+    ],
+    "permissions": {
+        "hr": {
+            "label": "Risorse Umane (Dipendenti, Ferie, Note spese)",
+            "actions": {
+                "self": "Gestire le proprie ferie, permessi e note spese",
+                "view": "Vedere l'elenco dipendenti, reparti e calendario team",
+                "manage": "Creare/modificare dipendenti, reparti e saldi ferie",
+                "approve_leaves": "Approvare o rifiutare ferie e permessi",
+                "approve_expenses": "Approvare, rifiutare e rimborsare note spese"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": ["hr.self", "hr.view", "hr.manage", "hr.approve_leaves", "hr.approve_expenses"],
+        "capo_progetto": ["hr.self", "hr.view", "hr.approve_leaves"],
+        "responsabile_vendite": ["hr.self", "hr.view", "hr.approve_leaves"],
+        "venditore": ["hr.self"],
+        "assistenza": ["hr.self"],
+        "tecnico": ["hr.self"],
+        "marketing": ["hr.self"],
+        "magazzino": ["hr.self"]
+    }
+}

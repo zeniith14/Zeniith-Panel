@@ -1,0 +1,34 @@
+{
+    "name": "Forum",
+    "description": "Domande e risposte pubbliche, con approvazione prima della pubblicazione e risposta scelta come soluzione.",
+    "icon": "help-circle",
+    "area": "marketing",
+    "default": false,
+    "menu": [
+        {
+            "label": "Forum",
+            "route": "forum.index",
+            "active": "forum.*",
+            "permission": "forum.moderate"
+        }
+    ],
+    "permissions": {
+        "forum": {
+            "label": "Forum",
+            "actions": {
+                "moderate": "Approvare, rispondere e chiudere le discussioni"
+            }
+        }
+    },
+    "roles": {
+        "assistenza": [
+            "forum.moderate"
+        ],
+        "marketing": [
+            "forum.moderate"
+        ],
+        "tecnico": [
+            "forum.moderate"
+        ]
+    }
+}

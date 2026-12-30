@@ -1,0 +1,31 @@
+{
+    "name": "Sito web",
+    "description": "Pagine e blog pubblici scritti in Markdown, menu del sito e modulo contatti che arriva nel CRM.",
+    "icon": "home",
+    "area": "marketing",
+    "default": false,
+    "menu": [
+        {
+            "label": "Sito web",
+            "route": "website.index",
+            "active": "website.*",
+            "permission": "website.manage"
+        }
+    ],
+    "permissions": {
+        "website": {
+            "label": "Sito web",
+            "actions": {
+                "manage": "Scrivere pagine e articoli e leggere i messaggi"
+            }
+        }
+    },
+    "roles": {
+        "marketing": [
+            "website.manage"
+        ],
+        "amministrazione": [
+            "website.manage"
+        ]
+    }
+}

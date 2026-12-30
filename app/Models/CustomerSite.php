@@ -36,13 +36,10 @@ class CustomerSite extends Model
         // Diagnostica di rete - TUTTI facoltativi: una sede "base" (solo
         // indirizzo) deve poter esistere senza nessuno di questi valori.
         // Per sede e non per cliente: un cliente con più sedi ha PC diversi
-        // in luoghi diversi, ognuno col suo gruppo host Zabbix.
-        'zabbix_url',
-        'zabbix_auth_token',
-        'zabbix_host_group',
+        // in luoghi diversi.
         'radius_username',
         // Centralino Grandstream UCM (telefonia) - facoltativo, stesso
-        // principio di zabbix_url: vedi hasUcmIntegration().
+        // principio: vedi hasUcmIntegration().
         'ucm_url',
         'ucm_port',
         'ucm_api_port',
@@ -50,27 +47,25 @@ class CustomerSite extends Model
         'ucm_password',
     ];
 
+    /** Colonne di un'integrazione rimossa: i dati restano, ma non escono dal modello. */
+    protected $hidden = ['zabbix_url', 'zabbix_auth_token', 'zabbix_host_group'];
+
     protected $casts = [
         'lat' => 'decimal:7',
         'lng' => 'decimal:7',
         'geocoded_at' => 'datetime',
-        // Token di autenticazione Zabbix: mai in chiaro nel DB, stesso
-        // principio già adottato per le password PPPoE.
-        'zabbix_auth_token' => 'encrypted',
-        // Stesso principio per le credenziali API del centralino.
+        // Credenziali API del centralino: mai in chiaro nel DB.
         'ucm_password' => 'encrypted',
     ];
 
     /**
      * True se questa sede ha configurato almeno un parametro di diagnostica
-     * di rete (Zabbix e/o FreeRadius). Una sede "base" (solo indirizzo)
+     * di rete (FreeRadius). Una sede "base" (solo indirizzo)
      * restituisce sempre false qui, senza eccezioni.
      */
     public function hasNetworkDiagnostics(): bool
     {
-        return filled($this->zabbix_url)
-            || filled($this->zabbix_host_group)
-            || filled($this->radius_username);
+        return filled($this->radius_username);
     }
 
     /**

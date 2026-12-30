@@ -39,13 +39,13 @@
         />
         <span>
             <span class="block text-sm font-medium text-ink-900">Root (superutente)</span>
-            <span class="block text-xs text-ink-500">Vede e fa tutto, bypassa qualunque azione impostata sotto. Riservalo a poche persone di fiducia.</span>
+            <span class="block text-xs text-ink-500">Vede e fa tutto, bypassa qualunque ruolo impostato sotto. Riservalo a poche persone di fiducia.</span>
         </span>
     </label>
 
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <div :class="{ 'opacity-40 pointer-events-none': isRoot }" class="transition-opacity">
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Azioni assegnate</p>
+            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Ruoli assegnati</p>
             @forelse ($azioni as $azione)
                 <label class="flex items-center gap-2 py-1.5 text-sm text-ink-700">
                     <input
@@ -57,7 +57,7 @@
                 </label>
             @empty
                 <p class="text-sm text-ink-400">
-                    Nessuna azione ancora creata,
+                    Nessun ruolo ancora creato,
                     <a href="{{ route('admin.roles.create') }}" class="font-medium text-brand-600 hover:underline">creane una</a>.
                 </p>
             @endforelse
@@ -65,7 +65,7 @@
 
         {{-- L'anteprima "cosa vede": si aggiorna da sola ad ogni spunta,
              senza salvare né ricaricare - lo stesso elenco di moduli usato
-             da "Azioni e permessi" (PermissionCatalog), qui solo per
+             da "Ruoli e permessi" (PermissionCatalog), qui solo per
              mostrare l'effetto complessivo invece di crearlo. --}}
         <div class="rounded-xl border border-ink-100 bg-ink-50/40 p-3.5">
             <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Questa persona vedrà</p>

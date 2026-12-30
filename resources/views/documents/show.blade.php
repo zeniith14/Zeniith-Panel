@@ -41,7 +41,12 @@
                         <span>Versione {{ $version->version_number }} · {{ $version->status->label() }}
                             <span class="block text-xs text-ink-500">{{ $version->generated_at->toDisplayTimezone()->format('d/m/Y H:i') }} · {{ $version->generatedBy?->name }} · {{ number_format($version->size_bytes / 1024, 0, ',', '.') }} KB</span>
                         </span>
-                        <a href="{{ route('documents.versions.download', [$document, $version]) }}" class="font-medium text-brand-600">Scarica</a>
+                        <div class="flex items-center gap-3">
+                            @foreach (app(\App\Support\Documents\DocumentVersionActions::class)->views() as $actionView)
+                                @include($actionView)
+                            @endforeach
+                            <a href="{{ route('documents.versions.download', [$document, $version]) }}" class="font-medium text-brand-600">Scarica</a>
+                        </div>
                     </li>
                 @endforeach
             </ul>

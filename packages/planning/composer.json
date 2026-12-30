@@ -1,0 +1,16 @@
+{
+    "name": "panel/planning",
+    "description": "Plugin Pianificazione: turni e carico della settimana.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Planning\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Planning\\PlanningServiceProvider"] }
+    }
+}

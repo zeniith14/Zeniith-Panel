@@ -1,0 +1,55 @@
+{
+    "name": "Presenze",
+    "description": "Timbrature di entrata e uscita, correzioni e riepilogo mensile per il consulente del lavoro.",
+    "icon": "clock",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Presenze",
+            "route": "attendance.index",
+            "active": "attendance.*",
+            "permission": "attendance.use"
+        }
+    ],
+    "permissions": {
+        "attendance": {
+            "label": "Presenze",
+            "actions": {
+                "use": "Timbrare le proprie presenze",
+                "view": "Vedere le presenze di tutti ed esportarle",
+                "manage": "Correggere e inserire timbrature"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "attendance.use",
+            "attendance.view",
+            "attendance.manage"
+        ],
+        "capo_progetto": [
+            "attendance.use",
+            "attendance.view"
+        ],
+        "responsabile_vendite": [
+            "attendance.use",
+            "attendance.view"
+        ],
+        "venditore": [
+            "attendance.use"
+        ],
+        "tecnico": [
+            "attendance.use"
+        ],
+        "assistenza": [
+            "attendance.use"
+        ],
+        "marketing": [
+            "attendance.use"
+        ],
+        "magazzino": [
+            "attendance.use"
+        ]
+    }
+}

@@ -30,6 +30,9 @@ class SettingsController extends Controller
             'types' => TicketType::query()->orderBy('name')->get(),
             'policies' => SlaPolicy::query()->get()->groupBy(fn (SlaPolicy $policy): string => (string) $policy->team_id),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            // Quanti voti di ogni tipo, per team, negli ultimi 90 giorni.
+            'ratings' => Ticket::query()->where('rated_at', '>=', now()->subDays(90))
+                ->groupBy('team_id', 'rating')->selectRaw('team_id, rating, count(*) as total')->toBase()->get()->groupBy('team_id'),
         ]);
     }
 
@@ -222,6 +225,8 @@ class SettingsController extends Controller
             'work_start' => ['required', 'date_format:H:i'],
             'work_end' => ['required', 'date_format:H:i', 'after:work_start'],
             'is_active' => ['sometimes', 'boolean'],
+            'portal_enabled' => ['sometimes', 'boolean'],
+            'auto_close_days' => ['nullable', 'integer', 'between:1,365'],
             'members' => ['array'],
             'members.*' => ['integer', 'exists:users,id'],
         ], $this->messages());
@@ -231,6 +236,8 @@ class SettingsController extends Controller
                 ...collect($data)->except('members', 'is_active')->all(),
                 'working_days' => array_map(intval(...), $data['working_days']),
                 'is_active' => $request->boolean('is_active'),
+                'portal_enabled' => $request->boolean('portal_enabled'),
+                'auto_close_days' => $data['auto_close_days'] ?? null,
             ])->save();
             $team->members()->sync($data['members'] ?? []);
         });

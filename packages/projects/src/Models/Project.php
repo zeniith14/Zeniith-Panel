@@ -25,11 +25,11 @@ class Project extends Model
         'cancelled' => 'Annullato',
     ];
 
-    protected $fillable = ['number', 'name', 'description', 'status', 'customer_id', 'document_id', 'manager_id', 'start_date', 'due_date'];
+    protected $fillable = ['number', 'name', 'description', 'status', 'customer_id', 'document_id', 'manager_id', 'start_date', 'due_date', 'hourly_rate'];
 
     protected function casts(): array
     {
-        return ['start_date' => 'immutable_date', 'due_date' => 'immutable_date'];
+        return ['start_date' => 'immutable_date', 'due_date' => 'immutable_date', 'hourly_rate' => 'decimal:2'];
     }
 
     protected static function newFactory(): ProjectFactory
@@ -50,6 +50,11 @@ class Project extends Model
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');
+    }
+
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
     }
 
     public function milestones(): HasMany

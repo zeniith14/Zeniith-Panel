@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\Network\NetworkProbeException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\IspNetwork\Models\IpAddress;
 use Modules\IspNetwork\Models\IpAssignment;
@@ -366,44 +365,6 @@ class ServiceControlTest extends TestCase
         $nobody = User::factory()->create(['role' => 'user']);
         $nobody->givePermissionTo('clients.view');
         $this->actingAs($nobody)->getJson(route('clients.control.services', $customer))->assertForbidden();
-    }
-
-    public function test_zabbix_status_and_traffic_are_matched_by_the_pppoe_username_and_stale_values_are_not_online(): void
-    {
-        [$customer, $service] = $this->pppoeService();
-        $url = route('clients.control.zabbix', [$customer, $service]);
-
-        // Sede senza Zabbix: nessun errore, solo "non configurato".
-        $this->actingAs($this->operator)->getJson($url)->assertOk()->assertJson(['is_configured' => false, 'status' => 'not_configured']);
-
-        $service->site->update(['zabbix_url' => 'https://zabbix.test/api_jsonrpc.php', 'zabbix_auth_token' => 'tok', 'zabbix_host_group' => 'Clienti']);
-        $items = [
-            ['name' => 'PPPoE status zn000123', 'key_' => 'pppoe.status[zn000123]', 'lastvalue' => '1', 'lastclock' => (string) now()->timestamp, 'units' => ''],
-            ['name' => 'Traffico in zn000123', 'key_' => 'net.if.in[<pppoe-zn000123>]', 'lastvalue' => '25000000', 'lastclock' => (string) now()->timestamp, 'units' => 'bps'],
-        ];
-        Http::fake(function ($request) use (&$items) {
-            return Http::response(['jsonrpc' => '2.0', 'id' => 1, 'result' => match ($request['method']) {
-                'hostgroup.get' => [['groupid' => '7', 'name' => 'Clienti']],
-                'host.get' => [['hostid' => '100']],
-                'item.get' => $items,
-            }]);
-        });
-
-        $this->actingAs($this->operator)->getJson($url)->assertOk()
-            ->assertJson(['ok' => true, 'status' => 'online'])
-            ->assertJsonPath('traffic.0.units', 'bps')->assertJsonPath('traffic.0.stale', false);
-
-        $items[0]['lastvalue'] = '0';
-        $this->actingAs($this->operator)->getJson($url)->assertJson(['status' => 'offline']);
-
-        // Un valore fermo da ore non prova niente: stato incerto.
-        $items[0]['lastvalue'] = '1';
-        $items[0]['lastclock'] = (string) now()->subHours(3)->timestamp;
-        $this->actingAs($this->operator)->getJson($url)->assertJson(['status' => 'unknown']);
-
-        // Nessun item riferito a questa username: mapping mancante, non un falso stato.
-        $items = [];
-        $this->actingAs($this->operator)->getJson($url)->assertJson(['ok' => false, 'status' => 'missing_mapping']);
     }
 
     public function test_the_pppoe_interface_is_resolved_by_name_then_by_type_and_comment(): void

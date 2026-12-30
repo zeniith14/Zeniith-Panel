@@ -20,7 +20,7 @@
 >
     <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
-            <p class="truncate text-xs font-medium uppercase tracking-[0.08em] text-ink-500">{{ $label }}</p>
+            <p class="text-xs font-medium uppercase tracking-[0.08em] text-ink-500">{{ $label }}</p>
             <p class="mt-2 text-3xl font-semibold text-ink-800">{{ $value }}</p>
         </div>
 

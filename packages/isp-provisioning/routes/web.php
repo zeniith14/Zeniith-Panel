@@ -24,6 +24,5 @@ Route::middleware(['web', 'auth', 'verified'])->group(function () {
         Route::post('/services/{assignment}/ping', [ServiceControlController::class, 'ping'])->name('ping');
         Route::get('/services/{assignment}/traffic', [ServiceControlController::class, 'traffic'])->name('traffic');
         Route::post('/services/{assignment}/check', [ServiceControlController::class, 'check'])->name('check');
-        Route::get('/services/{assignment}/zabbix', [ServiceControlController::class, 'zabbix'])->name('zabbix');
     });
 });

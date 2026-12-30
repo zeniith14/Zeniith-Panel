@@ -1,0 +1,39 @@
+{
+    "name": "Qualità",
+    "description": "Punti di controllo e controlli superati o falliti; bloccano la chiusura della produzione.",
+    "icon": "check",
+    "area": "magazzino",
+    "default": false,
+    "menu": [
+        {
+            "label": "Qualità",
+            "route": "quality.index",
+            "active": "quality.*",
+            "permission": "quality.view"
+        }
+    ],
+    "permissions": {
+        "quality": {
+            "label": "Controllo qualità",
+            "actions": {
+                "view": "Vedere i controlli",
+                "check": "Registrare l'esito dei controlli",
+                "manage": "Definire i punti di controllo"
+            }
+        }
+    },
+    "roles": {
+        "magazzino": [
+            "quality.view",
+            "quality.check"
+        ],
+        "tecnico": [
+            "quality.view",
+            "quality.check"
+        ],
+        "amministrazione": [
+            "quality.view",
+            "quality.manage"
+        ]
+    }
+}

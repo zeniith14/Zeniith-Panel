@@ -19,16 +19,14 @@ class CustomerSiteDiagnosticsControllerTest extends TestCase
         $site = CustomerSite::factory()->for($customer)->create();
 
         $response = $this->actingAs($admin)->patch(route('clients.sites.diagnostics.update', [$customer, $site]), [
-            'zabbix_url' => 'https://zabbix.esempio.it/api_jsonrpc.php',
-            'zabbix_host_group' => 'gruppo-sede-1',
+            'radius_username' => 'gruppo-sede-1',
             'radius_username' => 'sede1@zeniith',
         ]);
 
         $response->assertRedirect(route('clients.show', $customer));
         $this->assertDatabaseHas('customer_sites', [
             'id' => $site->id,
-            'zabbix_url' => 'https://zabbix.esempio.it/api_jsonrpc.php',
-            'zabbix_host_group' => 'gruppo-sede-1',
+            'radius_username' => 'gruppo-sede-1',
             'radius_username' => 'sede1@zeniith',
         ]);
     }
@@ -41,11 +39,11 @@ class CustomerSiteDiagnosticsControllerTest extends TestCase
         $site = CustomerSite::factory()->for($customer)->create();
 
         $response = $this->actingAs($user)->patch(route('clients.sites.diagnostics.update', [$customer, $site]), [
-            'zabbix_host_group' => 'non-autorizzato',
+            'radius_username' => 'non-autorizzato',
         ]);
 
         $response->assertForbidden();
-        $this->assertDatabaseMissing('customer_sites', ['id' => $site->id, 'zabbix_host_group' => 'non-autorizzato']);
+        $this->assertDatabaseMissing('customer_sites', ['id' => $site->id, 'radius_username' => 'non-autorizzato']);
     }
 
     public function test_a_site_from_another_customer_is_rejected(): void
@@ -57,23 +55,9 @@ class CustomerSiteDiagnosticsControllerTest extends TestCase
 
         $response = $this->actingAs($admin)->patch(
             route('clients.sites.diagnostics.update', [$customer, $siteOfOtherCustomer]),
-            ['zabbix_host_group' => 'tentativo']
+            ['radius_username' => 'tentativo']
         );
 
         $response->assertNotFound();
-    }
-
-    public function test_leaving_the_token_blank_does_not_erase_the_saved_one(): void
-    {
-        $admin = User::factory()->create(['role' => 'root']);
-        $customer = Customer::factory()->create();
-        $site = CustomerSite::factory()->for($customer)->create(['zabbix_auth_token' => 'token-segreto']);
-
-        $this->actingAs($admin)->patch(route('clients.sites.diagnostics.update', [$customer, $site]), [
-            'zabbix_host_group' => 'gruppo-aggiornato',
-            'zabbix_auth_token' => '',
-        ]);
-
-        $this->assertSame('token-segreto', $site->fresh()->zabbix_auth_token);
     }
 }

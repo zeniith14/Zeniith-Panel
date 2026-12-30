@@ -17,7 +17,7 @@ use Modules\Communications\Models\Conversation;
 use Modules\Communications\Models\ConversationMessage;
 use Modules\Communications\Models\Mailbox;
 use Modules\Communications\Models\Webhook;
-use Modules\Communications\Support\Inbox;
+use Modules\Communications\Support\MailboxReader;
 use Modules\Helpdesk\Models\Team;
 use Tests\TestCase;
 
@@ -65,7 +65,7 @@ class CommunicationTest extends TestCase
     {
         Mail::fake();
         $mailbox = Mailbox::query()->create(['address' => 'info@example.test', 'host' => 'imap', 'username' => 'u', 'password' => 'p']);
-        $reader = app(\Modules\Communications\Support\MailboxReader::class);
+        $reader = app(MailboxReader::class);
         $email = fn (string $id, string $extra = '') => new FakeMessage(1, [], "Message-ID: <{$id}>\r\nFrom: Mario <cliente@example.test>\r\nSubject: Guasto\r\n{$extra}\r\nAiuto");
 
         $reader->receive($mailbox, $email('a@cliente'));

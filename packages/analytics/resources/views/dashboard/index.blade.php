@@ -91,7 +91,7 @@
                 </div>
             </div>
             <div class="mt-4 space-y-1.5">
-                @foreach (['new' => 'Nuovo', 'qualified' => 'Qualificato', 'proposal' => 'Proposta', 'won' => 'Vinto', 'lost' => 'Perso'] as $stage => $label)
+                @foreach ($pipeline['stages'] as $stage => $label)
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-ink-600">{{ $label }}</span>
                         <span class="font-medium text-ink-800">{{ $pipeline['by_stage'][$stage]->total ?? 0 }}</span>

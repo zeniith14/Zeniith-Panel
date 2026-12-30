@@ -58,20 +58,6 @@ class PermissionCatalog
                 'label' => 'Diagnostica di rete',
                 'actions' => ['view' => 'Vedere'],
             ],
-            'monitoring_reports' => [
-                'label' => 'Monitoraggio, sicurezza e report cliente',
-                'actions' => [
-                    'view' => 'Vedere report e dati di monitoraggio',
-                    // "Preparare", non più "Modificare": il Business
-                    // Insight è generato interamente dal motore, nessuna
-                    // modifica manuale del contenuto (separazione
-                    // dall'Editor Documentale, 10/09/2026).
-                    'edit' => 'Preparare i report',
-                    'approve' => 'Approvare i report',
-                    'send' => 'Inviare i report',
-                    'delete' => 'Eliminare o rigenerare i report',
-                ],
-            ],
             'alerts' => [
                 'label' => 'Alert cliente',
                 'actions' => [

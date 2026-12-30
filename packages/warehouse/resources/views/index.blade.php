@@ -8,7 +8,80 @@
         $qty = fn (string|float $value): string => rtrim(rtrim(number_format((float) $value, 4, ',', '.'), '0'), ',');
     @endphp
     <div class="space-y-5">
-        <h1 class="text-xl font-light text-ink-800">Magazzino</h1>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="text-xl font-light text-ink-800">Magazzino</h1>
+                <p class="text-sm text-ink-600">Valore delle scorte al costo medio: <strong class="tabular-nums text-ink-900">{{ number_format($stockValue, 2, ',', '.') }} €</strong>@if ($withoutCost) · {{ $withoutCost }} {{ $withoutCost === 1 ? 'voce senza costo' : 'voci senza costo' }}@endif</p>
+            </div>
+            <form method="GET" action="{{ route('warehouse.index') }}" class="flex gap-2">
+                <input name="code" placeholder="Codice a barre o SKU" aria-label="Cerca per codice a barre o SKU" class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm">
+                <button class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold">Cerca</button>
+                @can('warehouse.move')<a href="{{ route('warehouse.inventory') }}" class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold">Inventario</a>@endcan
+                <a href="{{ route('warehouse.export') }}" class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold">Esporta CSV</a>
+            </form>
+        </div>
+
+        @can('warehouse.move')
+            <x-create-panel title="Nuovo movimento" :open="$errors->any()">
+                <form method="POST" action="{{ route('warehouse.movements.store') }}" x-data="{ type: @js(old('type', 'in')), site: @js((string) old('customer_site_id', '')) }" class="space-y-3 rounded-2xl border border-ink-200 bg-white p-5">
+                    @csrf
+                    <div class="grid gap-3 md:grid-cols-3">
+                        <label class="text-sm">Tipo
+                            <select name="type" x-model="type" class="{{ $input }}">
+                                @foreach (\Modules\Warehouse\Models\StockMovement::TYPES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm">Prodotto
+                            <select name="catalog_item_id" required class="{{ $input }}">
+                                <option value="">Scegli</option>
+                                @foreach ($products as $product)<option value="{{ $product->id }}" @selected((int) old('catalog_item_id') === $product->id)>{{ $product->sku }} · {{ $product->name }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm"><span x-text="type === 'in' || type === 'return' ? 'In magazzino' : 'Magazzino'">Magazzino</span>
+                            <select name="warehouse_id" required class="{{ $input }}">
+                                @foreach ($warehouses->where('is_active', true) as $warehouse)<option value="{{ $warehouse->id }}" @selected((int) old('warehouse_id') === $warehouse->id)>{{ $warehouse->name }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm" x-show="type === 'transfer'" x-cloak>Verso
+                            <select name="to_warehouse_id" class="{{ $input }}" :disabled="type !== 'transfer'">
+                                @foreach ($warehouses->where('is_active', true) as $warehouse)<option value="{{ $warehouse->id }}" @selected((int) old('to_warehouse_id') === $warehouse->id)>{{ $warehouse->name }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm">Quantità
+                            <input type="number" step="0.0001" name="quantity" value="{{ old('quantity') }}" class="{{ $input }}">
+                        </label>
+                        <label class="text-sm" x-show="type === 'in'">Costo unitario senza IVA
+                            <input type="number" step="any" min="0" name="unit_cost" value="{{ old('unit_cost') }}" class="{{ $input }}" :disabled="type !== 'in'">
+                        </label>
+                        <label class="text-sm">Causale<input name="reason" required maxlength="255" value="{{ old('reason') }}" class="{{ $input }}"></label>
+                        <label class="text-sm">Riferimento a
+                            <select name="reference_type" class="{{ $input }}">
+                                <option value="">Nessuno</option>
+                                @foreach (\Modules\Warehouse\Models\StockMovement::REFERENCES as $value => $label)<option value="{{ $value }}" @selected(old('reference_type') === $value)>{{ $label }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm">Codice riferimento<input name="reference" maxlength="100" value="{{ old('reference') }}" placeholder="WO-..., TK-..." class="{{ $input }}"></label>
+                        <label class="text-sm" x-show="type === 'out'" x-cloak>Consegnato al cliente (sede)
+                            <select name="customer_site_id" x-model="site" class="{{ $input }}" :disabled="type !== 'out'">
+                                <option value="">No</option>
+                                @foreach ($sites as $site)<option value="{{ $site->id }}">{{ $site->customer->name }} · {{ $site->name }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="text-sm" x-show="type === 'out' && site" x-cloak>Tipo di apparato (con seriali)
+                            <select name="asset_profile_id" class="{{ $input }}">
+                                <option value="">Scegli</option>
+                                @foreach ($profiles as $profile)<option value="{{ $profile->id }}" @selected((int) old('asset_profile_id') === $profile->id)>{{ $profile->label }}</option>@endforeach
+                            </select>
+                        </label>
+                    </div>
+                    <label class="block text-sm">Numeri di serie (uno per riga, facoltativo il MAC dopo un punto e virgola)
+                        <textarea name="serials" rows="3" class="{{ $input }} font-mono">{{ old('serials') }}</textarea>
+                    </label>
+                    <p class="text-xs text-ink-500">Con i seriali la quantità è il loro numero; in una rettifica in meno scrivi -1. Un movimento registrato non si modifica: per correggerlo si fa una rettifica.</p>
+                    <button class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Registra</button>
+                </form>
+            </x-create-panel>
+        @endcan
         @if ($errors->any())<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
         @if ($lowCount)
             <p role="alert" class="rounded-xl border border-ink-200 bg-warning-50 px-4 py-3 text-sm text-warning-700">
@@ -17,66 +90,6 @@
             </p>
         @endif
 
-        @can('warehouse.move')
-            <form method="POST" action="{{ route('warehouse.movements.store') }}" x-data="{ type: @js(old('type', 'in')), site: @js((string) old('customer_site_id', '')) }" class="space-y-3 rounded-2xl border border-ink-200 bg-white p-5">
-                @csrf
-                <h2 class="font-semibold text-ink-900">Nuovo movimento</h2>
-                <div class="grid gap-3 md:grid-cols-3">
-                    <label class="text-sm">Tipo
-                        <select name="type" x-model="type" class="{{ $input }}">
-                            @foreach (\Modules\Warehouse\Models\StockMovement::TYPES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm">Prodotto
-                        <select name="catalog_item_id" required class="{{ $input }}">
-                            <option value="">Scegli</option>
-                            @foreach ($products as $product)<option value="{{ $product->id }}" @selected((int) old('catalog_item_id') === $product->id)>{{ $product->sku }} · {{ $product->name }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm"><span x-text="type === 'in' || type === 'return' ? 'In magazzino' : 'Magazzino'">Magazzino</span>
-                        <select name="warehouse_id" required class="{{ $input }}">
-                            @foreach ($warehouses->where('is_active', true) as $warehouse)<option value="{{ $warehouse->id }}" @selected((int) old('warehouse_id') === $warehouse->id)>{{ $warehouse->name }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm" x-show="type === 'transfer'" x-cloak>Verso
-                        <select name="to_warehouse_id" class="{{ $input }}" :disabled="type !== 'transfer'">
-                            @foreach ($warehouses->where('is_active', true) as $warehouse)<option value="{{ $warehouse->id }}" @selected((int) old('to_warehouse_id') === $warehouse->id)>{{ $warehouse->name }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm">Quantità
-                        <input type="number" step="0.0001" name="quantity" value="{{ old('quantity') }}" class="{{ $input }}">
-                    </label>
-                    <label class="text-sm" x-show="type === 'in'">Costo unitario senza IVA
-                        <input type="number" step="any" min="0" name="unit_cost" value="{{ old('unit_cost') }}" class="{{ $input }}" :disabled="type !== 'in'">
-                    </label>
-                    <label class="text-sm">Causale<input name="reason" required maxlength="255" value="{{ old('reason') }}" class="{{ $input }}"></label>
-                    <label class="text-sm">Riferimento a
-                        <select name="reference_type" class="{{ $input }}">
-                            <option value="">Nessuno</option>
-                            @foreach (\Modules\Warehouse\Models\StockMovement::REFERENCES as $value => $label)<option value="{{ $value }}" @selected(old('reference_type') === $value)>{{ $label }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm">Codice riferimento<input name="reference" maxlength="100" value="{{ old('reference') }}" placeholder="WO-..., TK-..." class="{{ $input }}"></label>
-                    <label class="text-sm" x-show="type === 'out'" x-cloak>Consegnato al cliente (sede)
-                        <select name="customer_site_id" x-model="site" class="{{ $input }}" :disabled="type !== 'out'">
-                            <option value="">No</option>
-                            @foreach ($sites as $site)<option value="{{ $site->id }}">{{ $site->customer->name }} · {{ $site->name }}</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm" x-show="type === 'out' && site" x-cloak>Tipo di apparato (con seriali)
-                        <select name="asset_profile_id" class="{{ $input }}">
-                            <option value="">Scegli</option>
-                            @foreach ($profiles as $profile)<option value="{{ $profile->id }}" @selected((int) old('asset_profile_id') === $profile->id)>{{ $profile->label }}</option>@endforeach
-                        </select>
-                    </label>
-                </div>
-                <label class="block text-sm">Numeri di serie (uno per riga, facoltativo il MAC dopo un punto e virgola)
-                    <textarea name="serials" rows="3" class="{{ $input }} font-mono">{{ old('serials') }}</textarea>
-                </label>
-                <p class="text-xs text-ink-500">Con i seriali la quantità è il loro numero; in una rettifica in meno scrivi -1. Un movimento registrato non si modifica: per correggerlo si fa una rettifica.</p>
-                <button class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Registra</button>
-            </form>
-        @endcan
 
         <section class="overflow-x-auto rounded-2xl border border-ink-200 bg-white">
             <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4">

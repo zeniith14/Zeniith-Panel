@@ -122,6 +122,8 @@ class PluginRepository
             permissions: $plugin['permissions'] ?? [],
             menu: $plugin['menu'] ?? [],
             databases: $plugin['databases'] ?? [],
+            roles: $plugin['roles'] ?? [],
+            area: $plugin['area'] ?? null,
         );
     }
 }

@@ -1,6 +1,6 @@
 {{--
     Modale "Check tecnico": elenco dei servizi del cliente (per sede) con pulsante Test e, per il
-    servizio scelto, i riquadri A stato PPPoE, B traffico live, C ping, D Radius, E Zabbix.
+    servizio scelto, i riquadri A stato PPPoE, B traffico live, C ping, D Radius.
     Si apre con l'evento window "technical-check-open" ({ name, servicesUrl, assignmentId? }).
 --}}
 <div x-data="technicalCheck()" @technical-check-open.window="open($event.detail)" @keydown.escape.window="close()">
@@ -109,15 +109,6 @@
                                 <p class="mt-2 text-ink-600" x-text="check?.radius.message ?? ''"></p>
                             </section>
 
-                            <section x-show="zabbix && zabbix.is_configured !== false" x-cloak class="rounded-xl border border-ink-100 p-4 text-sm md:col-span-2">
-                                <h4 class="mb-2 flex items-center justify-between font-semibold text-ink-900">E. Zabbix <span class="zn-badge" :class="tone(zabbix?.status === 'online' ? 'ok' : (zabbix?.status === 'offline' ? 'off' : 'warn'))" x-text="zabbix ? ({ online: 'Online', offline: 'Offline' }[zabbix.status] ?? 'Attenzione') : 'Caricamento…'"></span></h4>
-                                <p class="text-ink-600" x-text="zabbix ? zabbix.message : 'Lettura da Zabbix in corso…'"></p>
-                                <dl x-show="zabbixRows().length" class="mt-2 grid grid-cols-[14rem_1fr] gap-y-1">
-                                    <template x-for="row in zabbixRows()" :key="row.name">
-                                        <div class="contents"><dt class="truncate text-ink-500" x-text="row.name"></dt><dd x-text="row.value"></dd></div>
-                                    </template>
-                                </dl>
-                            </section>
                         </div>
                     </div>
                 </div>
@@ -140,7 +131,7 @@
 
         Alpine.data('technicalCheck', () => ({
             isOpen: false, customerName: '', servicesUrl: null, sites: null, loadingServices: false, servicesError: null,
-            selected: null, check: null, checking: false, zabbix: null,
+            selected: null, check: null, checking: false,
             liveOn: false, liveToken: 0, liveTimer: null, trafficAt: null,
 
             async open(detail) {
@@ -159,20 +150,17 @@
                 }
             },
             close() { this.isOpen = false; this.stopLive(); },
-            reset() { this.stopLive(); this.sites = null; this.selected = null; this.check = null; this.zabbix = null; this.servicesError = null; this.trafficAt = null; },
+            reset() { this.stopLive(); this.sites = null; this.selected = null; this.check = null; this.servicesError = null; this.trafficAt = null; },
 
             async test(service) {
                 if (! service) return;
                 this.stopLive();
-                this.selected = service; this.check = null; this.zabbix = null; this.trafficAt = null; this.checking = true;
+                this.selected = service; this.check = null; this.trafficAt = null; this.checking = true;
                 const current = service;
                 const result = await call(service.check_url, 'POST');
                 if (this.selected !== current) return;
                 this.check = result; this.checking = false;
                 if (result.traffic) { this.trafficAt = this.now(); }
-                // Zabbix a parte: un Zabbix lento non deve trattenere il resto del check.
-                const zabbix = await call(service.zabbix_url);
-                if (this.selected === current) { this.zabbix = zabbix; }
             },
 
             toggleLive() { this.liveOn ? this.stopLive() : this.startLive(); },
@@ -187,11 +175,6 @@
                 this.liveTimer = setTimeout(() => this.pollLive(token), 3000);
             },
 
-            zabbixRows() {
-                if (! this.zabbix || ! this.zabbix.ok) return [];
-                const line = (item) => ({ name: item.name, value: (item.human || '—') + (item.updated_at ? ' · ' + item.updated_at : '') + (item.stale ? ' (non aggiornato)' : '') });
-                return [...(this.zabbix.state ? [line(this.zabbix.state)] : []), ...(this.zabbix.traffic || []).map(line)];
-            },
             now() { return new Date().toLocaleTimeString('it-IT'); },
             tone(kind) { return { ok: 'bg-success-50 text-success-700', off: 'bg-critical-50 text-critical-700', warn: 'bg-warning-50 text-warning-700' }[kind]; },
             bps(value) {

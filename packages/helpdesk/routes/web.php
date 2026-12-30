@@ -1,9 +1,25 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Helpdesk\Http\Controllers\PortalController;
 use Modules\Helpdesk\Http\Controllers\SettingsController;
 use Modules\Helpdesk\Http\Controllers\TicketController;
 use Modules\Helpdesk\Http\Controllers\TicketTimelineController;
+
+// Portale del cliente: senza accesso al pannello, con link firmati.
+Route::middleware(['web', 'throttle:30,1'])->prefix('/assistenza')->name('portal.')->group(function (): void {
+    Route::get('/', [PortalController::class, 'access'])->name('access');
+    Route::post('/', [PortalController::class, 'sendLink'])->middleware('throttle:5,1,portal-link')->name('link');
+
+    Route::middleware('signed:relative')->whereNumber(['ticket', 'attachment'])->group(function (): void {
+        Route::get('/elenco', [PortalController::class, 'index'])->name('list');
+        Route::post('/nuova', [PortalController::class, 'store'])->name('store');
+        Route::get('/richiesta/{ticket}', [PortalController::class, 'show'])->name('ticket');
+        Route::post('/richiesta/{ticket}', [PortalController::class, 'reply'])->name('reply');
+        Route::post('/richiesta/{ticket}/voto', [PortalController::class, 'rate'])->name('rate');
+        Route::get('/richiesta/{ticket}/allegato/{attachment}', [PortalController::class, 'attachment'])->name('attachment');
+    });
+});
 
 Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::prefix('/tickets')->name('tickets.')->group(function (): void {

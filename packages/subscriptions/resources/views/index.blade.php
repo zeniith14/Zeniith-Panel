@@ -24,6 +24,20 @@
                 </div>
             @endforeach
         </dl>
+        @if ($unpaid->isNotEmpty())
+            <details class="rounded-2xl border border-ink-200 bg-white p-4 text-sm">
+                <summary class="cursor-pointer font-semibold text-ink-900">Rinnovi non ancora pagati: {{ $unpaid->count() }}, di cui scaduti {{ $unpaid->where('overdue', true)->count() }}</summary>
+                <ul class="mt-2 divide-y divide-ink-100">
+                    @foreach ($unpaid as $row)
+                        <li class="flex flex-wrap justify-between gap-2 py-2">
+                            <a href="{{ route('subscriptions.show', $row['renewal']->subscription) }}" class="text-brand-600">{{ $row['renewal']->subscription->customer->name }} · {{ $row['renewal']->subscription->number }}</a>
+                            <span>Periodo dal {{ $row['renewal']->period_start->format('d/m/Y') }} · {{ number_format((float) $row['renewal']->gross_total, 2, ',', '.') }} €
+                                · <strong class="{{ $row['overdue'] ? 'text-danger-600' : 'text-ink-700' }}">{{ $row['overdue'] ? 'scaduta' : 'da incassare' }}</strong></span>
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
         <p class="text-xs text-ink-500">Il ricavo ricorrente è calcolato senza IVA sui {{ $metrics['active'] }} abbonamenti attivi.</p>
 
         <form method="GET" class="flex flex-wrap items-center gap-2 text-sm">

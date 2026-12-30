@@ -1,0 +1,60 @@
+{
+    "name": "Selezione del personale",
+    "description": "Posizioni aperte, candidature con fasi, curriculum e pagina pubblica \"Lavora con noi\".",
+    "icon": "users",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Selezione",
+            "route": "recruitment.index",
+            "active": "recruitment.*",
+            "permission": "recruitment.view"
+        },
+        {
+            "label": "Segnala un candidato",
+            "route": "referrals.index",
+            "active": "referrals.*",
+            "permission": "recruitment.refer",
+            "icon": "users"
+        }
+    ],
+    "permissions": {
+        "recruitment": {
+            "label": "Selezione del personale",
+            "actions": {
+                "view": "Vedere posizioni e candidature",
+                "manage": "Gestire posizioni e candidature",
+                "refer": "Segnalare candidati"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "recruitment.view",
+            "recruitment.manage",
+            "recruitment.refer"
+        ],
+        "responsabile_vendite": [
+            "recruitment.refer"
+        ],
+        "venditore": [
+            "recruitment.refer"
+        ],
+        "marketing": [
+            "recruitment.refer"
+        ],
+        "tecnico": [
+            "recruitment.refer"
+        ],
+        "assistenza": [
+            "recruitment.refer"
+        ],
+        "magazzino": [
+            "recruitment.refer"
+        ],
+        "capo_progetto": [
+            "recruitment.refer"
+        ]
+    }
+}

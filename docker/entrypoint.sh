@@ -20,10 +20,22 @@ if [ -f .env ]; then
     chmod g+rw .env 2>/dev/null || true
 fi
 
-for path in storage bootstrap/cache database database/database.sqlite; do
+for path in storage bootstrap/cache; do
     if [ -e "$path" ]; then
         chmod -R ugo+rwX "$path" 2>/dev/null || true
     fi
 done
+
+# In database/ ci sono anche migrazioni e seeder, cioè codice: PHP-FPM deve
+# poter scrivere solo il database SQLite e i file che gli crea accanto. Con lo
+# sticky bit sulla cartella nessuno sposta o cancella ciò che non è suo.
+if [ -d database ]; then
+    chmod ugo+rwx,+t database 2>/dev/null || true
+    chmod ugo+rw database/database.sqlite* 2>/dev/null || true
+fi
+
+# L'elenco dei plugin si salva sostituendo il file: non serve che sia
+# scrivibile da tutti.
+chmod go-w storage/app/plugins.json 2>/dev/null || true
 
 exec "$@"

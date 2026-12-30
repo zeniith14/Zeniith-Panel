@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Modules\Warehouse\Http\Requests\MovementRequest;
+use Modules\Warehouse\Models\StockItemCost;
 use Modules\Warehouse\Models\StockLevel;
 use Modules\Warehouse\Models\StockMovement;
 use Modules\Warehouse\Models\StockUnit;
@@ -20,8 +21,18 @@ use Modules\Warehouse\Support\StockLedger;
 
 class WarehouseController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        // Un lettore di codici a barre scrive il codice e preme Invio.
+        $code = trim((string) $request->query('code', ''));
+        if ($code !== '') {
+            $item = CatalogItem::query()->where('barcode', $code)->first() ?? CatalogItem::query()->where('sku', $code)->first();
+
+            return $item === null
+                ? to_route('warehouse.index')->withErrors(['code' => "Nessuna voce con il codice «{$code}»."])
+                : to_route('warehouse.items.show', $item);
+        }
+
         $filters = $request->validate(['warehouse_id' => ['nullable', 'exists:warehouses,id'], 'low' => ['nullable', 'boolean']]);
 
         $levels = StockLevel::query()->with(['item', 'warehouse'])
@@ -29,7 +40,13 @@ class WarehouseController extends Controller
             ->get()->sortBy(['item.name', 'warehouse.name']);
         $low = $levels->filter->isBelowMinimum();
 
+        // Valore delle scorte al costo medio; le voci senza costo si contano a parte.
+        $costs = StockItemCost::query()->pluck('average_cost', 'catalog_item_id');
+        $value = $levels->reduce(fn (string $sum, StockLevel $level): string => bcadd($sum, bcmul((string) $level->quantity, (string) ($costs[$level->catalog_item_id] ?? 0), 8), 8), '0');
+
         return view('warehouse::index', [
+            'stockValue' => (float) $value,
+            'withoutCost' => $levels->filter(fn (StockLevel $level): bool => ! isset($costs[$level->catalog_item_id]) && (float) $level->quantity > 0)->pluck('catalog_item_id')->unique()->count(),
             'warehouses' => Warehouse::query()->orderBy('name')->get(),
             'levels' => ($filters['low'] ?? false) ? $low : $levels,
             'lowCount' => $low->count(),
@@ -67,14 +84,15 @@ class WarehouseController extends Controller
         $data = $request->validate([
             'warehouse_id' => ['required', 'exists:warehouses,id'],
             'min_quantity' => ['required', 'numeric', 'decimal:0,4', 'between:0,999999'],
-        ]);
+            'max_quantity' => ['nullable', 'numeric', 'decimal:0,4', 'between:0,999999', 'gte:min_quantity'],
+        ], ['max_quantity.gte' => 'La scorta massima non può essere più bassa della minima.']);
 
         StockLevel::query()->updateOrCreate(
             ['warehouse_id' => $data['warehouse_id'], 'catalog_item_id' => $item->id],
-            ['min_quantity' => $data['min_quantity']],
+            ['min_quantity' => $data['min_quantity'], 'max_quantity' => $data['max_quantity'] ?? null],
         );
 
-        return back()->with('status', 'Scorta minima salvata.');
+        return back()->with('status', 'Scorte salvate.');
     }
 
     public function storeWarehouse(Request $request): RedirectResponse

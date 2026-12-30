@@ -1,0 +1,34 @@
+{
+    "name": "Live chat",
+    "description": "Chat per i visitatori del sito, con la console per chi risponde.",
+    "icon": "phone",
+    "area": "comunicazioni",
+    "default": false,
+    "menu": [
+        {
+            "label": "Live chat",
+            "route": "livechat.index",
+            "active": "livechat.*",
+            "permission": "livechat.answer"
+        }
+    ],
+    "permissions": {
+        "livechat": {
+            "label": "Live chat",
+            "actions": {
+                "answer": "Rispondere ai visitatori"
+            }
+        }
+    },
+    "roles": {
+        "assistenza": [
+            "livechat.answer"
+        ],
+        "venditore": [
+            "livechat.answer"
+        ],
+        "responsabile_vendite": [
+            "livechat.answer"
+        ]
+    }
+}

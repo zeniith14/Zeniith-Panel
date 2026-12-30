@@ -4,7 +4,7 @@
 
 @php
     $nothingConfiguredAnywhere = $panels->every(
-        fn ($panel) => ! $panel['zabbix']['is_configured'] && ! $panel['radius']['is_configured']
+        fn ($panel) => ! $panel['radius']['is_configured']
     );
 @endphp
 
@@ -12,7 +12,7 @@
 
     @php
         $tourSteps = [
-            ['selector' => '[data-tour="diagnostics-panels"]', 'title' => 'Dati in tempo reale', 'text' => 'Zabbix (stato dell\'apparato: uptime, CPU, traffico) e FreeRadius (sessione PPPoE: IP assegnato, traffico consumato), aggiornati per ogni sede configurata.'],
+            ['selector' => '[data-tour="diagnostics-panels"]', 'title' => 'Dati in tempo reale', 'text' => 'FreeRadius (sessione PPPoE: IP assegnato, traffico consumato), per ogni sede configurata.'],
         ];
     @endphp
     <x-tour-steps :steps="$tourSteps" />
@@ -63,7 +63,7 @@
                 @if ($panels->isEmpty())
                     Questo cliente non ha ancora nessuna sede registrata. Aggiungine una dalla scheda cliente per poter configurare la diagnostica di rete.
                 @else
-                    Nessuna delle sue sedi ha parametri di rete configurati. Apri la scheda cliente, tab "Sedi e servizi", e configura Zabbix e/o RADIUS per la sede che vuoi monitorare.
+                    Nessuna delle sue sedi ha parametri di rete configurati. Apri la scheda cliente, tab "Sedi e connettività", e configura RADIUS per la sede che vuoi monitorare.
                 @endif
             </p>
             <a
@@ -79,9 +79,8 @@
             @foreach ($panels as $panel)
                 @php
                     $site = $panel['site'];
-                    $zabbix = $panel['zabbix'];
                     $radius = $panel['radius'];
-                    $siteConfigured = $zabbix['is_configured'] || $radius['is_configured'];
+                    $siteConfigured = $radius['is_configured'];
                 @endphp
 
                 @if ($siteConfigured)
@@ -95,51 +94,6 @@
                         @endif
 
                         <div class="space-y-4">
-                            {{-- Pannello Zabbix --}}
-                            @if ($zabbix['is_configured'])
-                                <div
-                                    x-data="{ show: false }"
-                                    x-init="$nextTick(() => show = true)"
-                                    x-show="show"
-                                    x-transition:enter="transition ease-spring duration-300"
-                                    x-transition:enter-start="opacity-0 translate-y-3"
-                                    x-transition:enter-end="opacity-100 translate-y-0"
-                                    class="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 p-6 text-ink-100 shadow-2xl shadow-black/30"
-                                >
-                                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                                        <div class="flex items-center gap-2.5">
-                                            <x-icon name="signal" class="h-5 w-5 text-brand-300" />
-                                            <h3 class="text-sm font-semibold uppercase tracking-wide text-white">Zabbix: Monitoraggio apparato</h3>
-                                        </div>
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-success-500/15 px-3 py-1 text-xs font-medium text-success-300">
-                                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-success-400"></span>
-                                            {{ $zabbix['status'] === 'online' ? 'Online' : ucfirst($zabbix['status']) }}
-                                        </span>
-                                    </div>
-
-                                    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                                        <div class="rounded-xl bg-white/5 p-4">
-                                            <p class="text-xs text-ink-300">Uptime</p>
-                                            <p class="mt-1 text-xl font-semibold text-white">{{ $zabbix['uptime_percent'] }}%</p>
-                                        </div>
-                                        <div class="rounded-xl bg-white/5 p-4">
-                                            <p class="text-xs text-ink-300">CPU Load</p>
-                                            <p class="mt-1 text-xl font-semibold text-white">{{ $zabbix['cpu_load'] }}%</p>
-                                        </div>
-                                        <div class="rounded-xl bg-white/5 p-4">
-                                            <p class="text-xs text-ink-300">Traffico In</p>
-                                            <p class="mt-1 text-xl font-semibold text-white">{{ $zabbix['traffic_in_mbps'] }} <span class="text-xs font-normal text-ink-400">Mbps</span></p>
-                                        </div>
-                                        <div class="rounded-xl bg-white/5 p-4">
-                                            <p class="text-xs text-ink-300">Traffico Out</p>
-                                            <p class="mt-1 text-xl font-semibold text-white">{{ $zabbix['traffic_out_mbps'] }} <span class="text-xs font-normal text-ink-400">Mbps</span></p>
-                                        </div>
-                                    </div>
-
-                                    <p class="mt-3 text-xs text-ink-400">Ultimo controllo: {{ \Carbon\Carbon::parse($zabbix['last_check'])->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}</p>
-                                </div>
-                            @endif
-
                             {{-- Pannello FreeRadius --}}
                             @if ($radius['is_configured'])
                                 <div

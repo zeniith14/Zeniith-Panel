@@ -135,14 +135,14 @@ class SecurityHardeningTest extends TestCase
     public function test_changing_a_server_address_asks_for_its_secret_again(): void
     {
         $user = User::factory()->create(['role' => 'root']);
-        $site = CustomerSite::factory()->create(['zabbix_url' => 'https://zabbix.example.com', 'zabbix_auth_token' => 'token-finto']);
-        $url = route('clients.sites.diagnostics.update', [$site->customer, $site]);
+        $site = CustomerSite::factory()->create(['ucm_url' => '192.0.2.10', 'ucm_username' => 'api', 'ucm_password' => 'password-finta']);
+        $url = route('clients.sites.ucm.update', [$site->customer, $site]);
 
-        $this->actingAs($user)->patch($url, ['zabbix_url' => 'https://other.example.net'])
-            ->assertSessionHasErrors('zabbix_auth_token');
-        $this->assertSame('https://zabbix.example.com', $site->fresh()->zabbix_url);
+        $this->actingAs($user)->patch($url, ['ucm_url' => '192.0.2.20', 'ucm_username' => 'api'])
+            ->assertSessionHasErrors('ucm_password');
+        $this->assertSame('192.0.2.10', $site->fresh()->ucm_url);
 
-        $this->actingAs($user)->patch($url, ['zabbix_url' => 'https://other.example.net', 'zabbix_auth_token' => 'nuovo'])
+        $this->actingAs($user)->patch($url, ['ucm_url' => '192.0.2.20', 'ucm_username' => 'api', 'ucm_password' => 'nuova'])
             ->assertSessionHasNoErrors();
     }
 

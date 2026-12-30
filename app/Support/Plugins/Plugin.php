@@ -13,6 +13,8 @@ final readonly class Plugin
      * @param  array<string, array{label: string, actions: array<string, string>}>  $permissions
      * @param  list<array{label: string, route: string, icon?: string, active?: string, permission?: string, group?: string, rootOnly?: bool}>  $menu
      * @param  list<string>  $databases  Motori ammessi, solo per chi si sceglie nel passo del database.
+     * @param  array<string, list<string>>  $roles  Permessi da aggiungere ai ruoli pronti, per chiave del ruolo.
+     * @param  ?string  $area  Area del menu laterale in cui finiscono le sue voci (vedi App\Support\Navigation\MenuAreas).
      */
     public function __construct(
         public string $package,
@@ -26,6 +28,8 @@ final readonly class Plugin
         public array $permissions,
         public array $menu,
         public array $databases = [],
+        public array $roles = [],
+        public ?string $area = null,
     ) {}
 
     /**

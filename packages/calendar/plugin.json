@@ -1,0 +1,53 @@
+{
+    "name": "Calendario",
+    "description": "Agenda personale e condivisa: i propri impegni insieme ad appuntamenti, pianificazione e assenze degli altri moduli.",
+    "icon": "clock",
+    "area": "progetti",
+    "default": false,
+    "menu": [
+        {
+            "label": "Calendario",
+            "route": "calendar.index",
+            "active": "calendar.*",
+            "permission": "calendar.use"
+        }
+    ],
+    "permissions": {
+        "calendar": {
+            "label": "Calendario",
+            "actions": {
+                "use": "Gestire i propri impegni",
+                "team": "Vedere l'agenda dei colleghi"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "calendar.use",
+            "calendar.team"
+        ],
+        "responsabile_vendite": [
+            "calendar.use",
+            "calendar.team"
+        ],
+        "venditore": [
+            "calendar.use"
+        ],
+        "marketing": [
+            "calendar.use"
+        ],
+        "tecnico": [
+            "calendar.use"
+        ],
+        "assistenza": [
+            "calendar.use"
+        ],
+        "magazzino": [
+            "calendar.use"
+        ],
+        "capo_progetto": [
+            "calendar.use",
+            "calendar.team"
+        ]
+    }
+}

@@ -2,6 +2,14 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (config('demo.enabled'))
+        <div class="mb-4 rounded-lg border border-brand-600 p-3 text-sm text-ink-600">
+            <p class="font-semibold">Demo pubblica: dati finti, ripristinati ogni notte.</p>
+            <p>Email: <code>{{ config('demo.email') }}</code></p>
+            <p>Password: <code>{{ config('demo.password') }}</code></p>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 

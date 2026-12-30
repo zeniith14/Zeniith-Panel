@@ -4,7 +4,10 @@
 
 @section('content')
     <div class="space-y-5">
-        <h1 class="text-xl font-light text-ink-800">Progetti</h1>
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <h1 class="text-xl font-light text-ink-800">Progetti</h1>
+            <a href="{{ route('projects.mine') }}" class="text-sm font-medium text-brand-600">Le mie attività</a>
+        </div>
         @if ($errors->any())<div role="alert" class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">{{ $errors->first() }}</div>@endif
 
         @can('projects.create')

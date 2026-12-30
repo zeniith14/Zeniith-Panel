@@ -59,6 +59,21 @@
             </details>
         </section>
 
+        @if ($ratings->isNotEmpty())
+            <section id="ratings" class="{{ $boxClass }}">
+                <h2 class="text-base font-semibold text-ink-900">Soddisfazione, ultimi 90 giorni</h2>
+                <ul class="mt-2 divide-y divide-ink-100 text-sm">
+                    @foreach ($ratings as $teamId => $rows)
+                        @php $byRating = $rows->pluck('total', 'rating'); @endphp
+                        <li class="flex flex-wrap justify-between gap-2 py-2">
+                            <span class="font-medium text-ink-900">{{ $teams->firstWhere('id', $teamId)?->name ?? 'Senza team' }}</span>
+                            <span class="tabular-nums text-ink-600">@foreach (array_reverse(\Modules\Helpdesk\Models\Ticket::RATINGS, true) as $value => $label){{ $label }}: {{ (int) $byRating->get($value, 0) }}@if (! $loop->last) · @endif @endforeach</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section id="mailbox" class="{{ $boxClass }}">
             <h2 class="text-base font-semibold text-ink-900">Casella email</h2>
             <p class="mt-0.5 text-sm text-ink-600">

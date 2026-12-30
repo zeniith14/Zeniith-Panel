@@ -28,6 +28,9 @@ class Ticket extends Model
 
     public const INTERVENTION_MODES = ['remote' => 'Da remoto', 'on_site' => 'In sede'];
 
+    /** Voti che il cliente può dare a una richiesta risolta. */
+    public const RATINGS = [1 => 'Scontento', 2 => 'Così così', 3 => 'Contento'];
+
     protected $table = 'helpdesk_tickets';
 
     protected $fillable = [
@@ -47,6 +50,8 @@ class Ticket extends Model
             'resolution_due_at' => 'datetime',
             'sla_paused_at' => 'datetime',
             'sla_paused_minutes' => 'integer',
+            'rating' => 'integer',
+            'rated_at' => 'datetime',
         ];
     }
 

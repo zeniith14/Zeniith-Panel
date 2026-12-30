@@ -35,8 +35,8 @@ class UpdateRoleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Dai un nome all\'azione (es. "Tecnico", "Project Manager").',
-            'name.unique' => 'Esiste già un\'azione con questo nome.',
+            'name.required' => 'Dai un nome al ruolo (es. "Tecnico", "Project Manager").',
+            'name.unique' => 'Esiste già un ruolo con questo nome.',
         ];
     }
 }

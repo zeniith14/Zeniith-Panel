@@ -8,8 +8,7 @@ use App\Models\DocumentVersion;
 use Illuminate\Support\Str;
 
 /**
- * Stesso principio già stabilito per il Business Insight/monitoring report
- * (vedi MonitoringReportArchiver): ogni documento generato (contratto,
+ * Ogni documento generato (contratto,
  * preventivo, ...) non resta solo nello storage interno di
  * document_versions, ma finisce anche nelle Cartelle del cliente
  * ({Tipo}/{anno}, es. "Preventivi/2026" - stesso livello di "Report" in

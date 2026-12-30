@@ -1,0 +1,32 @@
+{
+    "name": "Contabilità",
+    "description": "Piano dei conti, prima nota in partita doppia, fatture di acquisto, registrazione di vendite e incassi, mastrini, bilanci e riepilogo IVA.",
+    "icon": "bar-chart",
+    "area": "amministrazione",
+    "default": false,
+    "menu": [
+        {
+            "label": "Contabilità",
+            "route": "accounting.index",
+            "active": "accounting.*",
+            "permission": "accounting.view"
+        }
+    ],
+    "permissions": {
+        "accounting": {
+            "label": "Contabilità",
+            "actions": {
+                "view": "Vedere registrazioni, mastrini e bilanci",
+                "post": "Registrare prima nota, acquisti e storni",
+                "configure": "Gestire piano dei conti e chiusure"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "accounting.view",
+            "accounting.post",
+            "accounting.configure"
+        ]
+    }
+}

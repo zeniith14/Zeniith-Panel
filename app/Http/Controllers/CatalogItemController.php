@@ -23,7 +23,7 @@ class CatalogItemController extends Controller
         return view('catalog.index', [
             'items' => CatalogItem::query()->with('taxRate')
                 ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner
-                    ->whereLike('name', "%{$search}%")->orWhereLike('sku', "%{$search}%")))
+                    ->whereLike('name', "%{$search}%")->orWhereLike('sku', "%{$search}%")->orWhere('barcode', $search)))
                 ->when($type, fn ($query) => $query->where('type', $type))
                 ->orderBy('name')->paginate(25)->withQueryString(),
             'search' => $search,

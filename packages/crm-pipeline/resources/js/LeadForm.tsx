@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from './api';
-import type { Lead, LeadInput } from './types';
+import type { Lead, LeadInput, Person } from './types';
 import { Button, INPUT } from './ui';
 
-const toInput = (lead?: Lead): LeadInput => ({
+const toInput = (lead: Lead | undefined, userId: number): LeadInput => ({
+    priority: String(lead?.priority ?? 0),
+    owner_id: String(lead ? (lead.owner?.id ?? '') : userId),
     company_name: lead?.company_name ?? '',
     contact_name: lead?.contact_name ?? '',
     email: lead?.email ?? '',
@@ -16,6 +18,10 @@ const toInput = (lead?: Lead): LeadInput => ({
 
 interface Props {
     lead?: Lead;
+    owners: Person[];
+    userId: number;
+    /** Chi vede solo i propri lead non può lasciarne uno senza responsabile. */
+    allowUnassigned: boolean;
     readOnly?: boolean;
     submitLabel: string;
     onSubmit: (input: LeadInput) => Promise<void>;
@@ -23,8 +29,8 @@ interface Props {
     onCancel?: () => void;
 }
 
-export function LeadForm({ lead, readOnly = false, submitLabel, onSubmit, onDirtyChange, onCancel }: Props) {
-    const [saved, setSaved] = useState(() => toInput(lead));
+export function LeadForm({ lead, owners, userId, allowUnassigned, readOnly = false, submitLabel, onSubmit, onDirtyChange, onCancel }: Props) {
+    const [saved, setSaved] = useState(() => toInput(lead, userId));
     const [input, setInput] = useState(saved);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<ApiError | null>(null);
@@ -84,6 +90,33 @@ export function LeadForm({ lead, readOnly = false, submitLabel, onSubmit, onDirt
                 {field('phone', 'Telefono', { type: 'tel', maxLength: 50 })}
                 {field('estimated_value', 'Valore stimato in euro', { type: 'number', min: 0, max: 99999999.99, step: '0.01', inputMode: 'decimal' })}
                 {field('expected_close_date', 'Chiusura prevista', { type: 'date' })}
+                {owners.length > 1 && (
+                    <div className="col-span-2">
+                        <label htmlFor="lead-owner_id" className="mb-1 block text-xs font-medium text-ink-600">
+                            Responsabile
+                        </label>
+                        <select id="lead-owner_id" value={input.owner_id} onChange={(event) => setInput((current) => ({ ...current, owner_id: event.target.value }))} className={INPUT}>
+                            {allowUnassigned && <option value="">Nessuno</option>}
+                            {owners.map((owner) => (
+                                <option key={owner.id} value={owner.id}>
+                                    {owner.name}
+                                </option>
+                            ))}
+                        </select>
+                        {error?.fields.owner_id && <p className="mt-1 text-xs text-critical-600">{error.fields.owner_id[0]}</p>}
+                    </div>
+                )}
+                <div>
+                    <label htmlFor="lead-priority" className="mb-1 block text-xs font-medium text-ink-600">
+                        Priorità
+                    </label>
+                    <select id="lead-priority" value={input.priority} onChange={(event) => setInput((current) => ({ ...current, priority: event.target.value }))} className={INPUT}>
+                        <option value="0">Nessuna</option>
+                        <option value="1">★</option>
+                        <option value="2">★★</option>
+                        <option value="3">★★★</option>
+                    </select>
+                </div>
                 {field('notes', 'Note', { maxLength: 5000 })}
             </fieldset>
             {!readOnly && (

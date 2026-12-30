@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\User;
 use App\Models\WorkOrder;
-use Modules\Helpdesk\Models\Ticket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Helpdesk\Models\Ticket;
 use Modules\Projects\Models\Project;
 use Modules\Projects\Models\Task;
 use Tests\TestCase;
@@ -104,5 +104,21 @@ class ProjectTest extends TestCase
     private function change(Task $task, array $data)
     {
         return $this->patchJson(route('projects.tasks.update', [$this->project, $task]), $data);
+    }
+
+    public function test_a_task_has_a_description_comments_and_shows_among_the_assignees_tasks(): void
+    {
+        $task = $this->task('Cablaggio');
+        $colleague = User::factory()->create(['role' => 'root']);
+        $this->change($task, ['description' => 'Due prese per stanza', 'assignee_id' => $colleague->id, 'end_date' => '2020-01-10'])->assertOk();
+
+        $this->actingAs($colleague);
+        $this->postJson(route('projects.tasks.comments.store', [$this->project, $task]), ['body' => 'Manca il materiale'])
+            ->assertOk()->assertJsonPath('tasks.0.comments.0.body', 'Manca il materiale')->assertJsonPath('tasks.0.description', 'Due prese per stanza');
+        $this->get(route('projects.mine'))->assertOk()->assertSee('Cablaggio')->assertSee('in ritardo dal');
+
+        $this->change($task, ['status' => 'done'])->assertOk();
+        $this->get(route('projects.mine'))->assertDontSee('Cablaggio');
+        $this->postJson(route('projects.tasks.comments.store', [Project::factory()->create(), $task]), ['body' => 'x'])->assertNotFound();
     }
 }

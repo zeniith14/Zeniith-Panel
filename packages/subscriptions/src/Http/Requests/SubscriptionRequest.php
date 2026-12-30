@@ -16,7 +16,15 @@ class SubscriptionRequest extends FormRequest
             'lines' => LineRules::withoutBlankRows($this->input('lines')),
             'auto_renew' => $this->boolean('auto_renew'),
             'auto_issue' => $this->boolean('auto_issue'),
+            'auto_send' => $this->boolean('auto_send'),
+            'align_to_calendar' => $this->boolean('align_to_calendar'),
         ]);
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['auto_send.declined' => 'Per inviare la fattura da sola attiva anche «Emetti subito la fattura».'];
     }
 
     /** @return array<string, mixed> */
@@ -29,6 +37,7 @@ class SubscriptionRequest extends FormRequest
             // Cliente, periodicità e data di partenza si scelgono solo alla creazione.
             ...$subscription === null ? [
                 'customer_id' => ['required', 'exists:customers,id'],
+                'align_to_calendar' => ['boolean'],
                 'period' => ['required', Rule::in(array_keys(Subscription::PERIODS))],
                 'start_date' => ['required', 'date', 'after_or_equal:'.LocalDate::today()->subYear()->toDateString()],
             ] : [],
@@ -37,6 +46,8 @@ class SubscriptionRequest extends FormRequest
             'end_date' => ['nullable', 'date', 'after_or_equal:'.($subscription?->start_date->toDateString() ?? $this->input('start_date', 'today'))],
             'auto_renew' => ['boolean'],
             'auto_issue' => ['boolean'],
+            // Si spedisce solo una fattura emessa.
+            'auto_send' => ['boolean', ...$this->boolean('auto_issue') ? [] : ['declined']],
             'payment_days' => ['required', 'integer', 'between:0,365'],
             'notice_days' => ['required', 'integer', 'between:0,365'],
             'notes' => ['nullable', 'string', 'max:2000'],

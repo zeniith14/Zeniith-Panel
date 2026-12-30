@@ -1,0 +1,40 @@
+{
+    "name": "Sondaggi",
+    "description": "Questionari con domande a scelta, testo e voto, link pubblico e risultati.",
+    "icon": "list",
+    "area": "marketing",
+    "default": false,
+    "menu": [
+        {
+            "label": "Sondaggi",
+            "route": "surveys.index",
+            "active": "surveys.*",
+            "permission": "surveys.view"
+        }
+    ],
+    "permissions": {
+        "surveys": {
+            "label": "Sondaggi",
+            "actions": {
+                "view": "Vedere sondaggi e risultati",
+                "manage": "Creare e pubblicare sondaggi"
+            }
+        }
+    },
+    "roles": {
+        "marketing": [
+            "surveys.view",
+            "surveys.manage"
+        ],
+        "amministrazione": [
+            "surveys.view",
+            "surveys.manage"
+        ],
+        "assistenza": [
+            "surveys.view"
+        ],
+        "responsabile_vendite": [
+            "surveys.view"
+        ]
+    }
+}

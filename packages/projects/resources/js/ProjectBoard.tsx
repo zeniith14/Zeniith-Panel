@@ -84,7 +84,7 @@ export function ProjectBoard({ url }: { url: string }) {
                         {state.tasks.length === 0 && <li className="p-5 text-ink-500">Nessuna attività.</li>}
                         {tree(state.tasks).map(({ task, depth }) => (
                             <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2" style={{ paddingLeft: 16 + depth * 20 }}>
-                                <button type="button" onClick={() => state.canEdit && setEditing(task)} className={`text-left font-medium ${FOCUS}`}>
+                                <button type="button" onClick={() => setEditing(task)} className={`text-left font-medium ${FOCUS}`}>
                                     {task.title}
                                 </button>
                                 <span className="text-xs text-ink-500">
@@ -151,7 +151,8 @@ export function ProjectBoard({ url }: { url: string }) {
             {editing && (
                 <TaskDrawer
                     state={state}
-                    task={editing === 'new' ? null : editing}
+                    task={editing === 'new' ? null : (state.tasks.find((item) => item.id === editing.id) ?? editing)}
+                    onComment={(body) => (editing === 'new' ? Promise.resolve(false) : run('POST', `/tasks/${editing.id}/comments`, { body }))}
                     onClose={() => setEditing(null)}
                     onSave={(data) => (editing === 'new' ? run('POST', '/tasks', data) : run('PATCH', `/tasks/${editing.id}`, data))}
                     onDelete={async () => {

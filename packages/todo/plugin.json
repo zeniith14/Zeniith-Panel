@@ -1,0 +1,49 @@
+{
+    "name": "Da fare",
+    "description": "Elenco personale di cose da fare con scadenze, priorità e condivisione con un collega.",
+    "icon": "check",
+    "area": "progetti",
+    "default": false,
+    "menu": [
+        {
+            "label": "Da fare",
+            "route": "todo.index",
+            "active": "todo.*",
+            "permission": "todo.use"
+        }
+    ],
+    "permissions": {
+        "todo": {
+            "label": "Da fare",
+            "actions": {
+                "use": "Usare le proprie liste"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "todo.use"
+        ],
+        "responsabile_vendite": [
+            "todo.use"
+        ],
+        "venditore": [
+            "todo.use"
+        ],
+        "marketing": [
+            "todo.use"
+        ],
+        "tecnico": [
+            "todo.use"
+        ],
+        "assistenza": [
+            "todo.use"
+        ],
+        "magazzino": [
+            "todo.use"
+        ],
+        "capo_progetto": [
+            "todo.use"
+        ]
+    }
+}

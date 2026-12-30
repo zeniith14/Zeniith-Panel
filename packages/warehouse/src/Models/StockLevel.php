@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockLevel extends Model
 {
-    protected $fillable = ['warehouse_id', 'catalog_item_id', 'quantity', 'min_quantity', 'version'];
+    protected $fillable = ['warehouse_id', 'catalog_item_id', 'quantity', 'min_quantity', 'max_quantity', 'version'];
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:4', 'min_quantity' => 'decimal:4', 'version' => 'integer'];
+        return ['quantity' => 'decimal:4', 'min_quantity' => 'decimal:4', 'max_quantity' => 'decimal:4', 'version' => 'integer'];
     }
 
     public function warehouse(): BelongsTo

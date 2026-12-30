@@ -6,10 +6,10 @@
 
     @php
         $tourSteps = [
-            ['selector' => '[data-tour="users-add-button"]', 'title' => 'Aggiungi persona al team', 'text' => "Nome, email e le azioni da dare - tutto in un'unica schermata, con l'anteprima di cosa quella persona vedrà mentre spunti. Riceve un'email per scegliere la propria password."],
-            ['selector' => '[data-tour="users-table"]', 'title' => 'Chi è root, chi ha cosa', 'text' => 'Ogni utente con il suo stato: root (vede/fa tutto) oppure utente semplice con le azioni assegnate, che vedi nella colonna "Azioni assegnate".'],
-            ['selector' => '[data-tour="users-manage-button"]', 'title' => 'Modificare un utente', 'text' => 'Apre un modale per decidere se questo utente è root, e quali azioni ha (può averne più di una insieme) - stessa anteprima live di prima.'],
-            ['selector' => '[data-tour="users-manage-roles-link"]', 'title' => 'Creare nuove azioni', 'text' => 'Prima di poter assegnare un\'azione, devi crearla: da qui vai a "Azioni e permessi", dove decidi modulo per modulo cosa quell\'azione permette.'],
+            ['selector' => '[data-tour="users-add-button"]', 'title' => 'Aggiungi persona al team', 'text' => "Nome, email e i ruoli da dare - tutto in un'unica schermata, con l'anteprima di cosa quella persona vedrà mentre spunti. Riceve un'email per scegliere la propria password."],
+            ['selector' => '[data-tour="users-table"]', 'title' => 'Chi è root, chi ha cosa', 'text' => 'Ogni utente con il suo stato: root (vede/fa tutto) oppure utente semplice con i ruoli assegnati, che vedi nella colonna "Ruoli assegnati".'],
+            ['selector' => '[data-tour="users-manage-button"]', 'title' => 'Modificare un utente', 'text' => 'Apre un modale per decidere se questo utente è root, e quali ruoli ha (può averne più di uno insieme) - stessa anteprima live di prima.'],
+            ['selector' => '[data-tour="users-manage-roles-link"]', 'title' => 'Creare nuovi ruoli', 'text' => 'Prima di poter assegnare un ruolo, devi crearlo: da qui vai a "Ruoli e permessi", dove usi un ruolo pronto o decidi modulo per modulo cosa permette.'],
         ];
     @endphp
     <x-tour-steps :steps="$tourSteps" />
@@ -17,7 +17,7 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-xl font-light text-ink-800">Gestione utenti</h2>
-            <p class="mt-1 text-sm text-ink-500">Decidi chi è root (vede/fa tutto) e quali azioni ha ogni altro utente.</p>
+            <p class="mt-1 text-sm text-ink-500">Decidi chi è root (vede/fa tutto) e quali ruoli ha ogni altro utente.</p>
         </div>
         <div class="flex items-center gap-2">
             <a
@@ -26,7 +26,7 @@
                 class="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-50"
             >
                 <x-icon name="cog" class="h-4 w-4" />
-                Gestisci le azioni
+                Gestisci i ruoli
             </a>
             <button
                 data-tour="users-add-button"
@@ -56,7 +56,7 @@
                         <th class="px-5 py-3">Utente</th>
                         <th class="px-5 py-3">Email</th>
                         <th class="px-5 py-3">Ruolo</th>
-                        <th class="px-5 py-3">Azioni assegnate</th>
+                        <th class="px-5 py-3">Ruoli assegnati</th>
                         <th class="px-5 py-3">Stato account</th>
                         <th class="px-5 py-3 text-right">Gestisci</th>
                     </tr>
@@ -152,10 +152,10 @@
          sul bottone "Modifica" - ogni bottone finiva per aprire il modale
          sbagliato in modo imprevedibile. --}}
 
-    {{-- Flusso "Aggiungi persona al team": nome, email e azioni nella
+    {{-- Flusso "Aggiungi persona al team": nome, email e ruoli nella
          stessa schermata, con l'anteprima live di cosa quella persona
          vedrà - non più due pagine separate (registrazione autonoma +
-         assegnazione azione a parte). La password la sceglie la persona
+         assegnazione del ruolo a parte). La password la sceglie la persona
          invitata dal link che riceve via email. --}}
     <x-modal name="add-team-member" max-width="lg">
         <form method="POST" action="{{ route('admin.users.store') }}">

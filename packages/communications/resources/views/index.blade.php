@@ -3,12 +3,13 @@
 @section('title', 'Comunicazioni')
 
 @section('content')
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-xl font-light text-ink-800">Comunicazioni</h1>
-        @can('communications.configure')
-            <a href="{{ route('communications.settings') }}" class="rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-700">Caselle e webhook</a>
-        @endcan
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-semibold text-ink-900">Comunicazioni e Telefono</h1>
+            <p class="text-sm text-ink-500">Casella unica per email, chiamate, WhatsApp/Telegram, note interne e chat di team.</p>
+        </div>
     </div>
+    @include('communications::partials.nav')
     <div id="communications-inbox" x-ignore data-config="{{ json_encode($config) }}">
         <noscript>Per usare la casella serve JavaScript attivo nel browser.</noscript>
     </div>

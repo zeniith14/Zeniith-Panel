@@ -20,6 +20,7 @@
                             @csrf
                             <input type="hidden" name="warehouse_id" value="{{ $warehouse->id }}">
                             <label>Minima <input type="number" step="0.0001" min="0" name="min_quantity" value="{{ (float) ($levels[$warehouse->id]->min_quantity ?? 0) }}" class="w-28 rounded-lg border border-ink-200 px-2 py-1"></label>
+                            <label>Massima <input type="number" step="0.0001" min="0" name="max_quantity" value="{{ ($levels[$warehouse->id]->max_quantity ?? null) !== null ? (float) $levels[$warehouse->id]->max_quantity : '' }}" class="w-28 rounded-lg border border-ink-200 px-2 py-1"></label>
                             <button class="font-medium text-brand-600">Salva</button>
                         </form>
                     @endcan

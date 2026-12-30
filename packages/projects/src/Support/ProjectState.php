@@ -7,6 +7,8 @@ use App\Support\Documents\DocumentLinkRegistry;
 use Modules\Projects\Models\Milestone;
 use Modules\Projects\Models\Project;
 use Modules\Projects\Models\Task;
+use Modules\Projects\Models\TaskComment;
+use Modules\Projects\Models\TimeEntry;
 
 /** Tutto ciò che la pagina del progetto mostra, in un solo blocco. */
 final class ProjectState
@@ -19,13 +21,23 @@ final class ProjectState
     /** @return array<string, mixed> */
     public function of(Project $project, User $user): array
     {
-        $tasks = $project->tasks()->with(['assignee', 'dependencies:id'])->get();
+        $tasks = $project->tasks()->with(['assignee', 'dependencies:id', 'comments.author:id,name'])->get();
+
+        $logged = TimeEntry::query()->where('project_id', $project->id)->whereNotNull('project_task_id')
+            ->selectRaw('project_task_id, sum(hours) as total')->groupBy('project_task_id')->pluck('total', 'project_task_id');
 
         return [
             'canEdit' => $user->can('projects.edit'),
             'tasks' => $tasks->map(fn (Task $task): array => [
                 'id' => $task->id,
                 'title' => $task->title,
+                'description' => $task->description,
+                'comments' => $task->comments->map(fn (TaskComment $comment): array => [
+                    'id' => $comment->id,
+                    'author' => $comment->author?->name,
+                    'body' => $comment->body,
+                    'at' => $comment->created_at->toDisplayTimezone()->format('d/m/Y H:i'),
+                ])->all(),
                 'status' => $task->status,
                 'priority' => $task->priority,
                 'parent_id' => $task->parent_id,
@@ -35,7 +47,11 @@ final class ProjectState
                 'start_date' => $task->start_date?->toDateString(),
                 'end_date' => $task->end_date?->toDateString(),
                 'estimated_hours' => $task->estimated_hours === null ? null : (float) $task->estimated_hours,
+                'logged_hours' => (float) ($logged[$task->id] ?? 0),
                 'progress' => $task->progress,
+                'repeat_unit' => $task->repeat_unit,
+                'repeat_interval' => $task->repeat_interval,
+                'repeat_until' => $task->repeat_until?->toDateString(),
                 'depends_on' => $task->dependencies->modelKeys(),
                 'linked_type' => $task->linked_type,
                 'link' => $this->link($task),
@@ -46,6 +62,7 @@ final class ProjectState
             'users' => User::query()->orderBy('name')->get(['id', 'name'])->toArray(),
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES,
+            'repeatUnits' => Task::REPEAT_UNITS,
             'linkTypes' => collect($this->targets->all())->only(self::LINKS)->map->label()->all(),
         ];
     }

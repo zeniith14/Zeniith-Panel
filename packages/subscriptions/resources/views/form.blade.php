@@ -47,7 +47,11 @@
             </div>
 
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_renew" value="1" @checked(old('_token') ? old('auto_renew') : ($subscription?->auto_renew ?? true))> Rinnovo automatico</label>
+            @unless ($subscription)
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="align_to_calendar" value="1" @checked(old('align_to_calendar'))> Segui il calendario: rinnovi dal primo del periodo, primo periodo in proporzione ai giorni</label>
+            @endunless
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_issue" value="1" @checked(old('_token') ? old('auto_issue') : ($subscription?->auto_issue ?? false))> Emetti subito la fattura, senza lasciarla in bozza</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_send" value="1" @checked(old('_token') ? old('auto_send') : ($subscription?->auto_send ?? false))> Inviala per email al cliente appena emessa</label>
 
             <p class="text-sm text-ink-500">Le righe sono ciò che viene fatturato a ogni periodo.</p>
             <x-document-lines :customer="$customer" :required="true" :lines="$lines" />

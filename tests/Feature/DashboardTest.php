@@ -42,6 +42,9 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('aria-label="Navigazione principale"', false)
+            // Senza "relative" gli elementi absolute (es. sr-only) allungano la
+            // pagina e la barra laterale finisce prima del fondo.
+            ->assertSee('relative min-w-0 flex-1 overflow-y-auto', false)
             ->assertSee('aria-label="Apri notifiche"', false)
             ->assertSee('aria-label="Apri menu utente"', false)
             ->assertSee('title="Dashboard"', false);

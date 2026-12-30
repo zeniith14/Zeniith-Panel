@@ -49,8 +49,8 @@ final class Inbox
                 $stored->setExternalId($message['provider'], $externalId);
 
                 $conversation->update([
-                    'status' => $direction === 'inbound' ? 'open' : $conversation->status,
-                    'is_unread' => $direction === 'inbound' ? true : $conversation->is_unread,
+                    'status' => $direction === 'inbound' ? 'open' : ($conversation->status ?? 'open'),
+                    'is_unread' => $direction === 'inbound' ? true : ($conversation->is_unread ?? false),
                     'last_message_at' => now(),
                 ]);
 

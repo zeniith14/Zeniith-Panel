@@ -1,0 +1,49 @@
+{
+    "name": "Riparazioni",
+    "description": "Riparazioni di apparecchi dei clienti: preventivo dei ricambi, lavorazione, scarico di magazzino e fattura.",
+    "icon": "box",
+    "area": "assistenza",
+    "default": false,
+    "menu": [
+        {
+            "label": "Riparazioni",
+            "route": "repairs.index",
+            "active": "repairs.*",
+            "permission": "repairs.view"
+        }
+    ],
+    "permissions": {
+        "repairs": {
+            "label": "Riparazioni",
+            "actions": {
+                "view": "Vedere le riparazioni",
+                "manage": "Aprire e lavorare le riparazioni",
+                "invoice": "Creare la fattura di una riparazione"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "repairs.view",
+            "repairs.invoice"
+        ],
+        "tecnico": [
+            "repairs.view",
+            "repairs.manage"
+        ],
+        "magazzino": [
+            "repairs.view",
+            "repairs.manage"
+        ],
+        "assistenza": [
+            "repairs.view",
+            "repairs.manage"
+        ],
+        "venditore": [
+            "repairs.view"
+        ],
+        "responsabile_vendite": [
+            "repairs.view"
+        ]
+    }
+}

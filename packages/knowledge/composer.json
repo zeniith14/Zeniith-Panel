@@ -1,0 +1,22 @@
+{
+    "name": "panel/knowledge",
+    "description": "Plugin Knowledge: base di conoscenza aziendale gerarchica con spazi interni o pubblici, revisioni, ricerca full-text e feedback.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Knowledge\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Knowledge\\KnowledgeServiceProvider"
+            ]
+        }
+    }
+}

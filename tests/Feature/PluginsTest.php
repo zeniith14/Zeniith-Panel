@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\EnsureAppIsInstalled;
+use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Models\SiteAssignment;
 use App\Models\User;
 use App\Support\PermissionCatalog;
 use App\Support\Plugins\HoldJobsOfDisabledPlugins;
@@ -41,7 +44,7 @@ class PluginsTest extends TestCase
     {
         $this->state()->forget();
 
-        $this->assertEqualsCanonicalizing(['panel/danea-sync', 'panel/isp-network', 'panel/isp-provisioning', 'panel/sales', 'panel/subscriptions', 'panel/communications', 'panel/projects', 'panel/warehouse', 'panel/voip-ucm'], $this->plugins()->disabled()->keys()->all());
+        $this->assertEqualsCanonicalizing(['panel/appointments', 'panel/danea-sync', 'panel/hr', 'panel/isp-network', 'panel/isp-provisioning', 'panel/knowledge', 'panel/marketing', 'panel/sales', 'panel/signatures', 'panel/subscriptions', 'panel/communications', 'panel/planning', 'panel/projects', 'panel/purchasing', 'panel/warehouse', 'panel/voip-ucm', 'panel/attendance', 'panel/fleet', 'panel/maintenance', 'panel/repairs', 'panel/recruitment', 'panel/events', 'panel/surveys', 'panel/approvals', 'panel/quality', 'panel/manufacturing', 'panel/pos', 'panel/rental', 'panel/accounting', 'panel/website', 'panel/shop', 'panel/forum', 'panel/elearning', 'panel/livechat', 'panel/calendar', 'panel/todo', 'panel/lunch', 'panel/talent'], $this->plugins()->disabled()->keys()->all());
         $providers = $this->app->make(PackageManifest::class)->providers();
         $this->assertContains(BillingServiceProvider::class, $providers);
         $this->assertNotContains(DaneaSyncServiceProvider::class, $providers);
@@ -116,7 +119,9 @@ class PluginsTest extends TestCase
             $this->assertContains('prova.view', PermissionCatalog::allPermissionNames());
             $this->actingAs($this->root())->get(route('admin.plugins.index'))
                 ->assertOk()
-                ->assertSee('aria-label="Voce di prova"', false);
+                ->assertSee('aria-label="Voce di prova"', false)
+                // Senza "area" nel plugin.json la voce sta sotto "Altro".
+                ->assertSeeInOrder(['aria-label="Altro"', 'aria-label="Voce di prova"'], false);
         } finally {
             File::deleteDirectory($path);
         }
@@ -196,6 +201,51 @@ class PluginsTest extends TestCase
         $this->app->make(HoldJobsOfDisabledPlugins::class)->handle(new JobProcessing('database', $job));
 
         $this->assertStringContainsString('disattivato', DB::table('failed_jobs')->value('exception'));
+    }
+
+    public function test_without_the_isp_plugins_the_customer_pages_show_no_isp_items(): void
+    {
+        $this->leaveTestTransaction();
+        $this->restartWithoutPlugins();
+        Artisan::call('migrate:fresh');
+        $this->withoutMiddleware(EnsureAppIsInstalled::class);
+        $this->actingAs($this->root());
+        [$customer, $site] = $this->customerWithSiteService();
+
+        $this->get(route('clients.show', $customer))
+            ->assertOk()
+            ->assertSee($site->name)
+            ->assertDontSee('connettività', false)
+            ->assertDontSee('PPPoE')
+            ->assertDontSee('RADIUS')
+            ->assertDontSee('Servizio di prova')
+            ->assertDontSee('Zabbix');
+        $this->get(route('clients.index'))->assertOk()->assertDontSee('Servizio / IP');
+        $this->get(route('clients.edit', $customer))->assertOk()->assertDontSee('RADIUS')->assertDontSee('Email disponibili per il report');
+        $this->get(route('diagnostics.show', $customer))->assertNotFound();
+        $this->patch(route('clients.sites.diagnostics.update', [$customer, $site]), ['radius_username' => 'altro'])->assertNotFound();
+    }
+
+    public function test_with_the_isp_plugins_the_customer_page_shows_connectivity(): void
+    {
+        [$customer] = $this->customerWithSiteService();
+
+        $this->actingAs($this->root())->get(route('clients.show', $customer))
+            ->assertOk()
+            ->assertSee('Sedi e connettività')
+            ->assertSee('Connettività IP')
+            ->assertSee('Servizio di prova')
+            ->assertDontSee('Zabbix');
+    }
+
+    /** @return array{Customer, CustomerSite} */
+    private function customerWithSiteService(): array
+    {
+        $customer = Customer::factory()->create();
+        $site = CustomerSite::factory()->for($customer)->create(['radius_username' => 'sede@example.test']);
+        SiteAssignment::factory()->create(['customer_site_id' => $site->id, 'label' => 'Servizio di prova']);
+
+        return [$customer, $site];
     }
 
     /**

@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Billing\Models\Invoice;
+use Modules\CrmPipeline\Models\CrmStage;
 use Modules\CrmPipeline\Models\Lead;
 
 /**
@@ -118,6 +119,7 @@ class AnalyticsController extends Controller
         $won = Lead::query()->where('stage', 'won')->count();
 
         return [
+            'stages' => CrmStage::query()->ordered()->pluck('name', 'key'),
             'by_stage' => $byStage,
             'open_value' => (float) Lead::query()->whereNotIn('stage', ['won', 'lost'])->sum('estimated_value'),
             'conversion_rate' => $closed > 0 ? round($won / $closed * 100, 1) : 0.0,

@@ -49,6 +49,7 @@ class TicketPresenter
             ...$this->summary($ticket),
             'description' => $ticket->description,
             'channel' => $ticket->channel,
+            'portal_url' => Portal::allows($ticket) ? Portal::ticketUrl($ticket) : null,
             'type_id' => $ticket->type_id,
             'intervention_mode' => $ticket->intervention_mode,
             'customer_id' => $ticket->customer_id,

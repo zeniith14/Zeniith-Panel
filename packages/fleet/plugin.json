@@ -1,0 +1,39 @@
+{
+    "name": "Flotta",
+    "description": "Veicoli, autisti, scadenze (assicurazione, revisione, bollo), interventi, chilometri e costi.",
+    "icon": "map",
+    "area": "magazzino",
+    "default": false,
+    "menu": [
+        {
+            "label": "Flotta",
+            "route": "fleet.index",
+            "active": "fleet.*",
+            "permission": "fleet.view"
+        }
+    ],
+    "permissions": {
+        "fleet": {
+            "label": "Flotta veicoli",
+            "actions": {
+                "view": "Vedere veicoli e scadenze",
+                "manage": "Gestire veicoli, scadenze e interventi"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "fleet.view",
+            "fleet.manage"
+        ],
+        "magazzino": [
+            "fleet.view"
+        ],
+        "tecnico": [
+            "fleet.view"
+        ],
+        "capo_progetto": [
+            "fleet.view"
+        ]
+    }
+}

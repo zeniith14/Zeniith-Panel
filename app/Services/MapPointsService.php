@@ -50,7 +50,7 @@ class MapPointsService
         $canSeeWorkOrder = $user->can('work_orders.view');
         $canSeeAssets = $user->can('assets.view');
         $canSeeServices = $user->can('services.view');
-        $canSeeDiagnostics = $user->can('diagnostics.view');
+        $canSeeDiagnostics = $user->can('diagnostics.view') && Route::has('network-status.index');
 
         $customerPoints = [];
         $alarmPoints = [];

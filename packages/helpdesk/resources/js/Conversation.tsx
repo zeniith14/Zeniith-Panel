@@ -2,7 +2,7 @@ import { formatMinutes, formatMoment, formatSize } from './format';
 import type { Message, Ticket } from './types';
 import { FOCUS, Icon } from './ui';
 
-const CHANNEL: Record<string, string> = { panel: 'dal pannello', phone: 'per telefono', email: 'per email', voice: 'dall’assistente vocale' };
+const CHANNEL: Record<string, string> = { panel: 'dal pannello', phone: 'per telefono', email: 'per email', voice: 'dall’assistente vocale', portal: 'dal portale' };
 
 const STYLE = {
     reply: 'border-brand-200 bg-brand-50/50',

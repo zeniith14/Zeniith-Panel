@@ -21,4 +21,16 @@
             <span class="text-xs text-ink-500">giorni</span>
         </form>
     @endcan
+    @can('sales_links.create')
+        <div x-data="{ sending: false }" @keydown.escape="sending = false">
+            <button type="button" @click="sending = ! sending" :aria-expanded="sending" class="text-xs font-medium text-brand-600">Invia da accettare</button>
+            <form x-show="sending" x-cloak method="POST" action="{{ route('sales.links.send', $version) }}" class="mt-1 flex flex-wrap items-center gap-1">
+                @csrf
+                <input type="email" name="to" required value="{{ $document->customer?->email }}" aria-label="Email del cliente" class="rounded border border-ink-200 px-2 py-1 text-xs">
+                <input type="hidden" name="days" value="30">
+                <input type="text" name="note" maxlength="2000" placeholder="Due righe (facoltative)" aria-label="Messaggio per il cliente" class="rounded border border-ink-200 px-2 py-1 text-xs">
+                <button class="text-xs font-medium text-brand-600">Invia</button>
+            </form>
+        </div>
+    @endcan
 @endif

@@ -1,0 +1,40 @@
+{
+    "name": "Negozio online",
+    "description": "Vetrina degli articoli del catalogo, carrello e richiesta d'ordine (pagamento alla consegna o con bonifico).",
+    "icon": "box",
+    "area": "vendite",
+    "default": false,
+    "menu": [
+        {
+            "label": "Negozio online",
+            "route": "shop.index",
+            "active": "shop.*",
+            "permission": "shop.manage"
+        }
+    ],
+    "permissions": {
+        "shop": {
+            "label": "Negozio online",
+            "actions": {
+                "manage": "Scegliere gli articoli in vetrina e gestire gli ordini"
+            }
+        }
+    },
+    "roles": {
+        "venditore": [
+            "shop.manage"
+        ],
+        "responsabile_vendite": [
+            "shop.manage"
+        ],
+        "marketing": [
+            "shop.manage"
+        ],
+        "magazzino": [
+            "shop.manage"
+        ],
+        "amministrazione": [
+            "shop.manage"
+        ]
+    }
+}

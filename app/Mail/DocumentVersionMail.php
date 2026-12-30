@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Contracts\CompanyProfile;
 use App\Models\DocumentVersion;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -20,7 +21,11 @@ class DocumentVersionMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly DocumentVersion $version, public readonly ?string $note = null) {}
+    public function __construct(
+        public readonly DocumentVersion $version,
+        public readonly ?string $note = null,
+        public readonly ?string $actionUrl = null,
+    ) {}
 
     public function envelope(): Envelope
     {
@@ -37,6 +42,8 @@ class DocumentVersionMail extends Mailable
             'document' => $this->version->document,
             'version' => $this->version,
             'note' => $this->note,
+            'actionUrl' => $this->actionUrl,
+            'company' => app(CompanyProfile::class)->name(),
         ]);
     }
 

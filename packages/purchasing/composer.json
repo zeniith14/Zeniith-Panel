@@ -1,0 +1,16 @@
+{
+    "name": "panel/purchasing",
+    "description": "Plugin Acquisti: fornitori, ordini ai fornitori e ricezione della merce.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": { "Modules\\Purchasing\\": "src/", "Database\\Factories\\": "database/factories/" }
+    },
+    "extra": {
+        "laravel": { "providers": ["Modules\\Purchasing\\PurchasingServiceProvider"] }
+    }
+}

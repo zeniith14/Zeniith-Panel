@@ -1,17 +1,29 @@
 {
     "name": "Fatturazione",
-    "description": "Scadenziario interno di fatture e pagamenti dei clienti. Non emette fatture elettroniche.",
+    "description": "Fatturazione completa: bozze, emissione, PDF, invio email, incassi e scadenze, note di credito e XML FatturaPA.",
     "icon": "credit-card",
     "default": true,
     "permissions": {
         "billing": {
-            "label": "Fatturazione (tracking interno)",
+            "label": "Fatturazione",
             "actions": {
-                "view": "Vedere lo scadenziario",
-                "create": "Creare ed emettere fatture",
-                "edit": "Registrare pagamenti e annullare fatture",
+                "view": "Vedere fatture, PDF, XML e scadenziario",
+                "create": "Creare, modificare bozze, emettere fatture e note di credito",
+                "edit": "Registrare incassi, aggiornare stato SDI e annullare fatture",
+                "send": "Inviare fatture e solleciti via email",
+                "configure": "Configurare i dati fiscali azienda e coordinate bancarie",
                 "delete": "Eliminare (solo le bozze)"
             }
         }
+    },
+    "roles": {
+        "amministrazione": [
+            "billing.view",
+            "billing.create",
+            "billing.edit",
+            "billing.send",
+            "billing.configure",
+            "billing.delete"
+        ]
     }
 }

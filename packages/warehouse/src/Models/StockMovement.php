@@ -30,6 +30,8 @@ class StockMovement extends Model
         'work_order' => 'Ordine di lavoro',
         'ticket' => 'Ticket',
         'asset' => 'Apparato',
+        'delivery' => 'Consegna',
+        'receipt' => 'Ricezione',
         'other' => 'Altro',
     ];
 

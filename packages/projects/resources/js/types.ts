@@ -1,6 +1,8 @@
 export interface Task {
     id: number;
     title: string;
+    description: string | null;
+    comments: { id: number; author: string | null; body: string; at: string }[];
     status: string;
     priority: string;
     parent_id: number | null;
@@ -10,7 +12,11 @@ export interface Task {
     start_date: string | null;
     end_date: string | null;
     estimated_hours: number | null;
+    logged_hours: number;
     progress: number;
+    repeat_unit: string | null;
+    repeat_interval: number | null;
+    repeat_until: string | null;
     depends_on: number[];
     linked_type: string | null;
     link: { title: string; url: string | null } | null;
@@ -23,6 +29,7 @@ export interface State {
     users: { id: number; name: string }[];
     statuses: Record<string, string>;
     priorities: Record<string, string>;
+    repeatUnits: Record<string, string>;
     linkTypes: Record<string, string>;
 }
 

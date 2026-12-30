@@ -1,0 +1,39 @@
+{
+    "name": "Eventi",
+    "description": "Eventi con posti limitati, pagina pubblica di iscrizione e presenze.",
+    "icon": "clock",
+    "area": "marketing",
+    "default": false,
+    "menu": [
+        {
+            "label": "Eventi",
+            "route": "events.index",
+            "active": "events.*",
+            "permission": "events.view"
+        }
+    ],
+    "permissions": {
+        "events": {
+            "label": "Eventi",
+            "actions": {
+                "view": "Vedere eventi e iscritti",
+                "manage": "Gestire eventi e iscrizioni"
+            }
+        }
+    },
+    "roles": {
+        "marketing": [
+            "events.view",
+            "events.manage"
+        ],
+        "responsabile_vendite": [
+            "events.view"
+        ],
+        "venditore": [
+            "events.view"
+        ],
+        "amministrazione": [
+            "events.view"
+        ]
+    }
+}

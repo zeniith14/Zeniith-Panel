@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\AuthenticateMobileToken;
+use App\Http\Middleware\DemoMode;
+use App\Http\Middleware\DropArrayFilters;
 use App\Http\Middleware\EnsureAppIsInstalled;
 use App\Http\Middleware\EnsureUserIsRoot;
 use App\Http\Middleware\VerifyVoiceAiToken;
@@ -49,6 +51,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             '172.16.0.0/12',
             '192.168.0.0/16',
         ], headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        $middleware->append(DemoMode::class);
+        $middleware->append(DropArrayFilters::class);
 
         // Finché l'app non è installata (database configurato + root
         // creato), qualunque richiesta web viene rediretta al wizard di

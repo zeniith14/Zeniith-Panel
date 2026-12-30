@@ -74,6 +74,7 @@ export interface WorkOrder {
 export interface Ticket extends TicketSummary {
     description: string | null;
     channel: string;
+    portal_url: string | null;
     type_id: number | null;
     intervention_mode: string | null;
     customer_id: number | null;

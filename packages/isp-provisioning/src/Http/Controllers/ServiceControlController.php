@@ -5,9 +5,9 @@ namespace Modules\IspProvisioning\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\SiteAssignment;
-use Modules\IspProvisioning\Services\ServiceControlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use Modules\IspProvisioning\Services\ServiceControlService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -56,15 +56,9 @@ class ServiceControlController extends Controller
                     'ip' => $assignment->ipAssignment?->ipAddress?->address,
                     'check_url' => route('clients.control.check', [$customer, $assignment]),
                     'traffic_url' => route('clients.control.traffic', [$customer, $assignment]),
-                    'zabbix_url' => route('clients.control.zabbix', [$customer, $assignment]),
                 ])->values(),
             ])->filter(fn (array $site) => $site['services']->isNotEmpty())->values(),
         ]);
-    }
-
-    public function zabbix(Customer $customer, SiteAssignment $assignment): JsonResponse
-    {
-        return $this->json($this->control->zabbixMonitoring($this->owned($customer, $assignment)));
     }
 
     public function pppoeStatus(Customer $customer, SiteAssignment $assignment): JsonResponse

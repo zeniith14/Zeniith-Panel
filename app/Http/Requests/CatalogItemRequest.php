@@ -23,6 +23,7 @@ class CatalogItemRequest extends FormRequest
         return [
             // Vuoto = lo assegna la numerazione, o resta quello di prima.
             'sku' => ['nullable', ...SequenceCode::rules(CatalogItem::class, 'sku', $this->route('item'))],
+            'barcode' => ['sometimes', 'nullable', 'string', 'max:64', Rule::unique('catalog_items', 'barcode')->ignore($this->route('item'))],
             'type' => ['required', Rule::enum(CatalogItemType::class)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -36,7 +37,7 @@ class CatalogItemRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return SequenceCode::messages('sku');
+        return [...SequenceCode::messages('sku'), 'barcode.unique' => 'Un’altra voce ha già questo codice a barre.'];
     }
 
     /** @return array<string, mixed> */

@@ -24,7 +24,7 @@ class RolesControllerTest extends TestCase
         $root = User::factory()->create(['role' => 'root']);
         $role = Role::create(['name' => 'Tecnico', 'guard_name' => 'web']);
 
-        $this->actingAs($root)->get(route('admin.roles.create'))->assertOk()->assertSee('Nuova azione');
+        $this->actingAs($root)->get(route('admin.roles.create'))->assertOk()->assertSee('Nuovo ruolo');
         $this->actingAs($root)->get(route('admin.roles.edit', $role))->assertOk()->assertSee('Modifica «Tecnico»');
         $this->actingAs($root)->get(route('admin.roles.index'))->assertOk();
     }

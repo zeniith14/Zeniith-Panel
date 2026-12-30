@@ -2,14 +2,32 @@
     "name": "Progetti",
     "description": "Progetti con fasi, sotto-attività, dipendenze, vista a colonne e Gantt.",
     "icon": "list",
+    "area": "progetti",
     "default": false,
     "menu": [
-        { "label": "Progetti", "route": "projects.index", "active": "projects.*", "permission": "projects.view" }
+        { "label": "Progetti", "route": "projects.index", "active": "projects.*", "permission": "projects.view" },
+        { "label": "Fogli ore", "route": "timesheets.index", "active": "timesheets.*", "permission": "timesheets.view" }
     ],
     "permissions": {
         "projects": {
             "label": "Progetti",
             "actions": { "view": "Vedere", "create": "Creare", "edit": "Modificare progetti e attività", "delete": "Eliminare" }
+        },
+        "timesheets": {
+            "label": "Fogli ore",
+            "actions": {
+                "view": "Registrare e vedere le proprie ore",
+                "view_team": "Vedere le ore della squadra",
+                "view_all": "Vedere le ore di tutti",
+                "manage": "Correggere le ore altrui",
+                "invoice": "Fatturare le ore"
+            }
         }
+    },
+    "roles": {
+        "capo_progetto": ["projects.view", "projects.create", "projects.edit", "timesheets.view", "timesheets.view_team", "timesheets.view_all", "timesheets.manage"],
+        "tecnico": ["timesheets.view"],
+        "assistenza": ["timesheets.view"],
+        "amministrazione": ["timesheets.view", "timesheets.view_all", "timesheets.invoice"]
     }
 }

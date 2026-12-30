@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\CustomerRecord\CustomerCounter;
 use App\Support\CustomerRecord\CustomerEvent;
 use App\Support\CustomerRecord\CustomerRecordSource;
+use App\Support\Visibility\RecordVisibility;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\CrmPipeline\Models\Lead;
 use Modules\CrmPipeline\Models\LeadActivity;
 
@@ -20,7 +22,7 @@ final class PipelineCustomerRecord implements CustomerRecordSource
 
     public function counters(Customer $customer, User $user): array
     {
-        $leads = Lead::query()->where('customer_id', $customer->id)->latest('id')->get(['id', 'estimated_value']);
+        $leads = $this->visible($customer, $user)->latest('id')->get(['id', 'estimated_value']);
 
         return [new CustomerCounter(
             label: 'Trattative',
@@ -36,7 +38,7 @@ final class PipelineCustomerRecord implements CustomerRecordSource
     public function events(Customer $customer, User $user, int $limit): iterable
     {
         yield from LeadActivity::query()
-            ->whereHas('lead', fn ($query) => $query->where('customer_id', $customer->id))
+            ->whereIn('lead_id', $this->visible($customer, $user)->select('id'))
             ->with('author:id,name')->latest('id')->limit($limit)->get()
             ->map(fn (LeadActivity $activity): CustomerEvent => new CustomerEvent(
                 key: "lead-activity-{$activity->id}",
@@ -49,7 +51,7 @@ final class PipelineCustomerRecord implements CustomerRecordSource
                 url: route('leads.index', ['lead' => $activity->lead_id]),
             ));
 
-        yield from Lead::query()->where('customer_id', $customer->id)->latest('id')->limit($limit)->get()
+        yield from $this->visible($customer, $user)->latest('id')->limit($limit)->get()
             ->map(fn (Lead $lead): CustomerEvent => new CustomerEvent(
                 key: "lead-{$lead->id}",
                 icon: 'trending-up',
@@ -58,5 +60,11 @@ final class PipelineCustomerRecord implements CustomerRecordSource
                 text: $lead->source,
                 url: route('leads.index', ['lead' => $lead->id]),
             ));
+    }
+
+    /** @return Builder<Lead> */
+    private function visible(Customer $customer, User $user): Builder
+    {
+        return app(RecordVisibility::class)->scope(Lead::query()->where('customer_id', $customer->id), $user, 'leads');
     }
 }

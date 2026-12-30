@@ -12,6 +12,7 @@ use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 use Modules\Helpdesk\Models\Attachment as TicketAttachment;
 use Modules\Helpdesk\Models\Message;
+use Modules\Helpdesk\Support\Portal;
 
 /** La risposta di un operatore, inviata al cliente. Le note interne non passano mai da qui. */
 class TicketReplyMail extends Mailable
@@ -49,6 +50,7 @@ class TicketReplyMail extends Mailable
         return new Content(view: 'helpdesk::emails.reply', with: [
             'reply' => $this->message,
             'ticket' => $this->message->ticket,
+            'portalUrl' => Portal::allows($this->message->ticket) ? Portal::ticketUrl($this->message->ticket) : null,
         ]);
     }
 

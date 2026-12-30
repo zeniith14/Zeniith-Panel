@@ -18,11 +18,11 @@ class Team extends Model
 
     protected $table = 'helpdesk_teams';
 
-    protected $fillable = ['name', 'assignment_method', 'working_days', 'work_start', 'work_end', 'is_active'];
+    protected $fillable = ['name', 'assignment_method', 'working_days', 'work_start', 'work_end', 'is_active', 'portal_enabled', 'auto_close_days'];
 
     protected function casts(): array
     {
-        return ['working_days' => 'array', 'is_active' => 'boolean'];
+        return ['working_days' => 'array', 'is_active' => 'boolean', 'portal_enabled' => 'boolean'];
     }
 
     public function members(): BelongsToMany

@@ -15,6 +15,7 @@
         ->flatMap(fn (\App\Support\Plugins\Plugin $plugin): array => array_map(fn (array $item): array => [
             'key' => $item['route'],
             'group' => $item['group'] ?? null,
+            'area' => $plugin->area,
             'label' => $item['label'],
             'icon' => $item['icon'] ?? $plugin->icon,
             'href' => $safeRoute($item['route']),
@@ -22,7 +23,6 @@
             'permission' => $item['permission'] ?? null,
             'rootOnly' => $item['rootOnly'] ?? false,
         ], $plugin->menu));
-    $pluginNavGroups = $pluginNavItems->whereNull('group')->values()->all();
 
     $onWorkOrderList = request()->routeIs('work-orders.index');
     $workOrderFilter = fn (string $key): ?string => $onWorkOrderList && filled(request($key)) ? (string) request($key) : null;
@@ -56,6 +56,68 @@
         ];
     }
 
+    // Le voci sono raccolte per area di lavoro: nella barra c'è una riga per
+    // area, le pagine stanno nel pannello accanto, divise da titoletti.
+    $under = fn (string $heading, array $items): array => array_map(fn (array $item): array => [...$item, 'heading' => $heading], $items);
+    $link = fn (string $label, string $route, ?string $permission, ?string $active = null): array => [
+        'label' => $label,
+        'href' => $safeRoute($route),
+        'active' => request()->routeIs($active ?? $route),
+        'permission' => $permission,
+    ];
+
+    $areaItems = [
+        'clienti' => [
+            ['label' => 'Elenco', 'href' => route('clients.index'), 'active' => request()->routeIs('clients.*'), 'count' => $counts['clients'], 'permission' => 'clients.view'],
+            $link('Mappa', 'map', 'map.view'),
+            $link('Pipeline', 'leads.index', 'leads.view', 'leads.*'),
+        ],
+        'vendite' => [
+            $link('Catalogo', 'catalog.index', 'catalog.view', 'catalog.*'),
+        ],
+        'amministrazione' => [
+            $link('Fatturazione', 'billing.invoices.index', 'billing.view', 'billing.*'),
+        ],
+        'assistenza' => [
+            ...$under('Ticket', $ticketChildren),
+            ...$under('Ordini di lavoro', [
+                $workOrderOverview('Tutti gli ordini', [], $counts['workOrders']['total'], request()->routeIs('work-orders.show', 'intervention-reports.*') || ($onWorkOrderList && $workOrderUnfiltered)),
+                $workOrderOverview('Pianificati', ['status' => 'scheduled'], $counts['workOrders']['scheduled'], $workOrderFilter('status') === 'scheduled'),
+                $workOrderOverview('In corso', ['status' => 'in_progress'], $counts['workOrders']['in_progress'], $workOrderFilter('status') === 'in_progress'),
+                $workOrderOverview('In ritardo', ['overdue' => 1], $counts['workOrders']['overdue'], $workOrderFilter('overdue') === '1'),
+                $workOrderOverview('Urgenti', ['priority' => 'urgent'], $counts['workOrders']['urgent'], $workOrderFilter('priority') === 'urgent'),
+                $workOrderOverview('Completati', ['status' => 'completed'], $counts['workOrders']['completed'], $workOrderFilter('status') === 'completed'),
+                $link('Calendario interventi', 'work-orders.calendar', 'work_orders.view'),
+            ]),
+        ],
+        'rete' => [
+            $link('Network Status', 'network-status.index', 'network_status.view', 'network-status.*'),
+            ['label' => 'Nodi infrastruttura', 'href' => $safeRoute('infrastructure.nodes.index'), 'active' => request()->routeIs('infrastructure.nodes.*'), 'count' => $counts['infra']['nodes'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'POP', 'href' => $safeRoute('infrastructure.pops.index'), 'active' => request()->routeIs('infrastructure.pops.*'), 'count' => $counts['infra']['pops'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'Rack', 'href' => $safeRoute('infrastructure.racks.index'), 'active' => request()->routeIs('infrastructure.racks.*'), 'count' => $counts['infra']['racks'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'Uplink', 'href' => $safeRoute('infrastructure.uplinks.index'), 'active' => request()->routeIs('infrastructure.uplinks.*'), 'count' => $counts['infra']['uplinks'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'Link topologia', 'href' => $safeRoute('infrastructure.links.index'), 'active' => request()->routeIs('infrastructure.links.*'), 'count' => $counts['infra']['links'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'BRAS / NAS', 'href' => $safeRoute('infrastructure.bras.index'), 'active' => request()->routeIs('infrastructure.bras.*', 'infrastructure.kits.*', 'infrastructure.management-ips.*'), 'count' => $counts['infra']['bras'] ?? null, 'permission' => 'network.view'],
+            ['label' => 'IP pubblici / subnet', 'href' => $safeRoute('ip-inventory.index'), 'active' => request()->routeIs('ip-inventory.*'), 'count' => $counts['infra']['ip_blocks'] ?? null, 'permission' => 'ip_inventory.view'],
+            ['label' => 'Catalogo Zeniith', 'href' => url('/settings/assignable-items?scope=internal'), 'disabled' => true],
+        ],
+    ];
+
+    $pluginsByArea = $pluginNavItems->whereNull('group')->groupBy(fn (array $item): string => $item['area'] ?? 'altro');
+    $area = fn (string $key, string $label, string $icon): array => [
+        'key' => $key,
+        'label' => $label,
+        'icon' => $icon,
+        // Se l'area ha già dei titoletti, le voci dei plugin ne prendono uno
+        // loro: altrimenti sembrerebbero parte dell'ultimo gruppo.
+        'children' => [
+            ...($areaItems[$key] ?? []),
+            ...collect($pluginsByArea[$key] ?? [])
+                ->map(fn (array $item): array => isset($areaItems[$key][0]['heading']) ? [...$item, 'heading' => 'Altro'] : $item)
+                ->all(),
+        ],
+    ];
+
     $navGroups = [
         [
             'key' => 'dashboard',
@@ -64,59 +126,15 @@
             'href' => route('dashboard'),
             'active' => request()->routeIs('dashboard'),
         ],
-        [
-            'key' => 'business-analytics',
-            'label' => 'Analisi',
-            'icon' => 'bar-chart',
-            'href' => $safeRoute('analytics.index'),
-            'active' => request()->routeIs('analytics.*'),
-            'permission' => 'analytics.view',
-        ],
-        [
-            'key' => 'clienti',
-            'label' => 'Clienti',
-            'icon' => 'users',
-            'children' => [
-                ['label' => 'Mappa', 'href' => route('map'), 'active' => request()->routeIs('map'), 'permission' => 'map.view'],
-                ['label' => 'Elenco', 'href' => route('clients.index'), 'active' => request()->routeIs('clients.*'), 'count' => $counts['clients'], 'permission' => 'clients.view'],
-            ],
-        ],
-        [
-            'key' => 'leads',
-            'label' => 'Pipeline',
-            'icon' => 'trending-up',
-            'href' => $safeRoute('leads.index'),
-            'active' => request()->routeIs('leads.*'),
-            'permission' => 'leads.view',
-        ],
-        [
-            'key' => 'billing',
-            'label' => 'Fatturazione',
-            'icon' => 'credit-card',
-            'href' => $safeRoute('billing.invoices.index'),
-            'active' => request()->routeIs('billing.*'),
-            'permission' => 'billing.view',
-        ],
-        [
-            'key' => 'workorders',
-            'label' => 'Workorders',
-            'icon' => 'document',
-            'children' => [
-                $workOrderOverview('Tutti gli ordini', [], $counts['workOrders']['total'], request()->routeIs('work-orders.show', 'intervention-reports.*') || ($onWorkOrderList && $workOrderUnfiltered)),
-                $workOrderOverview('Pianificati', ['status' => 'scheduled'], $counts['workOrders']['scheduled'], $workOrderFilter('status') === 'scheduled'),
-                $workOrderOverview('In corso', ['status' => 'in_progress'], $counts['workOrders']['in_progress'], $workOrderFilter('status') === 'in_progress'),
-                $workOrderOverview('In ritardo', ['overdue' => 1], $counts['workOrders']['overdue'], $workOrderFilter('overdue') === '1'),
-                $workOrderOverview('Urgenti', ['priority' => 'urgent'], $counts['workOrders']['urgent'], $workOrderFilter('priority') === 'urgent'),
-                $workOrderOverview('Completati', ['status' => 'completed'], $counts['workOrders']['completed'], $workOrderFilter('status') === 'completed'),
-                ['label' => 'Calendario', 'href' => route('work-orders.calendar'), 'active' => request()->routeIs('work-orders.calendar'), 'permission' => 'work_orders.view'],
-            ],
-        ],
-        [
-            'key' => 'tickets',
-            'label' => 'Ticket',
-            'icon' => 'help-circle',
-            'children' => $ticketChildren,
-        ],
+        $area('clienti', 'Clienti', 'users'),
+        $area('vendite', 'Vendite', 'trending-up'),
+        $area('amministrazione', 'Amministrazione', 'credit-card'),
+        $area('assistenza', 'Assistenza', 'help-circle'),
+        $area('magazzino', 'Magazzino e acquisti', 'box'),
+        $area('progetti', 'Progetti e attività', 'list'),
+        $area('personale', 'Personale', 'users'),
+        $area('comunicazioni', 'Comunicazioni', 'bell'),
+        $area('marketing', 'Marketing e sito', 'building'),
         [
             'key' => 'documenti',
             'label' => 'Documenti',
@@ -129,31 +147,17 @@
                 ['label' => 'Sezioni di Contratto', 'href' => route('settings.contract-sections.index'), 'active' => request()->routeIs('settings.contract-sections.*'), 'permission' => 'documents.templates_manage'],
             ],
         ],
+        $area('rete', 'Rete', 'signal'),
         [
-            'key' => 'network-status',
-            'label' => 'Network Status',
-            'icon' => 'signal',
-            'href' => $safeRoute('network-status.index'),
-            'active' => request()->routeIs('network-status.*'),
-            'permission' => 'network_status.view',
+            'key' => 'business-analytics',
+            'label' => 'Analisi',
+            'icon' => 'bar-chart',
+            'href' => $safeRoute('analytics.index'),
+            'active' => request()->routeIs('analytics.*'),
+            'permission' => 'analytics.view',
         ],
-        [
-            'key' => 'infrastruttura',
-            'label' => 'Infrastruttura',
-            'icon' => 'database',
-            'children' => [
-                ['label' => 'Nodi infrastruttura', 'href' => $safeRoute('infrastructure.nodes.index'), 'active' => request()->routeIs('infrastructure.nodes.*'), 'count' => $counts['infra']['nodes'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'POP', 'href' => $safeRoute('infrastructure.pops.index'), 'active' => request()->routeIs('infrastructure.pops.*'), 'count' => $counts['infra']['pops'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'Rack', 'href' => $safeRoute('infrastructure.racks.index'), 'active' => request()->routeIs('infrastructure.racks.*'), 'count' => $counts['infra']['racks'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'Uplink', 'href' => $safeRoute('infrastructure.uplinks.index'), 'active' => request()->routeIs('infrastructure.uplinks.*'), 'count' => $counts['infra']['uplinks'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'Link topologia', 'href' => $safeRoute('infrastructure.links.index'), 'active' => request()->routeIs('infrastructure.links.*'), 'count' => $counts['infra']['links'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'BRAS / NAS', 'href' => $safeRoute('infrastructure.bras.index'), 'active' => request()->routeIs('infrastructure.bras.*', 'infrastructure.kits.*', 'infrastructure.management-ips.*'), 'count' => $counts['infra']['bras'] ?? null, 'permission' => 'network.view'],
-                ['label' => 'IP pubblici / subnet', 'href' => $safeRoute('ip-inventory.index'), 'active' => request()->routeIs('ip-inventory.*'), 'count' => $counts['infra']['ip_blocks'] ?? null, 'permission' => 'ip_inventory.view'],
-                ['label' => 'Catalogo Zeniith', 'href' => url('/settings/assignable-items?scope=internal'), 'disabled' => true],
-            ],
-        ],
-        ['key' => 'catalog', 'label' => 'Catalogo', 'icon' => 'box', 'href' => route('catalog.index'), 'active' => request()->routeIs('catalog.*'), 'permission' => 'catalog.view'],
-        ...$pluginNavGroups,
+        // Plugin senza area dichiarata (per esempio di terze parti).
+        $area('altro', 'Altro', 'box'),
         [
             'key' => 'impostazioni',
             'label' => 'Impostazioni',
@@ -164,17 +168,10 @@
                 ['label' => 'Numerazioni', 'href' => route('settings.sequences.index'), 'active' => request()->routeIs('settings.sequences.*'), 'permission' => 'sequences.edit'],
                 ['label' => 'Magazzino apparati', 'href' => route('assets.index'), 'active' => request()->routeIs('assets.*'), 'permission' => 'assets.view'],
                 ['label' => 'FreeRADIUS', 'href' => $safeRoute('settings.freeradius'), 'active' => request()->routeIs('settings.freeradius'), 'permission' => 'freeradius_settings.view'],
-                ['label' => 'Zabbix', 'href' => url('/settings/integrations/zabbix'), 'disabled' => true],
-            ],
-        ],
-        [
-            'key' => 'sistema',
-            'label' => 'Sistema',
-            'icon' => 'wrench',
-            'children' => [
                 ['label' => 'Gestione utenti', 'href' => route('admin.users.index'), 'active' => request()->routeIs('admin.users.*'), 'rootOnly' => true],
+                ['label' => 'Squadre', 'href' => route('admin.teams.index'), 'active' => request()->routeIs('admin.teams.*'), 'rootOnly' => true],
                 ['label' => 'Plugin', 'href' => route('admin.plugins.index'), 'active' => request()->routeIs('admin.plugins.*'), 'rootOnly' => true],
-                ['label' => 'Azioni e permessi', 'href' => route('admin.roles.index'), 'active' => request()->routeIs('admin.roles.*'), 'rootOnly' => true],
+                ['label' => 'Ruoli e permessi', 'href' => route('admin.roles.index'), 'active' => request()->routeIs('admin.roles.*'), 'rootOnly' => true],
                 ['label' => 'Log', 'href' => route('system.logs.index'), 'active' => request()->routeIs('system.logs.*'), 'rootOnly' => true],
             ],
         ],
@@ -208,7 +205,8 @@
     $navGroups = collect($navGroups)
         ->map(function (array $group) use ($canSeeItem, $pluginNavItems): ?array {
             if (array_key_exists('children', $group)) {
-                $children = collect($group['children'])->concat($pluginNavItems->where('group', $group['key']))->filter($canSeeItem)->values()->all();
+                $keys = $group['key'] === 'impostazioni' ? ['impostazioni', 'sistema'] : [$group['key']];
+                $children = collect($group['children'])->concat($pluginNavItems->whereIn('group', $keys))->filter($canSeeItem)->values()->all();
 
                 // Un gruppo senza sottovoci visibili, o con solo segnaposto,
                 // non serve a nessuno.
@@ -285,7 +283,7 @@
                     @if ($hasChildren)
                         :class="sub === '{{ $group['key'] }}' ? 'bg-brand-600 font-medium text-white' : 'text-white/85 hover:bg-nav-700/70 hover:text-white'"
                     @endif
-                    class="group flex h-12 items-center gap-3.5 px-4 text-[15px] transition-colors
+                    class="group flex h-11 items-center gap-3.5 px-4 text-sm transition-colors
                         @if (! $hasChildren) {{ ($group['active'] ?? false) ? 'bg-brand-600 font-medium text-white' : 'text-white/85 hover:bg-nav-700/70 hover:text-white' }} @endif"
                 >
                     <x-icon :name="$group['icon']" class="h-5 w-5 shrink-0 text-nav-300 group-hover:text-white" />
@@ -365,7 +363,12 @@
             class="scrollbar-thin w-60 shrink-0 overflow-y-auto border-r border-ink-200 bg-white"
         >
             <ul>
+                @php($lastHeading = null)
                 @foreach ($group['children'] as $child)
+                    @if (isset($child['heading']) && $child['heading'] !== $lastHeading)
+                        @php($lastHeading = $child['heading'])
+                        <li role="presentation" class="border-b border-ink-100 bg-ink-50 px-3.5 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink-500">{{ $lastHeading }}</li>
+                    @endif
                     <li class="border-b border-ink-100">
                         <a
                             href="{{ ($child['disabled'] ?? false) ? '#' : $child['href'] }}"
@@ -376,7 +379,7 @@
                                 aria-disabled="true"
                                 @click.prevent
                             @endif
-                            class="group flex items-center justify-between gap-3 px-3.5 py-3 text-[15px] transition
+                            class="group flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition
                                 {{ ($child['active'] ?? false) ? 'bg-ink-800 font-medium text-white' : 'text-brand-700 hover:bg-brand-600 hover:font-medium hover:text-white' }}
                                 {{ ($child['disabled'] ?? false) ? 'cursor-not-allowed opacity-40' : '' }}"
                         >

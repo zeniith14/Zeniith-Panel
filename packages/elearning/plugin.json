@@ -1,0 +1,51 @@
+{
+    "name": "Corsi",
+    "description": "Corsi a lezioni con avanzamento per chi li segue e pagina pubblica per i corsi aperti a tutti.",
+    "icon": "document",
+    "area": "personale",
+    "default": false,
+    "menu": [
+        {
+            "label": "Corsi",
+            "route": "courses.index",
+            "active": "courses.*",
+            "permission": "courses.follow"
+        }
+    ],
+    "permissions": {
+        "courses": {
+            "label": "Corsi",
+            "actions": {
+                "follow": "Seguire i corsi",
+                "manage": "Creare corsi e lezioni e vedere l'avanzamento"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "courses.follow",
+            "courses.manage"
+        ],
+        "responsabile_vendite": [
+            "courses.follow"
+        ],
+        "venditore": [
+            "courses.follow"
+        ],
+        "marketing": [
+            "courses.follow"
+        ],
+        "tecnico": [
+            "courses.follow"
+        ],
+        "assistenza": [
+            "courses.follow"
+        ],
+        "magazzino": [
+            "courses.follow"
+        ],
+        "capo_progetto": [
+            "courses.follow"
+        ]
+    }
+}

@@ -2,16 +2,15 @@
 
 namespace Modules\IspProvisioning\Services;
 
+use App\Models\SiteAssignment;
 use App\Services\FreeRadiusService;
-use App\Services\ZabbixApiService;
+use App\Services\Network\NetworkProbeException;
+use Illuminate\Support\Carbon;
+use Modules\IspNetwork\Models\NetworkAccessServer;
+use Modules\IspNetwork\Models\NetworkBrasManagementIp;
 use Modules\IspProvisioning\Contracts\NasSessionReader;
 use Modules\IspProvisioning\Contracts\NasTrafficReader;
 use Modules\IspProvisioning\Contracts\PingRunner;
-use Modules\IspNetwork\Models\NetworkAccessServer;
-use Modules\IspNetwork\Models\NetworkBrasManagementIp;
-use App\Models\SiteAssignment;
-use App\Services\Network\NetworkProbeException;
-use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
@@ -29,7 +28,6 @@ class ServiceControlService
         private readonly PingRunner $pinger,
         private readonly NasTrafficReader $traffic,
         private readonly NasSessionReader $nasSession,
-        private readonly ZabbixApiService $zabbix,
     ) {}
 
     public function pppoeUsername(SiteAssignment $assignment): ?string
@@ -276,23 +274,6 @@ class ServiceControlService
         }
 
         return ['ok' => true, 'status' => 'ok', 'nas' => $nas->name, ...$reading, 'message' => 'Traffico letto dal BRAS.'];
-    }
-
-    /**
-     * Stato PPPoE e traffico dello stesso servizio letti da Zabbix (host del gruppo della sede).
-     *
-     * @return array<string, mixed>
-     */
-    public function zabbixMonitoring(SiteAssignment $assignment): array
-    {
-        $username = $this->pppoeUsername($assignment);
-        if ($username === null) {
-            return ['is_configured' => true, 'ok' => false, 'status' => 'missing_username', 'message' => 'Il servizio non ha una username PPPoE.'];
-        }
-
-        return $assignment->site !== null
-            ? $this->zabbix->serviceMonitoring($assignment->site, $username)
-            : ['is_configured' => false, 'ok' => false, 'status' => 'not_configured', 'message' => 'Il servizio non ha una sede.'];
     }
 
     /** IP del BRAS dell'ultima sessione (anche chiusa) degli ultimi 30 giorni. */

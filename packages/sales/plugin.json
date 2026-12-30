@@ -2,11 +2,23 @@
     "name": "Vendite",
     "description": "Listini per cliente e per gruppo, e link con cui il cliente accetta o rifiuta preventivi e contratti.",
     "icon": "receipt",
+    "area": "vendite",
     "default": false,
     "menu": [
-        { "label": "Listini", "route": "sales.price-lists.index", "active": "sales.*", "permission": "price_lists.view" }
+        { "label": "Ordini", "route": "sales.orders.index", "active": "sales.orders.*", "permission": "sales_orders.view" },
+        { "label": "Listini", "route": "sales.price-lists.index", "active": "sales.price-lists.*", "permission": "price_lists.view" }
     ],
     "permissions": {
+        "sales_orders": {
+            "label": "Vendite: ordini",
+            "actions": {
+                "view": "Vedere i propri ordini",
+                "view_team": "Vedere anche quelli della squadra",
+                "view_all": "Vedere quelli di tutti",
+                "deliver": "Registrare le consegne",
+                "invoice": "Creare le fatture dagli ordini"
+            }
+        },
         "price_lists": {
             "label": "Vendite: listini e gruppi",
             "actions": { "view": "Vedere", "edit": "Creare e modificare" }
@@ -15,5 +27,11 @@
             "label": "Vendite: accettazione online",
             "actions": { "create": "Creare il link per il cliente", "revoke": "Revocare un link" }
         }
+    },
+    "roles": {
+        "venditore": ["price_lists.view", "sales_links.create", "sales_orders.view"],
+        "responsabile_vendite": ["price_lists.view", "price_lists.edit", "sales_links.create", "sales_links.revoke", "sales_orders.view", "sales_orders.view_team", "sales_orders.deliver", "sales_orders.invoice"],
+        "amministrazione": ["sales_orders.view", "sales_orders.view_all", "sales_orders.invoice"],
+        "magazzino": ["sales_orders.view", "sales_orders.view_all", "sales_orders.deliver"]
     }
 }

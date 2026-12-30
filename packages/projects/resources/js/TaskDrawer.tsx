@@ -1,18 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { Button, INPUT, Overlay } from '../../../../resources/js/shared/ui';
+import { Comments } from './Comments';
 import type { State, Task } from './types';
 
 interface Props {
     state: State;
     task: Task | null;
+    onComment: (body: string) => Promise<boolean>;
     onSave: (data: Record<string, unknown>) => Promise<boolean>;
     onDelete: () => void;
     onClose: () => void;
 }
 
-export function TaskDrawer({ state, task, onSave, onDelete, onClose }: Props) {
+export function TaskDrawer({ state, task, onComment, onSave, onDelete, onClose }: Props) {
     const [form, setForm] = useState({
         title: task?.title ?? '',
+        description: task?.description ?? '',
         status: task?.status ?? 'todo',
         priority: task?.priority ?? 'normal',
         parent_id: String(task?.parent_id ?? ''),
@@ -24,6 +27,9 @@ export function TaskDrawer({ state, task, onSave, onDelete, onClose }: Props) {
         progress: String(task?.progress ?? 0),
         linked_type: task?.linked_type ?? '',
         linked_code: '',
+        repeat_unit: task?.repeat_unit ?? '',
+        repeat_interval: String(task?.repeat_interval ?? 1),
+        repeat_until: task?.repeat_until ?? '',
     });
     const [dependsOn, setDependsOn] = useState<number[]>(task?.depends_on ?? []);
     const [saving, setSaving] = useState(false);
@@ -59,11 +65,17 @@ export function TaskDrawer({ state, task, onSave, onDelete, onClose }: Props) {
 
     return (
         <Overlay kind="drawer" label={task ? 'Modifica attività' : 'Nuova attività'} onClose={onClose}>
-            <form onSubmit={submit} className="space-y-3 overflow-y-auto p-5">
+            <div className="space-y-4 overflow-y-auto p-5">
+            <form onSubmit={submit}>
+                <fieldset disabled={!state.canEdit} className="space-y-3">
                 <h2 className="text-base font-semibold text-ink-900">{task ? 'Modifica attività' : 'Nuova attività'}</h2>
                 <label className="block text-sm">
                     Titolo
                     <input data-autofocus required maxLength={200} className={INPUT} {...field('title')} />
+                </label>
+                <label className="block text-sm">
+                    Descrizione
+                    <textarea rows={3} maxLength={5000} className={INPUT} {...field('description')} />
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                     {select('Stato', 'status', Object.entries(state.statuses))}
@@ -81,11 +93,27 @@ export function TaskDrawer({ state, task, onSave, onDelete, onClose }: Props) {
                     <label className="block text-sm">
                         Ore stimate
                         <input type="number" step="0.25" min="0" className={INPUT} {...field('estimated_hours')} />
+                        {task && task.logged_hours > 0 && <span className="mt-1 block text-xs text-ink-500">{task.logged_hours.toLocaleString('it-IT')} ore registrate</span>}
                     </label>
                     <label className="block text-sm">
                         Avanzamento %
                         <input type="number" min="0" max="100" className={INPUT} {...field('progress')} />
                     </label>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                    {select('Si ripete', 'repeat_unit', Object.entries(state.repeatUnits), 'Mai')}
+                    {form.repeat_unit && (
+                        <>
+                            <label className="block text-sm">
+                                Ogni
+                                <input type="number" min="1" max="365" className={INPUT} {...field('repeat_interval')} />
+                            </label>
+                            <label className="block text-sm">
+                                Fino al
+                                <input type="date" className={INPUT} {...field('repeat_until')} />
+                            </label>
+                        </>
+                    )}
                 </div>
                 {select('Sotto-attività di', 'parent_id', others.map((item) => [item.id, item.title]), 'Nessuna')}
                 {others.length > 0 && (
@@ -131,7 +159,10 @@ export function TaskDrawer({ state, task, onSave, onDelete, onClose }: Props) {
                         </Button>
                     )}
                 </div>
+                </fieldset>
             </form>
+            {task && <Comments task={task} onComment={onComment} />}
+            </div>
         </Overlay>
     );
 }

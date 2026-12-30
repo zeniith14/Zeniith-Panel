@@ -10,6 +10,7 @@
 <body>
     <p>{!! nl2br(e($reply->body)) !!}</p>
     <p>{{ $reply->user?->name }}<br>{{ config('app.name') }}</p>
+    @if ($portalUrl)<p><a href="{{ $portalUrl }}">Segui la richiesta e rispondi</a></p>@endif
     <p class="footer">Richiesta {{ $ticket->number }}: {{ $ticket->title }}</p>
 </body>
 </html>

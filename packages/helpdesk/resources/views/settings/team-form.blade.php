@@ -40,8 +40,13 @@
             @endforeach
         </div>
     </fieldset>
+    <label class="block sm:col-span-2">
+        <span class="{{ $labelClass }}">Chiudi da solo dopo quanti giorni di silenzio del cliente (vuoto = mai)</span>
+        <input type="number" name="auto_close_days" min="1" max="365" value="{{ $team?->auto_close_days }}" class="{{ $inputClass }}">
+    </label>
     <div class="flex items-center justify-between gap-3 sm:col-span-2">
         <label class="flex items-center gap-1.5 text-sm text-ink-800"><input type="checkbox" name="is_active" value="1" @checked($team?->is_active ?? true)> Attivo</label>
+        <label class="flex items-center gap-1.5 text-sm text-ink-800"><input type="checkbox" name="portal_enabled" value="1" @checked($team?->portal_enabled)> Portale clienti e voto</label>
         <button class="{{ $primaryClass }}">{{ $team ? 'Salva team' : 'Crea team' }}</button>
     </div>
 </form>

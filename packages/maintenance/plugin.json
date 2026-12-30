@@ -1,0 +1,49 @@
+{
+    "name": "Manutenzione",
+    "description": "Attrezzature, richieste di intervento con fasi e manutenzione preventiva programmata.",
+    "icon": "wrench",
+    "area": "assistenza",
+    "default": false,
+    "menu": [
+        {
+            "label": "Manutenzione",
+            "route": "maintenance.index",
+            "active": "maintenance.*",
+            "permission": "maintenance.use"
+        }
+    ],
+    "permissions": {
+        "maintenance": {
+            "label": "Manutenzione",
+            "actions": {
+                "use": "Segnalare guasti e seguire le proprie richieste",
+                "manage": "Gestire attrezzature e tutte le richieste"
+            }
+        }
+    },
+    "roles": {
+        "amministrazione": [
+            "maintenance.use",
+            "maintenance.manage"
+        ],
+        "tecnico": [
+            "maintenance.use",
+            "maintenance.manage"
+        ],
+        "magazzino": [
+            "maintenance.use"
+        ],
+        "capo_progetto": [
+            "maintenance.use"
+        ],
+        "assistenza": [
+            "maintenance.use"
+        ],
+        "venditore": [
+            "maintenance.use"
+        ],
+        "marketing": [
+            "maintenance.use"
+        ]
+    }
+}

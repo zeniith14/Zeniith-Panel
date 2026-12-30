@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Helpdesk\Mail\PortalLinkMail;
 use Modules\Helpdesk\Mail\TicketReplyMail;
 use Modules\Helpdesk\Models\Message;
 use Modules\Helpdesk\Models\Stage;
@@ -70,8 +71,12 @@ class TicketService
             if ($ticket->isDirty(['team_id', 'priority'])) {
                 $this->clock->applyTargets($ticket);
             }
+            $resolved = false;
             if ((int) $stageId !== $ticket->stage_id) {
-                $this->clock->changeStage($ticket, Stage::query()->findOrFail($stageId));
+                $wasClosed = $ticket->stage->isClosed();
+                $stage = Stage::query()->findOrFail($stageId);
+                $this->clock->changeStage($ticket, $stage);
+                $resolved = ! $wasClosed && $stage->category === 'done';
             }
 
             $ticket->save();
@@ -85,8 +90,24 @@ class TicketService
             if ($changes !== []) {
                 $this->event($ticket, $author, implode("\n", $changes));
             }
+            if ($resolved && Portal::allows($ticket)) {
+                DB::afterCommit(fn () => Mail::to($ticket->contact_email)->queue(new PortalLinkMail(
+                    "[{$ticket->number}] Come è andata?",
+                    "Abbiamo chiuso la richiesta «{$ticket->title}». Ci lasci un voto?",
+                    Portal::ticketUrl($ticket),
+                    'Dai un voto',
+                )));
+            }
 
             return $ticket;
+        });
+    }
+
+    public function rate(Ticket $ticket, int $rating, ?string $comment): void
+    {
+        DB::transaction(function () use ($ticket, $rating, $comment): void {
+            $ticket->forceFill(['rating' => $rating, 'rating_comment' => $comment, 'rated_at' => now()])->save();
+            $this->event($ticket, null, 'Voto del cliente: '.Ticket::RATINGS[$rating].(filled($comment) ? "\n{$comment}" : ''));
         });
     }
 
