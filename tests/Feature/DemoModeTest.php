@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\WorkOrder;
+use App\Support\Plugins\PluginState;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -17,6 +19,14 @@ class DemoModeTest extends TestCase
     {
         parent::setUp();
         config(['demo.enabled' => true]);
+        // demo:prepare sceglie le app: scrive su un file a parte.
+        $this->app->instance(PluginState::class, new PluginState(storage_path('framework/testing/plugins-demo.json')));
+    }
+
+    protected function tearDown(): void
+    {
+        app(PluginState::class)->forget();
+        parent::tearDown();
     }
 
     public function test_changes_outside_the_list_are_refused(): void
@@ -55,5 +65,31 @@ class DemoModeTest extends TestCase
         config(['demo.enabled' => false]);
 
         $this->post('/forgot-password', ['email' => 'nessuno@example.com'])->assertStatus(302);
+    }
+
+    public function test_prepare_leaves_on_only_the_chosen_apps(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $state = app(PluginState::class);
+
+        config(['demo.apps' => ['panel/non-esiste']]);
+        $this->artisan('demo:prepare')->assertFailed();
+        $this->assertNull($state->enabled());
+
+        config(['demo.apps' => ['panel/billing', 'panel/helpdesk']]);
+        $this->artisan('demo:prepare')->assertSuccessful();
+        $this->assertContains('panel/billing', $state->enabled());
+        $this->assertNotContains('panel/warehouse', $state->enabled());
+    }
+
+    public function test_prepare_gives_the_demo_user_some_open_work_orders(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        WorkOrder::factory()->count(6)->create(['status' => 'scheduled']);
+
+        $this->artisan('demo:prepare')->assertSuccessful();
+
+        $user = User::query()->where('email', config('demo.email'))->firstOrFail();
+        $this->assertSame(4, WorkOrder::query()->where('technician_id', $user->id)->count());
     }
 }

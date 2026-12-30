@@ -7,6 +7,7 @@ use App\Models\CustomerSite;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderLog;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -173,5 +174,19 @@ class DashboardTest extends TestCase
         $response->assertOk()
             ->assertSee(route('clients.index'), false)
             ->assertDontSee(route('network-status.index'), false);
+    }
+
+    public function test_getting_started_links_only_to_pages_the_user_can_open(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $user = User::factory()->create(['role' => 'user']);
+        $user->givePermissionTo('clients.view');
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Primi passi')
+            ->assertSee('Apri un cliente')
+            ->assertDontSee('Gestisci un ticket')
+            ->assertDontSee('Scegli le tue app');
     }
 }

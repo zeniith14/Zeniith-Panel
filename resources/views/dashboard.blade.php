@@ -14,6 +14,8 @@
     @endphp
     <x-tour-steps :steps="$tourSteps" />
 
+    <x-getting-started />
+
     {{-- Stat cards: numeri reali, non un esempio - vedi DashboardController --}}
     <div data-tour="dashboard-stats" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card label="Clienti attivi" :value="number_format($activeCustomersCount, 0, ',', '.')" icon="users" accent="brand" />

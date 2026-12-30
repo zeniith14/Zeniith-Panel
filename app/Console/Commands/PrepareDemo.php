@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Models\WorkOrder;
 use App\Support\PermissionCatalog;
+use App\Support\Plugins\PluginRepository;
+use App\Support\Plugins\PluginState;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -19,12 +22,25 @@ class PrepareDemo extends Command
         'leads.create', 'leads.edit', 'projects.edit', 'tickets.create', 'tickets.update', 'tickets.reply',
     ];
 
-    public function handle(): int
+    public function handle(PluginRepository $plugins, PluginState $state): int
     {
         if (! config('demo.enabled')) {
             $this->error('Serve DEMO_MODE=true.');
 
             return self::FAILURE;
+        }
+
+        // Prima dei permessi: il ruolo Demo riceve solo quelli delle app accese.
+        if (config('demo.apps') !== []) {
+            $unknown = array_diff(config('demo.apps'), $plugins->all()->keys()->all());
+
+            if ($unknown !== []) {
+                $this->error('App sconosciute in DEMO_APPS: '.implode(', ', $unknown));
+
+                return self::FAILURE;
+            }
+
+            $state->save($plugins->withRequirements(config('demo.apps')));
         }
 
         User::query()->where('email', '!=', config('demo.email'))->get()
@@ -44,6 +60,11 @@ class PrepareDemo extends Command
             'email_verified_at' => now(),
         ])->save();
         $user->syncRoles([$role]);
+
+        // Qualche intervento suo, così la home di chi prova non è vuota.
+        WorkOrder::query()->whereKey(
+            WorkOrder::query()->whereIn('status', ['scheduled', 'in_progress'])->orderByDesc('scheduled_start')->limit(4)->pluck('id')
+        )->update(['technician_id' => $user->id, 'technician_name' => $user->name]);
 
         $this->info('Demo pronta: '.$user->email);
 

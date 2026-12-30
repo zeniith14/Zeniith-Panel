@@ -21,6 +21,8 @@
     @endphp
     <x-tour-steps :steps="$tourSteps" />
 
+    <x-getting-started />
+
     <div class="mb-6">
         <h1 class="text-xl font-light text-ink-800">Ciao, {{ auth()->user()->name }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ now()->toDisplayTimezone()->translatedFormat('l d F Y') }}</p>
