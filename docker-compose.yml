@@ -1,34 +1,12 @@
-# Setup Docker per il homelab (VM Proxmox con Docker installato).
+# Tutti i servizi del pannello. Si installa e si aggiorna con panel.sh (o
+# panel.ps1): vedi docs/INSTALLAZIONE.md.
 #
-# Uso:
-#   cp .env.example .env          # poi modifica DB_* e le altre variabili
-#   docker compose up -d --build
-#   docker compose --profile build run --rm node   # una volta, per compilare CSS/JS
-#   docker compose exec app composer install
-#   docker compose exec app php artisan key:generate
-#   docker compose exec app php artisan migrate --force
-#   docker compose exec app php artisan db:seed --class=PermissionSeeder --force
-#   # ^ SOLO i permessi (servono sempre, non sono dati finti). NON lanciare
-#   #   "db:seed --force" senza --class: crea anche 20 clienti finti, un
-#   #   utente root demo e un'azione "Tecnico" demo - usalo solo per provare
-#   #   la UI già popolata, mai per un ambiente che deve partire vuoto.
+# Il container "nginx" non pubblica porte: ci si arriva dal reverse proxy
+# "proxy" oppure, sul proprio PC, dalla porta 8000 definita in
+# docker-compose.override.yml.
 #
-# Il container "nginx" dell'app NON è raggiungibile da fuori la rete Docker
-# (nessuna porta pubblicata): ci si arriva SOLO passando da Nginx Proxy
-# Manager, che fa da reverse proxy davanti a tutto. Prima configurazione:
-#   1. apri http://<ip-della-vm>:81 (admin di Nginx Proxy Manager)
-#   2. login di default: admin@example.com / changeme (te lo chiede di
-#      cambiare al primo accesso)
-#   3. "Proxy Hosts" -> "Add Proxy Host": Forward Hostname/IP = nginx,
-#      Forward Port = 80, dominio a tua scelta, tab SSL -> "Request a new
-#      SSL Certificate" (Let's Encrypt automatico)
-# Vedi docs/GUIDA_COMPLETA.md sezione 7 per i dettagli completi.
-#
-# Per aggiornare dopo un "git pull":
-#   docker compose exec app composer install
-#   docker compose --profile build run --rm node
-#   docker compose exec app php artisan migrate --force
-#   docker compose restart app nginx
+# NON lanciare "db:seed" senza --class=PermissionSeeder: crea clienti e utenti
+# dimostrativi.
 
 services:
     app:

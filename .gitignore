@@ -59,3 +59,6 @@ audit-centralizzato/msert.exe
 
 # Override Docker locale per test su questo PC (vedi docker-compose.override.yml)
 docker-compose.override.yml
+
+# Copie di sicurezza create da panel.sh / panel.ps1 (contengono .env e dati)
+/backups/

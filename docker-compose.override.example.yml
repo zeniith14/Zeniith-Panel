@@ -2,8 +2,8 @@
 #
 #   cp docker-compose.override.example.yml docker-compose.override.yml
 #
-# Docker Compose applica la copia da solo, senza "-f". Non serve su un server:
-# lì si entra solo da Nginx Proxy Manager (vedi docker-compose.yml).
+# "panel.sh install" lo fa da solo. Su un server ("--server") la porta risponde
+# solo dalla macchina stessa: da fuori si entra dal reverse proxy.
 services:
     nginx:
         ports:

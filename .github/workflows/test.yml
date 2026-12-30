@@ -1,0 +1,105 @@
+name: Test
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    test:
+        name: Test (SQLite)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: bcmath, gd, intl, zip, exif, pcntl, pdo_sqlite
+                  coverage: none
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: composer install --no-interaction --no-progress
+            # Molti test disegnano pagine intere: servono CSS e JS compilati.
+            - run: npm ci
+            - run: npm run build
+            - run: php artisan test --compact
+
+    migrations:
+        name: Migrazioni (${{ matrix.db }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - db: mysql
+                      port: 3306
+                    - db: pgsql
+                      port: 5432
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_DATABASE: zeniith
+                    MYSQL_USER: zeniith
+                    MYSQL_PASSWORD: password
+                    MYSQL_ROOT_PASSWORD: password
+                ports: ['3306:3306']
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uzeniith -ppassword"
+                    --health-interval=5s --health-retries=20
+            pgsql:
+                image: postgres:16-alpine
+                env:
+                    POSTGRES_DB: zeniith
+                    POSTGRES_USER: zeniith
+                    POSTGRES_PASSWORD: password
+                ports: ['5432:5432']
+                options: >-
+                    --health-cmd="pg_isready -U zeniith"
+                    --health-interval=5s --health-retries=20
+        env:
+            APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+            CACHE_STORE: array
+            DB_CONNECTION: ${{ matrix.db }}
+            DB_HOST: 127.0.0.1
+            DB_PORT: ${{ matrix.port }}
+            DB_DATABASE: zeniith
+            DB_USERNAME: zeniith
+            DB_PASSWORD: password
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: bcmath, gd, intl, zip, exif, pcntl, pdo_mysql, pdo_pgsql
+                  coverage: none
+            - run: composer install --no-interaction --no-progress
+            - name: Accendi tutti i plugin
+              run: |
+                  php -r 'file_put_contents("storage/app/plugins.json", json_encode(["enabled" => array_map(
+                      fn (string $path): string => json_decode(file_get_contents($path), true)["name"],
+                      glob("packages/*/composer.json"))]));'
+            - run: php artisan migrate --force
+            - run: php artisan db:seed --class=PermissionSeeder --force
+
+    install:
+        name: Installazione da zero con Docker
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - run: sh panel.sh install
+            - name: La pagina di installazione risponde
+              run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 -o /dev/null http://localhost:8000/install
+            - run: sh panel.sh update --no-pull
+            - if: failure()
+              run: |
+                  docker compose logs --tail=100
+                  tail -n 100 storage/logs/laravel.log
