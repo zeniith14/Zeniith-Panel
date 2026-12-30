@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
     <div class="mb-5 flex items-center justify-between">
-        <h1 class="text-xl font-semibold text-ink-900">{{ $article ? 'Modifica articolo' : 'Nuovo articolo Knowledge' }}</h1>
+        <h1 class="text-xl font-light text-ink-800">{{ $article ? 'Modifica articolo' : 'Nuovo articolo Knowledge' }}</h1>
         <a href="{{ $article ? route('knowledge.articles.show', $article) : route('knowledge.index') }}" class="text-sm font-medium text-ink-600 hover:underline">Annulla</a>
     </div>
 

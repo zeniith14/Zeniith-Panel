@@ -3,10 +3,10 @@
 @section('title', 'Ferie e Permessi')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Ferie e Permessi</h1>
+            <h1 class="text-xl font-light text-ink-800">Ferie e Permessi</h1>
             <p class="text-sm text-ink-500">Saldi residui, richieste di assenza e approvazioni.</p>
         </div>
         <button type="button" @click="$dispatch('open-modal', 'new-leave')" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">

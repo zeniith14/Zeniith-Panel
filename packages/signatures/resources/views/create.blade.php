@@ -15,7 +15,7 @@
 <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
     <div class="mb-5 flex items-center justify-between">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Nuova richiesta di firma</h1>
+            <h1 class="text-xl font-light text-ink-800">Nuova richiesta di firma</h1>
             <p class="text-sm text-ink-500">Seleziona un documento dall'archivio e indica uno o più firmatari.</p>
         </div>
         <a href="{{ route('signatures.index') }}" class="text-sm font-medium text-ink-600 hover:underline">Torna all'elenco</a>

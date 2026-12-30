@@ -7,7 +7,7 @@
     $layerDefinitions = [
         ['key' => 'customers', 'label' => 'Clienti', 'color' => 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)'],
         ['key' => 'alarms', 'label' => 'Allarmi', 'color' => '#dc2626'],
-        ['key' => 'workorders', 'label' => 'Workorder in corso', 'color' => '#eab308'],
+        ['key' => 'workorders', 'label' => 'Ordini in corso', 'color' => '#eab308'],
         ['key' => 'pops', 'label' => 'POP / Nodi', 'color' => '#7c3aed'],
         ['key' => 'bras', 'label' => 'BRAS / NAS', 'color' => '#2563eb'],
     ];
@@ -237,12 +237,12 @@
                             <a href="${escapeHtml(navUrl(p))}" target="_blank" rel="noopener" class="popupBtn">Naviga</a>
                             <button type="button" class="popupBtn" data-copy-coords="${escapeHtml(coords)}">Copia coordinate</button>
                             ${btn(p.client_url, 'Cliente')}${btn(p.work_orders_url, 'WO Attivi')}${btn(p.assets_url, 'Asset')}${btn(p.services_url, 'Servizi')}
-                            ${btn(p.create_work_order_url, 'Crea Workorder')}${btn(p.diagnostics_url, 'Check', true)}
+                            ${btn(p.create_work_order_url, 'Crea ordine')}${btn(p.diagnostics_url, 'Check', true)}
                         </div></div>`;
                 },
                 alarms: (p) => `<div class="min-w-56"><p class="font-semibold text-red-700">Allarme ${escapeHtml(p.severity)}${p.count > 1 ? ` (+${p.count - 1})` : ''}</p>
                     <p class="text-sm text-slate-800">${escapeHtml(p.title)}</p><p class="mt-1 text-xs text-slate-500">${escapeHtml(p.customer_name)} · ${escapeHtml(p.site_name)}</p>
-                    <div class="mt-3 flex flex-wrap gap-2">${link(p.client_url, 'Apri scheda', true)}${link(p.create_work_order_url, 'Crea Workorder')}</div></div>`,
+                    <div class="mt-3 flex flex-wrap gap-2">${link(p.client_url, 'Apri scheda', true)}${link(p.create_work_order_url, 'Crea ordine')}</div></div>`,
                 workorders: (p) => `<div class="min-w-56"><p class="font-mono text-xs font-semibold text-amber-700">${escapeHtml(p.code)}</p><p class="font-semibold text-slate-900">${escapeHtml(p.title)}</p>
                     <p class="mt-1 text-xs text-slate-500">${escapeHtml(p.customer_name)} · ${escapeHtml(p.site_name)}</p>${row('Tecnico', p.technician)}
                     <div class="mt-3 flex flex-wrap gap-2">${link(p.work_order_url, 'Apri workorder', true)}${link(p.client_url, 'Apri scheda')}</div></div>`,

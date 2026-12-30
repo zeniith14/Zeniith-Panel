@@ -130,6 +130,9 @@
                     });
 
                     this.calendar.render();
+                    // FullCalendar si ridimensiona solo con la finestra: il menu laterale
+                    // può stringere la pagina anche senza che questa cambi.
+                    new ResizeObserver(() => this.calendar.updateSize()).observe(element);
                 },
             }));
         });

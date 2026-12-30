@@ -3,11 +3,11 @@
 @section('title', "Lista: {$list->name}")
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('marketing.lists.index') }}" class="text-xs font-medium text-brand-600 hover:underline">Liste contatti</a>
-            <h1 class="mt-1 text-xl font-semibold text-ink-900">{{ $list->name }}</h1>
+            <h1 class="mt-1 text-xl font-light text-ink-800">{{ $list->name }}</h1>
             @if ($list->description)<p class="text-sm text-ink-500">{{ $list->description }}</p>@endif
         </div>
         @can('marketing.create')

@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <div>
-        <h1 class="text-xl font-semibold text-ink-900">Analisi</h1>
+        <h1 class="text-xl font-light text-ink-800">Analisi</h1>
         <p class="mt-0.5 text-sm text-ink-500">Dati calcolati al volo dai moduli installati, nessuno storico dedicato.</p>
     </div>
 

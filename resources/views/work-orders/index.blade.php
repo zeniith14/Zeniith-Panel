@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Workorders')
+@section('title', 'Ordini di lavoro')
 
 @section('content')
     @php
@@ -96,7 +96,7 @@
                         class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
                     >
                         <x-icon name="plus" class="h-4 w-4" />
-                        Nuovo workorder
+                        Nuovo ordine
                     </button>
                 @endif
             </div>
@@ -145,18 +145,18 @@
         @endif
 
         <div data-tour="workorders-list" class="overflow-hidden border border-ink-200 bg-white">
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[1180px] text-left text-sm">
+            <div class="@container overflow-x-auto">
+                <table class="w-full text-left text-sm">
                     <thead class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
                         <tr class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                            <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
+                            <th class="hidden @4xl:table-cell whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
                             <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('title') }}" class="hover:text-ink-800">Intervento <span class="text-ink-400">{{ $sortMark('title') }}</span></a></th>
                             <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('customer') }}" class="hover:text-ink-800">Cliente / Sede <span class="text-ink-400">{{ $sortMark('customer') }}</span></a></th>
-                            <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('priority') }}" class="hover:text-ink-800">Priorità <span class="text-ink-400">{{ $sortMark('priority') }}</span></a></th>
+                            <th class="hidden @6xl:table-cell whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('priority') }}" class="hover:text-ink-800">Priorità <span class="text-ink-400">{{ $sortMark('priority') }}</span></a></th>
                             <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('status') }}" class="hover:text-ink-800">Stato <span class="text-ink-400">{{ $sortMark('status') }}</span></a></th>
-                            <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('technician') }}" class="hover:text-ink-800">Tecnico <span class="text-ink-400">{{ $sortMark('technician') }}</span></a></th>
+                            <th class="hidden @5xl:table-cell whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('technician') }}" class="hover:text-ink-800">Tecnico <span class="text-ink-400">{{ $sortMark('technician') }}</span></a></th>
                             <th class="whitespace-nowrap px-4 py-3 align-middle"><a href="{{ $sortUrl('scheduled_start') }}" class="hover:text-ink-800">Pianificato <span class="text-ink-400">{{ $sortMark('scheduled_start') }}</span></a></th>
-                            <th class="whitespace-nowrap px-4 py-3 align-middle">Tempo</th>
+                            <th class="hidden @6xl:table-cell whitespace-nowrap px-4 py-3 align-middle">Tempo</th>
                             <th class="whitespace-nowrap px-4 py-3 text-right align-middle">Azioni</th>
                         </tr>
                     </thead>
@@ -169,7 +169,7 @@
                                 $timerRunning = in_array($workOrder->id, $runningTimerIds, true);
                             @endphp
                             <tr @class(['align-middle hover:bg-brand-50/70', 'bg-critical-50/40' => $isOverdue])>
-                                <td class="px-4 py-3"><a href="{{ route('work-orders.show', $workOrder) }}" class="font-mono text-xs font-semibold text-brand-600 hover:underline">{{ $workOrder->code }}</a></td>
+                                <td class="hidden px-4 py-3 @4xl:table-cell"><a href="{{ route('work-orders.show', $workOrder) }}" class="font-mono text-xs font-semibold text-brand-600 hover:underline">{{ $workOrder->code }}</a></td>
                                 <td class="px-4 py-3">
                                     <a href="{{ route('work-orders.show', $workOrder) }}" class="font-medium text-ink-900 hover:text-brand-600 hover:underline">{{ $workOrder->title }}</a>
                                     @if ($isOverdue)
@@ -188,7 +188,7 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="hidden px-4 py-3 @6xl:table-cell">
                                     @if ($workOrder->priority !== 'medium')
                                         <span class="zn-badge {{ $priorityMeta[$workOrder->priority]['class'] ?? 'bg-ink-100 text-ink-500' }}">{{ $priorityMeta[$workOrder->priority]['label'] ?? ucfirst($workOrder->priority) }}</span>
                                     @else
@@ -201,9 +201,9 @@
                                         {{ $statusMeta[$workOrder->status]['label'] ?? ucfirst($workOrder->status) }}
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-ink-600">{{ $workOrder->technicianDisplayName() ?? 'Da assegnare' }}</td>
+                                <td class="hidden whitespace-nowrap px-4 py-3 text-ink-600 @5xl:table-cell">{{ $workOrder->technicianDisplayName() ?? 'Da assegnare' }}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-ink-600">{{ $workOrder->scheduled_start->translatedFormat('d M, H:i') }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-xs text-ink-600">{{ $formatSeconds((int) $workOrder->worked_seconds) }} @if ($timerRunning)<span class="zn-badge bg-success-50 text-success-700">timer attivo</span>@endif</td>
+                                <td class="hidden whitespace-nowrap px-4 py-3 text-xs text-ink-600 @6xl:table-cell">{{ $formatSeconds((int) $workOrder->worked_seconds) }} @if ($timerRunning)<span class="zn-badge bg-success-50 text-success-700">timer attivo</span>@endif</td>
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <div class="flex flex-nowrap items-center justify-end gap-1.5">
                                         <a href="{{ route('work-orders.show', $workOrder) }}" title="Dettaglio, note e cronologia" aria-label="Dettaglio, note e cronologia" class="{{ $iconButton }} bg-sky-500"><x-icon name="info" class="h-4 w-4" /></a>

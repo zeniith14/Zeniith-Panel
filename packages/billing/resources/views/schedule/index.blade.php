@@ -3,9 +3,9 @@
 @section('title', 'Scadenziario e Incassi')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-4">
-        <h1 class="text-xl font-semibold text-ink-900">Scadenziario e Incassi</h1>
+        <h1 class="text-xl font-light text-ink-800">Scadenziario e Incassi</h1>
         <p class="mt-0.5 text-sm text-ink-500">Panoramica scadenze aperte per fascia di ritardo e registro degli ultimi incassi.</p>
     </div>
 

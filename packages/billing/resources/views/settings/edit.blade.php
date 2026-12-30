@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
     <div class="mb-4">
-        <h1 class="text-xl font-semibold text-ink-900">Impostazioni fiscali Fatturazione</h1>
+        <h1 class="text-xl font-light text-ink-800">Impostazioni fiscali Fatturazione</h1>
         <p class="mt-0.5 text-sm text-ink-500">Dati dell'azienda emittente usati per i PDF delle fatture, le email ai clienti e l'XML FatturaPA.</p>
     </div>
 

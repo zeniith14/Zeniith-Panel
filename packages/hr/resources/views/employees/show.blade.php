@@ -7,7 +7,7 @@
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('hr.employees.index') }}" class="text-xs font-medium text-brand-600 hover:underline">Dipendenti</a>
-            <h1 class="mt-1 text-xl font-semibold text-ink-900">{{ $employee->fullName() }} <span class="font-mono text-sm font-normal text-ink-400">({{ $employee->code }})</span></h1>
+            <h1 class="mt-1 text-xl font-light text-ink-800">{{ $employee->fullName() }} <span class="font-mono text-sm font-normal text-ink-400">({{ $employee->code }})</span></h1>
             <p class="text-sm text-ink-500">{{ $employee->job_title ?: 'Mansione non indicata' }}{{ $employee->department ? " · {$employee->department->name}" : '' }}</p>
         </div>
         <span class="zn-badge {{ $employee->status === 'active' ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-600' }}">{{ $statuses[$employee->status] ?? $employee->status }}</span>

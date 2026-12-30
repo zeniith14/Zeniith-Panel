@@ -13,7 +13,7 @@
                 <h1 class="text-xl font-light text-ink-800">Magazzino</h1>
                 <p class="text-sm text-ink-600">Valore delle scorte al costo medio: <strong class="tabular-nums text-ink-900">{{ number_format($stockValue, 2, ',', '.') }} €</strong>@if ($withoutCost) · {{ $withoutCost }} {{ $withoutCost === 1 ? 'voce senza costo' : 'voci senza costo' }}@endif</p>
             </div>
-            <form method="GET" action="{{ route('warehouse.index') }}" class="flex gap-2">
+            <form method="GET" action="{{ route('warehouse.index') }}" class="flex flex-wrap gap-2">
                 <input name="code" placeholder="Codice a barre o SKU" aria-label="Cerca per codice a barre o SKU" class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm">
                 <button class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold">Cerca</button>
                 @can('warehouse.move')<a href="{{ route('warehouse.inventory') }}" class="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold">Inventario</a>@endcan

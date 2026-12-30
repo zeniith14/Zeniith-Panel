@@ -3,11 +3,11 @@
 @section('title', "{$campaign->code} — {$campaign->name}")
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('marketing.campaigns.index') }}" class="text-xs font-medium text-brand-600 hover:underline">Campagne Marketing</a>
-            <h1 class="mt-1 text-xl font-semibold text-ink-900">{{ $campaign->code }} — {{ $campaign->name }}</h1>
+            <h1 class="mt-1 text-xl font-light text-ink-800">{{ $campaign->code }} — {{ $campaign->name }}</h1>
             <p class="text-sm text-ink-500">Lista: <a href="{{ route('marketing.lists.show', $campaign->list) }}" class="text-brand-600 hover:underline">{{ $campaign->list->name }}</a> ({{ $eligibleCount }} iscritti attivi)</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">

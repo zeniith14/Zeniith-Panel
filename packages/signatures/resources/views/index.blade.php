@@ -13,10 +13,10 @@
         'expired' => 'bg-critical-50 text-critical-600',
     ];
 @endphp
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Firme elettroniche</h1>
+            <h1 class="text-xl font-light text-ink-800">Firme elettroniche</h1>
             <p class="mt-0.5 text-sm text-ink-500">Invia documenti dall'archivio da firmare con link pubblico sicuro, audit trail e certificato PDF.</p>
         </div>
         @can('signatures.create')

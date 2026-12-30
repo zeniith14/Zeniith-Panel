@@ -3,10 +3,10 @@
 @section('title', 'Knowledge Base')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Knowledge Base</h1>
+            <h1 class="text-xl font-light text-ink-800">Knowledge Base</h1>
             <p class="mt-0.5 text-sm text-ink-500">Procedure interne, guide operative, manuali e FAQ pubbliche (<a href="{{ route('knowledge.public.index') }}" target="_blank" class="text-brand-600 hover:underline">/kb</a>).</p>
         </div>
         <div class="flex flex-wrap gap-2">

@@ -58,21 +58,21 @@
             'active' => 'bg-success-50 text-success-700', 'pending' => 'bg-ink-100 text-ink-500', 'validating' => 'bg-info-50 text-info-700',
             'provisioning' => 'bg-warning-50 text-warning-700', 'suspended' => 'bg-critical-50 text-critical-700', 'released' => 'bg-ink-100 text-ink-500', 'error' => 'bg-critical-50 text-critical-700',
         ];
-        $iconButton = 'inline-flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm transition hover:brightness-110 hover:-translate-y-px';
+        $iconButton = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-sm transition hover:brightness-110 hover:-translate-y-px';
     @endphp
 
     <div data-tour="clients-table" class="overflow-hidden border border-ink-200 bg-white">
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[1100px] text-left text-sm">
+        <div class="@container overflow-x-auto">
+            <table class="w-full text-left text-sm">
                 <thead class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
                     <tr class="border-b border-ink-200 bg-ink-100 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                        <th class="px-4 py-3"><a href="{{ $sortLink('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
-                        <th class="px-4 py-3"><a href="{{ $sortLink('name') }}" class="hover:text-ink-800">Intestazione <span class="text-ink-400">{{ $sortMark('name') }}</span></a></th>
-                        <th class="px-4 py-3">Stato</th>
-                        @if ($hasConnectivity)<th class="px-4 py-3">Servizio / IP</th>@endif
-                        <th class="px-4 py-3"><a href="{{ $sortLink('wo') }}" class="hover:text-ink-800">WO in corso <span class="text-ink-400">{{ $sortMark('wo') }}</span></a></th>
+                        <th class="hidden px-3 py-3 @2xl:table-cell"><a href="{{ $sortLink('code') }}" class="hover:text-ink-800">Codice <span class="text-ink-400">{{ $sortMark('code') }}</span></a></th>
+                        <th class="px-3 py-3"><a href="{{ $sortLink('name') }}" class="hover:text-ink-800">Intestazione <span class="text-ink-400">{{ $sortMark('name') }}</span></a></th>
+                        <th class="hidden px-3 py-3 @lg:table-cell">Stato</th>
+                        @if ($hasConnectivity)<th class="hidden px-3 py-3 @4xl:table-cell">Servizio / IP</th>@endif
+                        <th class="hidden px-3 py-3 @3xl:table-cell"><a href="{{ $sortLink('wo') }}" class="hover:text-ink-800">WO in corso <span class="text-ink-400">{{ $sortMark('wo') }}</span></a></th>
                         @foreach ($extraColumns as $column)
-                            <th class="px-4 py-3">
+                            <th class="hidden px-3 py-3 @6xl:table-cell">
                                 @if ($column->sort)
                                     <a href="{{ $sortLink($column->key) }}" class="hover:text-ink-800">{{ $column->label }} <span class="text-ink-400">{{ $sortMark($column->key) }}</span></a>
                                 @else
@@ -80,7 +80,7 @@
                                 @endif
                             </th>
                         @endforeach
-                        <th class="px-4 py-3 text-right">Azioni</th>
+                        <th class="px-3 py-3 text-right">Azioni</th>
                     </tr>
                 </thead>
                     @forelse ($customers as $customer)
@@ -90,9 +90,9 @@
                         @endphp
                         <tbody x-data="{ open: false }" class="border-b border-ink-100">
                         <tr class="align-top hover:bg-brand-50/70">
-                            <td class="px-4 py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink-900">{{ $customer->code }}</td>
+                            <td class="hidden px-3 py-3.5 @2xl:table-cell whitespace-nowrap font-semibold tabular-nums text-ink-900">{{ $customer->code }}</td>
 
-                            <td class="px-4 py-3.5">
+                            <td class="px-3 py-3.5">
                                 <div class="flex items-start gap-2">
                                     @if ($customer->sites_count > 0)
                                         <button @click="open = !open" type="button" title="Mostra le sedi" class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-ink-700">
@@ -106,7 +106,7 @@
                                                 {{ $extension->nameBadge($customer) }}
                                             @endforeach
                                         </div>
-                                        <p class="max-w-[22rem] truncate text-xs text-ink-500">
+                                        <p class="max-w-[9rem] truncate @xl:max-w-[14rem] @5xl:max-w-[22rem] text-xs text-ink-500">
                                             @if ($primarySite)
                                                 {{ $primarySite->fullAddress() ?? $primarySite->name }}
                                                 @if ($primarySite->lat !== null && $primarySite->lng !== null) · {{ number_format((float) $primarySite->lat, 5) }}, {{ number_format((float) $primarySite->lng, 5) }} @else · <span class="text-warning-700">senza coordinate</span> @endif
@@ -119,10 +119,10 @@
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3.5"><span class="zn-badge {{ $statusStyles[$customer->status] ?? 'bg-ink-100 text-ink-500' }}">{{ $statusLabels[$customer->status] ?? $customer->status }}</span></td>
+                            <td class="hidden px-3 py-3.5 @lg:table-cell"><span class="zn-badge {{ $statusStyles[$customer->status] ?? 'bg-ink-100 text-ink-500' }}">{{ $statusLabels[$customer->status] ?? $customer->status }}</span></td>
 
                             @if ($hasConnectivity)
-                            <td class="px-4 py-3.5">
+                            <td class="hidden px-3 py-3.5 @4xl:table-cell">
                                 @if ($activeService)
                                     <p class="text-ink-700">{{ $activeService->servicePlan?->name ?? $activeService->label }}</p>
                                     @php($activeServiceIp = $activeService->isRelation('ipAssignment') ? $activeService->ipAssignment : null)
@@ -133,21 +133,21 @@
                             </td>
                             @endif
 
-                            <td class="px-4 py-3.5">
+                            <td class="hidden px-3 py-3.5 @3xl:table-cell">
                                 <span title="Ordini di lavoro pianificati o in corso" class="inline-flex min-w-[1.75rem] justify-center rounded-lg border px-2 py-0.5 text-xs font-semibold {{ $customer->open_work_orders_count > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-amber-100 bg-amber-50/50 text-amber-700/70' }}">{{ $customer->open_work_orders_count }}</span>
                             </td>
 
                             @foreach ($extraColumns as $column)
-                                <td class="px-4 py-3.5">{{ ($column->value)($customer) ?? '-' }}</td>
+                                <td class="hidden px-3 py-3.5 @6xl:table-cell">{{ ($column->value)($customer) ?? '-' }}</td>
                             @endforeach
 
-                            <td class="px-4 py-3.5">
-                                <div class="flex justify-end gap-1.5">
+                            <td class="px-3 py-3.5">
+                                <div class="flex justify-end gap-1">
                                     {{-- Poche azioni di ingresso: il resto (cartelle, diagnostica, servizi per sede) vive nella scheda cliente --}}
                                     <a href="{{ route('clients.show', $customer) }}" title="Scheda cliente" aria-label="Scheda cliente" class="{{ $iconButton }} bg-sky-500"><x-icon name="info" class="h-4.5 w-4.5" /></a>
                                     @if ($primarySite)
                                         @can('work_orders.assign')
-                                            <a href="{{ route('work-orders.index', ['site_id' => $primarySite->id]) }}" title="Nuovo workorder" aria-label="Nuovo workorder" class="{{ $iconButton }} bg-slate-900"><x-icon name="wrench" class="h-4.5 w-4.5" /></a>
+                                            <a href="{{ route('work-orders.index', ['site_id' => $primarySite->id]) }}" title="Nuovo ordine di lavoro" aria-label="Nuovo ordine di lavoro" class="{{ $iconButton }} bg-slate-900"><x-icon name="wrench" class="h-4.5 w-4.5" /></a>
                                         @endcan
                                     @endif
                                     @can('map.view')
@@ -167,7 +167,7 @@
 
                         @if ($customer->sites_count > 0)
                             <tr x-show="open" x-cloak>
-                                <td colspan="{{ $columnCount }}" class="bg-ink-50/70 px-4 py-3 pl-12">
+                                <td colspan="{{ $columnCount }}" class="bg-ink-50/70 px-3 py-3 pl-12">
                                     <ul class="space-y-2">
                                         @foreach ($customer->sites as $site)
                                             <li class="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm shadow-ink-900/5">
@@ -202,7 +202,7 @@
         </div>
 
         @if ($customers->hasPages())
-            <div class="border-t border-ink-100 px-4 py-3">
+            <div class="border-t border-ink-100 px-3 py-3">
                 {{ $customers->links() }}
             </div>
         @endif

@@ -6,7 +6,7 @@
     @php $input = 'rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm'; @endphp
     <div class="max-w-4xl space-y-4">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Caselle, Webhook e Risposte rapide</h1>
+            <h1 class="text-xl font-light text-ink-800">Caselle, Webhook e Risposte rapide</h1>
         </div>
         @include('communications::partials.nav')
 

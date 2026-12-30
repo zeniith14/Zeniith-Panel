@@ -7,7 +7,7 @@
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('hr.expenses.index') }}" class="text-xs font-medium text-brand-600 hover:underline">Note Spese</a>
-            <h1 class="mt-1 text-xl font-semibold text-ink-900">{{ $report->code }} — {{ $report->title }}</h1>
+            <h1 class="mt-1 text-xl font-light text-ink-800">{{ $report->code }} — {{ $report->title }}</h1>
             <p class="text-sm text-ink-500">
                 Dipendente: <strong>{{ $report->employee->fullName() }}</strong>
                 @if ($report->customer) · Cliente: <a href="{{ route('clients.show', $report->customer) }}" class="text-brand-600 hover:underline">{{ $report->customer->name }}</a>@endif

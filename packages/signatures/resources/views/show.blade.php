@@ -19,7 +19,7 @@
         <div>
             <a href="{{ route('signatures.index') }}" class="text-xs font-medium text-brand-600 hover:underline">Firme elettroniche</a>
             <div class="mt-1 flex flex-wrap items-center gap-2.5">
-                <h1 class="text-xl font-semibold text-ink-900">{{ $signatureRequest->code }} — {{ $signatureRequest->title }}</h1>
+                <h1 class="text-xl font-light text-ink-800">{{ $signatureRequest->code }} — {{ $signatureRequest->title }}</h1>
                 <span class="zn-badge {{ $statusColors[$eff] ?? 'bg-ink-100 text-ink-600' }}">{{ \Modules\Signatures\Models\SignatureRequest::STATUSES[$eff] ?? $eff }}</span>
             </div>
             <p class="mt-1 text-xs text-ink-500">

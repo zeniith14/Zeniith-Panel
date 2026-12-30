@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Comunicazioni e Telefono</h1>
+            <h1 class="text-xl font-light text-ink-800">Comunicazioni e Telefono</h1>
             <p class="text-sm text-ink-500">Casella unica per email, chiamate, WhatsApp/Telegram, note interne e chat di team.</p>
         </div>
     </div>

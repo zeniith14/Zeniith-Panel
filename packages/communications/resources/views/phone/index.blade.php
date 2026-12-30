@@ -3,10 +3,10 @@
 @section('title', 'Telefono — Registro chiamate')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Telefono e Registro chiamate</h1>
+            <h1 class="text-xl font-light text-ink-800">Telefono e Registro chiamate</h1>
             <p class="text-sm text-ink-500">Chiamate ricevute, effettuate, perse da richiamare e collegamento con clienti e ticket.</p>
         </div>
         @can('communications.reply')

@@ -7,7 +7,7 @@
     $statusColors = ['draft' => 'bg-warning-50 text-warning-700', 'unpaid' => 'bg-ink-100 text-ink-600', 'overdue' => 'bg-critical-50 text-critical-700', 'paid' => 'bg-success-50 text-success-700', 'cancelled' => 'bg-ink-50 text-ink-400'];
     $statusLabels = ['draft' => 'Bozza', 'unpaid' => $invoice->isCreditNote() ? 'Da rimborsare' : 'Da pagare', 'overdue' => 'In ritardo', 'paid' => $invoice->isCreditNote() ? 'Compensata / Rimborsata' : 'Pagata', 'cancelled' => 'Annullata'];
 @endphp
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 text-xs text-ink-500">
@@ -16,7 +16,7 @@
                 <span>{{ $invoice->documentLabel() }}</span>
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-2.5">
-                <h1 class="text-xl font-semibold text-ink-900">
+                <h1 class="text-xl font-light text-ink-800">
                     {{ $invoice->number ?? "Bozza {$invoice->documentLabel()} #{$invoice->id}" }}
                 </h1>
                 <span class="zn-badge {{ $statusColors[$invoice->displayStatus()] }}">{{ $statusLabels[$invoice->displayStatus()] }}</span>

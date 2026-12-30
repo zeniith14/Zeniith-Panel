@@ -35,12 +35,12 @@
                                 <input name="calc_formula" value="{{ $placeholder->calc_formula }}" placeholder="Formula (facoltativa, es. offer.monthly_price * 0.9)" class="rounded-xl border border-ink-200 p-2.5 font-mono text-xs">
                             </div>
                             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex flex-wrap items-center gap-4 text-sm">
+                                <div class="flex min-w-0 flex-wrap items-center gap-4 text-sm">
                                     <label class="flex items-center gap-2"><input type="checkbox" name="is_required" value="1" @checked($placeholder->is_required)> Obbligatorio</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" name="is_manual" value="1" @checked($placeholder->is_manual)> Compilabile a mano</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" @checked($placeholder->is_active)> Attivo</label>
                                     @if (($usedBy[$placeholder->key] ?? collect())->isNotEmpty())
-                                        <span class="zn-badge bg-ink-100 text-ink-600">Usato in: {{ $usedBy[$placeholder->key]->implode(', ') }}</span>
+                                        <span class="zn-badge max-w-full whitespace-normal! bg-ink-100 text-ink-600">Usato in: {{ $usedBy[$placeholder->key]->implode(', ') }}</span>
                                     @endif
                                 </div>
                                 <div class="flex gap-2">

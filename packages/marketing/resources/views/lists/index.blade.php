@@ -3,10 +3,10 @@
 @section('title', 'Marketing — Liste contatti')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-6xl">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Liste contatti</h1>
+            <h1 class="text-xl font-light text-ink-800">Liste contatti</h1>
             <p class="text-sm text-ink-500">Organizza gli iscritti in liste tematiche o importa direttamente i clienti del gestionale.</p>
         </div>
         @can('marketing.create')

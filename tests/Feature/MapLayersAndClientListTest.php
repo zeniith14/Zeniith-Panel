@@ -160,7 +160,7 @@ class MapLayersAndClientListTest extends TestCase
 
         $render(); // warm-up: la prima richiesta carica anche la cache dei permessi
         [$response, $few] = $render();
-        $response->assertSee('C0777')->assertSee('Radio 100')->assertSee('79.9.9.9')->assertSee('Sincronizzato')->assertSee('Nuovo workorder')->assertSee('40.85000');
+        $response->assertSee('C0777')->assertSee('Radio 100')->assertSee('79.9.9.9')->assertSee('Sincronizzato')->assertSee('Nuovo ordine di lavoro')->assertSee('40.85000');
 
         foreach (range(1, 6) as $i) {
             DaneaLink::save($this->fullyServicedSite("Cliente {$i}")->customer, "C{$i}", ['synced_at' => now()]);

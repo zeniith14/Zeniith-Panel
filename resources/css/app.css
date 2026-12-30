@@ -486,6 +486,12 @@ td.metric-nd { background: var(--color-ink-100); color: var(--color-ink-700); fo
     font-family: inherit;
 }
 
+/* Sul telefono i comandi del calendario vanno a capo invece di uscire dalla pagina. */
+.fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 .fc .fc-toolbar-title {
     font-size: 1.05rem;
     font-weight: 600;

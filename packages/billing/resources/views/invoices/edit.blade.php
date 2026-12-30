@@ -6,7 +6,7 @@
 <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
     <div class="mb-5 flex items-center justify-between">
         <div>
-            <h1 class="text-xl font-semibold text-ink-900">Modifica bozza — {{ $invoice->documentLabel() }}</h1>
+            <h1 class="text-xl font-light text-ink-800">Modifica bozza — {{ $invoice->documentLabel() }}</h1>
             <p class="text-sm text-ink-500">Finché non emetti il documento puoi modificare righe, scadenze e note.</p>
         </div>
         <a href="{{ route('billing.invoices.show', $invoice) }}" class="text-sm font-medium text-ink-600 hover:underline">Torna al documento</a>
