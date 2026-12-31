@@ -1,4 +1,4 @@
-import type { CustomerMatch, Filters, ListPage, ListStatus, SortColumn, Ticket, TicketSummary } from './types';
+import type { AiAnswer, CustomerMatch, Filters, ListPage, ListStatus, SortColumn, Ticket, TicketSummary } from './types';
 
 export class ApiError extends Error {
     constructor(
@@ -69,6 +69,9 @@ export function createApi(baseUrl: string) {
         ticket: (id: number) => ticket('GET', `/${id}/detail`),
         create: (data: object) => ticket('POST', '', data),
         update: (id: number, data: object) => ticket('PATCH', `/${id}`, data),
+        /** Il testo arriva dopo: un modello locale può impiegare minuti. */
+        askAi: (id: number, task: 'summary' | 'reply') => request<{ answer: string }>('POST', `/${id}/ai/${task}`).then((r) => r.answer),
+        aiAnswer: (id: number, answer: string) => request<AiAnswer>('GET', `/${id}/ai-answers/${answer}`),
         addMessage: (id: number, data: FormData) => ticket('POST', `/${id}/messages`, data),
         addActivity: (id: number, data: object) => ticket('POST', `/${id}/activities`, data),
         completeActivity: (id: number, activity: number) => ticket('PATCH', `/${id}/activities/${activity}/complete`),

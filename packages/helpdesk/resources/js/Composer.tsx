@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorText, type Api } from './api';
 import { formatSize } from './format';
 import type { HelpdeskConfig, MessageKind, Ticket } from './types';
+import { useAi } from './useAi';
 import { Button, FIELD, FOCUS, Icon, Tabs } from './ui';
 
 type Kind = Exclude<MessageKind, 'event'>;
@@ -36,6 +37,12 @@ export function Composer({ api, ticket, config, onSent }: Props) {
         if (body) sessionStorage.setItem(draftKey, body);
         else sessionStorage.removeItem(draftKey);
     }, [body, draftKey]);
+
+    // La bozza si aggiunge a ciò che è già scritto e non parte da sola.
+    const draft = useAi(api, ticket.id, 'reply', (text) => {
+        setKind('reply');
+        setBody((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text));
+    });
 
     const emailing = kind === 'reply' && sendEmail && ticket.contact_email !== null;
 
@@ -110,9 +117,9 @@ export function Composer({ api, ticket, config, onSent }: Props) {
                         )}
                     </div>
                 )}
-                {error && (
+                {(error ?? draft.error) && (
                     <p role="alert" className="px-3 pt-2 text-xs text-critical-600">
-                        {error}
+                        {error ?? draft.error}
                     </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
@@ -132,6 +139,12 @@ export function Composer({ api, ticket, config, onSent }: Props) {
                         <Icon name="clip" />
                         Allega
                     </Button>
+                    {kind === 'reply' && config.can.ai && (
+                        <Button variant="ghost" onClick={() => void draft.ask()} disabled={draft.busy} title="Prepara una risposta da rileggere">
+                            <Icon name="bolt" />
+                            {draft.busy ? 'Sto scrivendo…' : 'Bozza con IA'}
+                        </Button>
+                    )}
                     {kind !== 'customer' && (
                         <label className="flex items-center gap-1.5 text-xs text-ink-600">
                             Minuti lavorati

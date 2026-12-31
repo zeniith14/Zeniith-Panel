@@ -148,6 +148,19 @@ services:
         command: php artisan queue:work --tries=1 --sleep=3 --max-time=3600
         networks: [zeniith]
 
+    # Modello di intelligenza artificiale in locale, facoltativo. Si accende
+    # con "docker compose --profile ai up -d ollama" e si scarica un modello con
+    # "docker compose exec ollama ollama pull <nome>". Nessuna porta pubblicata:
+    # Ollama non ha password, il pannello lo raggiunge su http://ollama:11434.
+    ollama:
+        image: ollama/ollama:latest
+        container_name: zeniith_ollama
+        restart: unless-stopped
+        profiles: ["ai"]
+        volumes:
+            - ollama_data:/root/.ollama
+        networks: [zeniith]
+
     # Non gira mai da solo: serve solo per compilare CSS/JS (Vite) senza
     # dover installare Node.js sulla VM. Si usa una volta dopo il primo
     # avvio e ogni volta che cambia qualcosa in resources/.
@@ -166,6 +179,7 @@ volumes:
     db_pgsql_data:
     npm_data:
     npm_letsencrypt:
+    ollama_data:
 
 networks:
     zeniith:

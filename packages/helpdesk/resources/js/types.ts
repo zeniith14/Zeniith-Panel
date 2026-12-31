@@ -125,7 +125,7 @@ export interface HelpdeskConfig {
     baseUrl: string;
     ticketId: number | null;
     userId: number;
-    can: { create: boolean; update: boolean; reply: boolean; workOrders: boolean };
+    can: { create: boolean; update: boolean; reply: boolean; workOrders: boolean; ai: boolean };
     stages: Stage[];
     teams: Team[];
     types: Option[];
@@ -138,3 +138,9 @@ export interface HelpdeskConfig {
 }
 
 export const isActive = (stage: Stage | undefined): boolean => stage?.category === 'open' || stage?.category === 'waiting';
+
+export interface AiAnswer {
+    status: 'working' | 'done' | 'failed';
+    text?: string;
+    message?: string;
+}

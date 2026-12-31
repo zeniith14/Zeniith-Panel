@@ -1,0 +1,21 @@
+{
+    "name": "Intelligenza artificiale",
+    "description": "Collega un modello locale (Ollama) o un servizio esterno con la tua chiave: riassunti e bozze di risposta nei ticket.",
+    "icon": "bolt",
+    "default": false,
+    "menu": [
+        { "label": "Intelligenza artificiale", "route": "settings.ai.index", "active": "settings.ai.*", "permission": "ai.configure", "group": "impostazioni" }
+    ],
+    "permissions": {
+        "ai": {
+            "label": "Intelligenza artificiale",
+            "actions": {
+                "use": "Chiedere riassunti e bozze",
+                "configure": "Scegliere il modello, la chiave e le regole"
+            }
+        }
+    },
+    "roles": {
+        "assistenza": ["ai.use"]
+    }
+}

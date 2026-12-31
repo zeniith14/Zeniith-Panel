@@ -31,6 +31,7 @@ export function Button({
 
 // Stessi tracciati di resources/views/components/icon.blade.php.
 const ICONS = {
+    bolt: 'M13 3 4 14h7l-1 7 9-11h-7l1-7Z',
     plus: 'M12 5v14M5 12h14',
     x: 'M18 6 6 18M6 6l12 12',
     search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3',

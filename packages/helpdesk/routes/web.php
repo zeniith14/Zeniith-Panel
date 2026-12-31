@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Helpdesk\Http\Controllers\PortalController;
 use Modules\Helpdesk\Http\Controllers\SettingsController;
+use Modules\Helpdesk\Http\Controllers\TicketAiController;
 use Modules\Helpdesk\Http\Controllers\TicketController;
 use Modules\Helpdesk\Http\Controllers\TicketTimelineController;
 
@@ -35,6 +36,12 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
         Route::get('/customers', [TicketController::class, 'customers'])->middleware('permission:tickets.create|tickets.update')->name('customers');
         Route::post('/', [TicketController::class, 'store'])->middleware('permission:tickets.create')->name('store');
         Route::post('/{ticket}/messages', [TicketTimelineController::class, 'storeMessage'])->whereNumber('ticket')->middleware('permission:tickets.reply')->name('messages.store');
+
+        // Rispondono solo se il plugin IA è acceso e configurato.
+        Route::middleware(['permission:tickets.reply', 'permission:ai.use'])->whereNumber('ticket')->group(function (): void {
+            Route::post('/{ticket}/ai/{task}', [TicketAiController::class, 'store'])->whereIn('task', ['summary', 'reply'])->middleware('throttle:20,1')->name('ai.store');
+            Route::get('/{ticket}/ai-answers/{answer}', [TicketAiController::class, 'show'])->whereUuid('answer')->name('ai.show');
+        });
 
         Route::middleware('permission:tickets.update')->whereNumber(['ticket', 'activity', 'workOrder'])->group(function (): void {
             Route::patch('/{ticket}', [TicketController::class, 'update'])->name('update');

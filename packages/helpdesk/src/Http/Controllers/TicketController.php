@@ -2,6 +2,7 @@
 
 namespace Modules\Helpdesk\Http\Controllers;
 
+use App\Contracts\AiAssistant;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerSite;
@@ -158,6 +159,7 @@ class TicketController extends Controller
                 'update' => $user->can('tickets.update'),
                 'reply' => $user->can('tickets.reply'),
                 'workOrders' => $user->can('tickets.update') && $user->can('work_orders.assign'),
+                'ai' => app()->bound(AiAssistant::class) && $user->can('tickets.reply') && $user->can('ai.use') && app(AiAssistant::class)->isReady(),
             ],
             'stages' => Stage::query()->orderBy('position')->orderBy('id')->get(['id', 'name', 'category']),
             'teams' => Team::query()->with('members:id')->orderBy('name')->get()->map(fn (Team $team): array => [

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityPanel } from './ActivityPanel';
+import { AiSummary } from './AiSummary';
 import { errorText, type Api } from './api';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
@@ -135,6 +136,7 @@ export function TicketPage({ api, id, config, onBack, notify }: Props) {
             </div>
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="space-y-4">
+                    {config.can.ai && <AiSummary key={`ai-${ticket.id}`} api={api} ticket={ticket.id} />}
                     <Conversation ticket={ticket} />
                     {config.can.reply && <Composer key={ticket.id} api={api} ticket={ticket} config={config} onSent={save} />}
                 </div>

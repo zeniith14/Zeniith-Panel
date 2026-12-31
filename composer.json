@@ -45,6 +45,7 @@
         "panel/pos": "@dev",
         "panel/rental": "@dev",
         "panel/accounting": "@dev",
+        "panel/ai": "@dev",
         "panel/website": "@dev",
         "panel/shop": "@dev",
         "panel/forum": "@dev",
@@ -55,6 +56,7 @@
         "panel/lunch": "@dev",
         "panel/talent": "@dev",
         "barryvdh/laravel-dompdf": "^3.1",
+        "laravel/ai": "^1.7",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "spatie/laravel-permission": "^8.3"
