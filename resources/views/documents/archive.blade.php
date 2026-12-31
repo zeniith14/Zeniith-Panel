@@ -13,7 +13,7 @@
                 <a href="{{ route('documents.unassigned') }}" class="rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2 text-sm font-medium text-warning-700">{{ $unassignedCount }} non associati</a>
             @endif
             @can('documents.organize')<a href="{{ route('document-folders.index') }}" class="rounded-xl border border-ink-200 px-3.5 py-2 text-sm font-medium text-ink-700">Cartelle</a>@endcan
-            <a href="{{ route('documents.upload.create') }}" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">Carica documento</a>
+            @can('documents.create')<a href="{{ route('documents.upload.create') }}" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">Carica documento</a>@endcan
         </div>
     </div>
 

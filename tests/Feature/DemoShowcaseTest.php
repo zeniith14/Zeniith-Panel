@@ -46,6 +46,42 @@ class DemoShowcaseTest extends TestCase
         $this->assertSame(['Demo'], $demo->getRoleNames()->all());
     }
 
+    public function test_the_made_up_data_is_believable(): void
+    {
+        $this->artisan('demo:showcase')->assertSuccessful();
+
+        // Ogni abbonamento ha l'importo, non solo le righe.
+        $type = 'Modules\\Subscriptions\\Models\\Subscription';
+        $this->assertSame(
+            DB::table('subscriptions')->count(),
+            DB::table('document_tax_summaries')->where('lineable_type', $type)->where('taxable_total', '>', 0)->distinct()->count('lineable_id'),
+        );
+
+        // Qualche ticket in ritardo, non quasi tutti.
+        $open = DB::table('helpdesk_tickets')->whereNull('resolved_at');
+        $late = (clone $open)->where('resolution_due_at', '<', now())->count();
+        $this->assertGreaterThan(0, $late);
+        $this->assertLessThan($open->count() / 4, $late);
+
+        $completed = DB::table('projects')->where('status', 'completed')->pluck('id');
+        $this->assertNotEmpty($completed);
+        $this->assertSame(0, DB::table('project_tasks')->whereIn('project_id', $completed)->whereDate('end_date', '>', today())->count());
+    }
+
+    public function test_without_isp_modules_there_are_no_line_alerts(): void
+    {
+        $real = app(PluginRepository::class);
+        $repository = Mockery::mock($real);
+        $repository->shouldReceive('isEnabled')->andReturnUsing(
+            fn (string $package): bool => ! str_starts_with($package, 'panel/isp-') && $real->isEnabled($package),
+        );
+        $this->app->instance(PluginRepository::class, $repository);
+
+        $this->artisan('demo:showcase')->assertSuccessful();
+
+        $this->assertSame(0, DB::table('system_alerts')->count());
+    }
+
     public function test_running_it_twice_adds_nothing(): void
     {
         $this->artisan('demo:showcase')->assertSuccessful();

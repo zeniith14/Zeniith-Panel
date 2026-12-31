@@ -33,7 +33,7 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h2 class="text-xl font-light text-ink-800">Inventario apparati</h2>
-            <p class="mt-1 text-sm text-ink-500">{{ $assets->total() }} apparati totali · dati di sviluppo</p>
+            <p class="mt-1 text-sm text-ink-500">{{ $assets->total() }} apparati totali</p>
         </div>
     </div>
 

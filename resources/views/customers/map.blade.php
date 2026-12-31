@@ -4,12 +4,16 @@
 
 @php
     $stateLabels = ['alarm' => 'In allarme', 'workorder' => 'Intervento in corso', 'active' => 'Servizio attivo', 'inactive' => 'Nessun servizio attivo'];
+    // POP e BRAS esistono solo se un modulo di rete è acceso.
+    $hasNetwork = app()->bound(\App\Contracts\NetworkOverview::class);
     $layerDefinitions = [
         ['key' => 'customers', 'label' => 'Clienti', 'color' => 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)'],
         ['key' => 'alarms', 'label' => 'Allarmi', 'color' => '#dc2626'],
         ['key' => 'workorders', 'label' => 'Ordini in corso', 'color' => '#eab308'],
-        ['key' => 'pops', 'label' => 'POP / Nodi', 'color' => '#7c3aed'],
-        ['key' => 'bras', 'label' => 'BRAS / NAS', 'color' => '#2563eb'],
+        ...($hasNetwork ? [
+            ['key' => 'pops', 'label' => 'POP / Nodi', 'color' => '#7c3aed'],
+            ['key' => 'bras', 'label' => 'BRAS / NAS', 'color' => '#2563eb'],
+        ] : []),
     ];
 @endphp
 
@@ -45,8 +49,8 @@
 @section('content')
     @php
         $tourSteps = [
-            ['selector' => '#customerSitesMap', 'title' => 'Tutte le sedi sulla mappa', 'text' => 'Ogni marker è un punto della rete: verde cliente attivo, rosso allarme, giallo intervento in corso, viola POP/nodo, blu BRAS. Clicca un marker per i dettagli e le azioni rapide.'],
-            ['selector' => '[data-tour="map-search"]', 'title' => 'Cercare e filtrare', 'text' => 'Cerca per nome cliente, codice, sede o indirizzo e usa il pannello livelli per mostrare o nascondere POP, clienti e allarmi.'],
+            ['selector' => '#customerSitesMap', 'title' => 'Tutte le sedi sulla mappa', 'text' => 'Ogni marker è un punto sulla mappa: verde cliente attivo, rosso allarme, giallo intervento in corso'.($hasNetwork ? ', viola POP/nodo, blu BRAS' : '').'. Clicca un marker per i dettagli e le azioni rapide.'],
+            ['selector' => '[data-tour="map-search"]', 'title' => 'Cercare e filtrare', 'text' => 'Cerca per nome cliente, codice, sede o indirizzo e usa il pannello livelli per mostrare o nascondere clienti, allarmi e il resto.'],
         ];
     @endphp
     <x-tour-steps :steps="$tourSteps" />

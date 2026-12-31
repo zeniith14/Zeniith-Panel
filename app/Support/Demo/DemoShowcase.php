@@ -327,7 +327,12 @@ final class DemoShowcase
             }
         }
 
-        foreach ([['critical', 'Cliente senza connessione'], ['warning', 'Segnale radio sotto soglia'], ['warning', 'Disconnessioni ripetute']] as $k => [$severity, $title]) {
+        // Gli avvisi sulla linea hanno senso solo con i moduli ISP.
+        $alerts = $this->plugins->isEnabled('panel/isp-network') || $this->plugins->isEnabled('panel/isp-provisioning')
+            ? [['critical', 'Cliente senza connessione'], ['warning', 'Segnale radio sotto soglia'], ['warning', 'Disconnessioni ripetute']]
+            : [];
+
+        foreach ($alerts as $k => [$severity, $title]) {
             foreach (range(0, 2) as $j) {
                 $this->put('system_alerts', [
                     'customer_id' => $this->customers[($k * 13 + $j * 5 + 2) % $this->customers->count()]->id,
@@ -498,24 +503,31 @@ final class DemoShowcase
         foreach (range(0, 44) as $i) {
             $site = $this->sites[($i * 5 + 3) % $this->sites->count()];
             $stage = $stages[$i % $stages->count()];
-            $opened = $this->ago(0, 40);
             $done = in_array($stage->category, ['done', 'cancelled'], true);
+            // Aperti da poco e quasi tutti nei tempi; i chiusi vanno più indietro.
+            $opened = $done ? $this->ago(3, 40) : $this->ago(0, 5);
             $agent = $agents[$i % count($agents)];
+            $due = match (true) {
+                $done => $opened->copy()->addDays(3),
+                $i % 11 === 0 => now()->subHours(5),
+                default => now()->addDays(1 + $i % 6),
+            };
+            $answered = $opened->copy()->addHour()->min(now());
             $ticket = $this->put('helpdesk_tickets', [
                 'number' => $this->sequences->next('ticket'), 'title' => $titles[$i % 8], 'description' => $titles[$i % 8].'. Il problema si presenta da qualche giorno.',
                 'channel' => ['panel', 'phone', 'email'][$i % 3], 'customer_id' => $site->customer_id, 'customer_site_id' => $site->id,
                 'team_id' => $team, 'stage_id' => $stage->id, 'type_id' => $types->isEmpty() ? null : $types[$i % $types->count()],
                 'assignee_id' => $i % 7 === 0 ? null : $agent->id, 'created_by_id' => $this->demo->id,
                 'priority' => ['medium', 'low', 'high', 'medium', 'urgent'][$i % 5],
-                'stage_changed_at' => $opened, 'first_responded_at' => $opened->copy()->addHour(),
+                'stage_changed_at' => $opened, 'first_responded_at' => $answered,
                 'resolved_at' => $done ? $opened->copy()->addHours(20) : null,
-                'resolution_due_at' => $opened->copy()->addDays(3),
+                'resolution_due_at' => $due,
                 'rating' => $done && $i % 2 === 0 ? 3 : null,
                 'created_at' => $opened, 'updated_at' => $opened,
             ]);
 
             $this->put('helpdesk_messages', ['ticket_id' => $ticket, 'kind' => 'customer', 'body' => 'Buongiorno, potete aiutarmi? Grazie.', 'created_at' => $opened]);
-            $this->put('helpdesk_messages', ['ticket_id' => $ticket, 'user_id' => $agent->id, 'kind' => 'reply', 'body' => 'Buongiorno, stiamo controllando la linea: la aggiorniamo entro oggi.', 'minutes' => 10, 'created_at' => $opened->copy()->addHour()]);
+            $this->put('helpdesk_messages', ['ticket_id' => $ticket, 'user_id' => $agent->id, 'kind' => 'reply', 'body' => 'Buongiorno, stiamo controllando la linea: la aggiorniamo entro oggi.', 'minutes' => 10, 'created_at' => $answered]);
         }
     }
 
@@ -577,9 +589,9 @@ final class DemoShowcase
 
             // Le righe che verranno fatturate al prossimo rinnovo.
             $totals = app(LineBuilder::class)->build([['description' => $name, 'quantity' => 1, 'unit_price' => $net]], $site->customer);
-            foreach ($totals->lines as $line) {
-                $this->put('document_lines', $line + ['lineable_type' => 'Modules\\Subscriptions\\Models\\Subscription', 'lineable_id' => $id]);
-            }
+            // Righe e riepiloghi IVA: gli importi si leggono dai riepiloghi.
+            $subscription = 'Modules\\Subscriptions\\Models\\Subscription';
+            $subscription::query()->findOrFail($id)->saveTotals($totals);
 
             foreach (range(0, 2) as $k) {
                 $from = $start->copy()->addMonthsNoOverflow($months * $k);
@@ -680,7 +692,8 @@ final class DemoShowcase
         $tasks = ['Sopralluogo', 'Progetto esecutivo', 'Ordine materiali', 'Posa cavi', 'Configurazione apparati', 'Collaudo', 'Consegna al cliente'];
 
         foreach ($names as $i => $name) {
-            $start = today()->subDays(40 - $i * 7);
+            // L'ultimo è già completato: tutte le sue date stanno nel passato.
+            $start = today()->subDays($i === 5 ? 90 : 40 - $i * 7);
             $project = $this->put('projects', [
                 'number' => $this->sequences->next('project'), 'name' => $name, 'description' => "{$name}: lavoro a fasi per il cliente.",
                 'status' => ['active', 'active', 'active', 'planned', 'on_hold', 'completed'][$i], 'customer_id' => $this->customers[$i * 4]->id,

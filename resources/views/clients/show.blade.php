@@ -549,9 +549,11 @@
                         <span class="shrink-0 zn-badge {{ $workOrderMeta[$wo->status]['class'] ?? 'bg-ink-100 text-ink-500' }}">
                             {{ $workOrderMeta[$wo->status]['label'] ?? ucfirst($wo->status) }}
                         </span>
-                        <a href="{{ route('intervention-reports.create', $wo) }}" class="shrink-0 text-xs font-medium text-brand-600 hover:underline">
-                            {{ $wo->interventionReport ? 'Vedi rapporto' : 'Compila rapporto' }}
-                        </a>
+                        @can('intervention_reports.create')
+                            <a href="{{ route('intervention-reports.create', $wo) }}" class="shrink-0 text-xs font-medium text-brand-600 hover:underline">
+                                {{ $wo->interventionReport ? 'Vedi rapporto' : 'Compila rapporto' }}
+                            </a>
+                        @endcan
                     </li>
                 @empty
                     <li class="px-5 py-10 text-center text-sm text-ink-400">Nessun ordine di lavoro per questo cliente.</li>
