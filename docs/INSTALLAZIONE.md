@@ -68,6 +68,14 @@ Fa nell'ordine: pagina di manutenzione, **copia di sicurezza**, `git pull`,
 librerie, CSS e JavaScript, tabelle del database, riavvio. Se la copia non
 riesce si ferma prima di toccare qualcosa.
 
+Gli script riconoscono da soli il sistema (Windows, macOS, Ubuntu, Debian e
+altri Linux) e, se manca qualcosa, indicano la guida giusta.
+
+Il pannello ha versioni numerate (file `VERSION`). Quando su GitHub ne esce una
+più nuova, l'amministratore vede un avviso con le novità e il comando da
+lanciare sul server. Il controllo contatta `api.github.com` una volta al giorno;
+per spegnerlo scrivi `UPDATE_CHECK=false` in `.env`.
+
 Se l'installazione è precedente a `panel.sh`, la prima volta lancia `git pull` e
 poi `sh panel.sh update --no-pull`.
 
@@ -120,3 +128,11 @@ scrive dati a metà. Leggi l'errore a schermo; i registri sono in
   Per seguire di nuovo gli aggiornamenti: `git checkout main`.
 
 Non usare `docker compose down -v`: l'opzione `-v` cancella i database.
+
+## Pubblicare una versione (per chi sviluppa)
+
+1. Scrivi il nuovo numero in `VERSION` (es. `1.1.0`), fai commit e push.
+2. Su GitHub, in "Releases", crea una versione con tag `v1.1.0` e scrivi le
+   novità: è il testo che vedranno gli amministratori.
+
+L'avviso confronta solo numeri nella forma `1.2.3`; bozze e pre-release non contano.

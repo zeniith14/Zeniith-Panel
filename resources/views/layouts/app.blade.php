@@ -41,6 +41,8 @@
                     </div>
                 @endif
 
+                <x-update-notice />
+
                 @yield('content')
             </main>
 

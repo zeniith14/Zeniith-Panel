@@ -21,10 +21,47 @@ usage() {
     exit 2
 }
 
+# Riconosce il sistema: serve per i consigli qui sotto e per l'avviso di
+# aggiornamento nel pannello.
+detect_system() {
+    os_family=linux
+    os_name=Linux
+    os_id=
+    os_like=
+    if [ "$(uname -s)" = Darwin ]; then
+        os_family=macos
+        os_name="macOS $(sw_vers -productVersion 2>/dev/null || true)"
+    elif [ -r /etc/os-release ]; then
+        os_id=$(. /etc/os-release && printf '%s' "${ID:-}")
+        os_like=$(. /etc/os-release && printf '%s' "${ID_LIKE:-}")
+        os_name=$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-Linux}")
+    fi
+}
+
+docker_help() {
+    case "$os_family:$os_id:$os_like" in
+        macos:*) echo "https://docs.docker.com/desktop/setup/install/mac-install/" ;;
+        *:ubuntu:* | *:*:*ubuntu*) echo "https://docs.docker.com/engine/install/ubuntu/" ;;
+        *:debian:* | *:raspbian:* | *:*:*debian*) echo "https://docs.docker.com/engine/install/debian/" ;;
+        *:fedora:*) echo "https://docs.docker.com/engine/install/fedora/" ;;
+        *:rhel:* | *:centos:* | *:*:*rhel*) echo "https://docs.docker.com/engine/install/rhel/" ;;
+        *) echo "https://docs.docker.com/engine/install/" ;;
+    esac
+}
+
 check_docker() {
-    command -v docker >/dev/null 2>&1 || die "Docker non e' installato: https://docs.docker.com/get-docker/"
-    dc version >/dev/null 2>&1 || die "Manca Docker Compose."
-    docker info >/dev/null 2>&1 || die "Docker non risponde: avvialo, o rilancia con sudo."
+    command -v docker >/dev/null 2>&1 || die "Docker non e' installato. Guida per $os_name: $(docker_help)"
+    dc version >/dev/null 2>&1 || die "Manca Docker Compose. Guida per $os_name: $(docker_help)"
+    if ! docker info >/dev/null 2>&1; then
+        [ "$os_family" = macos ] && die "Docker non risponde: avvia Docker Desktop."
+        die "Docker non risponde. Avvialo (sudo systemctl start docker); se e' un problema di permessi, rilancia con sudo o aggiungi il tuo utente al gruppo docker (sudo usermod -aG docker $(id -un), poi esci e rientra)."
+    fi
+}
+
+# Se non riesce il pannello funziona lo stesso: manca solo l'avviso di nuova versione.
+record_host() {
+    artisan panel:record-host --system="$os_family" --name="$os_name" || true
+    artisan panel:check-updates || true
 }
 
 set_env() {
@@ -137,6 +174,7 @@ cmd_install() {
     build
     start
     [ "$server" = 0 ] || dc up -d proxy
+    record_host
 
     say "Pronto"
     if [ "$server" = 1 ]; then
@@ -195,6 +233,7 @@ cmd_update() {
     start
     artisan up
     trap - EXIT
+    record_host
     say "Aggiornamento completato"
 }
 
@@ -239,6 +278,7 @@ cmd_restore() {
 
     start
     artisan up
+    record_host
     say "Ripristino completato"
     if [ -s "$folder/versione.txt" ]; then
         echo "La copia e' stata fatta con la versione $(cat "$folder/versione.txt")."
@@ -254,7 +294,11 @@ main() {
 
     # Niente "a && b": dentro una catena cosi' "set -e" smette di fermare lo script.
     case "$command" in
-        install | update | backup | restore) check_docker ;;
+        install | update | backup | restore)
+            detect_system
+            say "Sistema: $os_name"
+            check_docker
+            ;;
         *) usage ;;
     esac
     case "$command" in

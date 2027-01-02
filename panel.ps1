@@ -34,9 +34,25 @@ function Invoke-Artisan {
     Assert-Success "php artisan $($args[0])"
 }
 
+# Nome del sistema, per l'avviso di aggiornamento nel pannello.
+function Get-SystemName {
+    try { [string](Get-CimInstance Win32_OperatingSystem).Caption -replace '^Microsoft ', '' }
+    catch { 'Windows' }
+}
+
+# Se non riesce il pannello funziona lo stesso: manca solo l'avviso di nuova versione.
+function Save-HostSystem {
+    try {
+        Invoke-Artisan panel:record-host --system=windows "--name=$(Get-SystemName)"
+        Invoke-Artisan panel:check-updates
+    } catch {
+        Write-Host 'Non ho potuto registrare il sistema: l''avviso di aggiornamento non comparira''.'
+    }
+}
+
 function Test-Docker {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-        throw 'Docker non e'' installato: https://docs.docker.com/get-docker/'
+        throw 'Docker non e'' installato. Guida per Windows: https://docs.docker.com/desktop/setup/install/windows-install/'
     }
     cmd /c 'docker info >nul 2>&1'
     Assert-Success 'Docker non risponde (avvia Docker Desktop): docker info'
@@ -154,6 +170,7 @@ function Install-Panel($Options) {
     Build-Panel
     Start-Panel
     if ($server) { Invoke-Compose up -d proxy }
+    Save-HostSystem
 
     Write-Step 'Pronto'
     if ($server) {
@@ -208,6 +225,7 @@ function Update-Panel($Options) {
         }
         Start-Panel
         Invoke-Artisan up
+        Save-HostSystem
         Write-Step 'Aggiornamento completato'
     } catch {
         Write-Host "`nAggiornamento interrotto: il pannello e' in manutenzione. Vedi docs/INSTALLAZIONE.md, ""Se qualcosa va storto""."
@@ -249,6 +267,7 @@ function Restore-Panel($Folder) {
 
     Start-Panel
     Invoke-Artisan up
+    Save-HostSystem
     Write-Step 'Ripristino completato'
     if (Test-Path "$Folder/versione.txt") {
         Write-Host "La copia e' stata fatta con la versione $(Get-Content "$Folder/versione.txt")."
@@ -260,6 +279,7 @@ $command = if ($args.Count -gt 0) { $args[0] } else { '' }
 $options = @($args | Select-Object -Skip 1)
 if ($command -notin 'install', 'update', 'backup', 'restore') { Show-Usage }
 
+Write-Step "Sistema: $(Get-SystemName)"
 Test-Docker
 switch ($command) {
     'install' { Install-Panel $options }

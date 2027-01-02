@@ -22,3 +22,7 @@ Schedule::command('customers:geocode-sites')->daily();
 // I documenti cliente rimangono recuperabili per 30 giorni; trascorso il
 // periodo, vengono rimossi anche i file fisici privati associati.
 Schedule::command('customer-folders:purge-trash --days=30')->daily()->withoutOverlapping();
+
+// Interroga GitHub una volta al giorno (vedi UpdateChecker). Parte ogni ora
+// perché un PC acceso solo di giorno salterebbe il giro di mezzanotte.
+Schedule::command('panel:check-updates')->hourly();
