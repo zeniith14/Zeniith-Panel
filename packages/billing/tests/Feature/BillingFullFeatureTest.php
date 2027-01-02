@@ -122,6 +122,7 @@ class BillingFullFeatureTest extends TestCase
 
     public function test_credit_note_handles_negative_amounts_and_offsets_open_invoice(): void
     {
+        $this->seedBillingSettings();
         $this->travelTo('2026-06-15 10:00');
         $rate = $this->createTaxRate('22.00');
         $admin = User::factory()->create(['role' => 'root']);

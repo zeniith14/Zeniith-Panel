@@ -11,9 +11,6 @@
 
     @include('billing::partials.nav')
 
-    @if (session('status'))
-        <div class="mb-4 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700">{{ session('status') }}</div>
-    @endif
     @if ($errors->any())
         <div class="mb-4 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">{{ $errors->first() }}</div>
     @endif

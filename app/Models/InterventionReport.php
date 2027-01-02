@@ -19,6 +19,8 @@ class InterventionReport extends Model
         'details',
         'technician_signature',
         'customer_signature',
+        'customer_signature_image',
+        'include_notes',
         'qr_payload',
         'status',
         'completed_at',
@@ -28,6 +30,7 @@ class InterventionReport extends Model
     {
         return [
             'details' => 'array',
+            'include_notes' => 'boolean',
             'completed_at' => 'datetime',
         ];
     }

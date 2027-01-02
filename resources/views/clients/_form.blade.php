@@ -6,6 +6,14 @@
 @endphp
 
 <div class="space-y-6">
+    @if ($errors->any())
+        <div role="alert" class="rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">
+            @foreach ($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Anagrafica base --}}
     <div data-tour="client-form-anagrafica" class="rounded-2xl border border-ink-200 bg-white p-6 shadow-sm shadow-ink-900/5">
         <h3 class="mb-4 text-sm font-semibold text-ink-900">Anagrafica</h3>

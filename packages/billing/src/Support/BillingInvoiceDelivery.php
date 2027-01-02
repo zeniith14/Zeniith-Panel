@@ -3,6 +3,7 @@
 namespace Modules\Billing\Support;
 
 use App\Contracts\InvoiceDelivery;
+use App\Support\MailSetup;
 use Illuminate\Support\Facades\Mail;
 use Modules\Billing\Mail\InvoiceMail;
 use Modules\Billing\Models\BillingSetting;
@@ -17,7 +18,7 @@ final class BillingInvoiceDelivery implements InvoiceDelivery
         $invoice = Invoice::query()->with('customer')->find($invoiceId);
         $email = $invoice?->customer?->email;
 
-        if ($invoice === null || $invoice->issued_at === null || blank($email)) {
+        if ($invoice === null || $invoice->issued_at === null || blank($email) || ! MailSetup::ready()) {
             return null;
         }
 

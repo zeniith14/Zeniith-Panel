@@ -183,5 +183,7 @@ return [
         'end_date' => 'data di fine',
         'due_date' => 'scadenza',
         'days' => 'giorni',
+        'lines' => 'righe',
+        'amount' => 'importo',
     ],
 ];

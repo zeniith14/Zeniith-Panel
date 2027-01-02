@@ -164,10 +164,12 @@
     {{-- Header --}}
     <table class="header-table">
         <tr>
-            <td style="width: 50px;"><div class="logo-box">ZN</div></td>
             <td>
-                <div class="company-name">Zeniith ISP Panel</div>
-                <div class="company-sub">Rapporto tecnico di intervento, documento generato automaticamente</div>
+                <div class="company-name">{{ $company->name() }}</div>
+                @foreach ($company->lines() as $line)
+                    <div class="company-sub">{{ $line }}</div>
+                @endforeach
+                <div class="company-sub">Rapporto tecnico di intervento</div>
             </td>
             <td style="text-align: right;">
                 <div class="doc-title">Rapporto N.</div>
@@ -192,11 +194,11 @@
                 {{ collect([$workOrder->site->address, $workOrder->site->city, $workOrder->site->province])->filter()->implode(', ') ?: '-' }}
             </td>
             <td class="info-label">Tecnico</td>
-            <td class="info-value">{{ $workOrder->technician_name ?? '-' }}</td>
+            <td class="info-value">{{ $workOrder->technicianDisplayName() ?? '-' }}</td>
         </tr>
         <tr>
             <td class="info-label">Ordine di lavoro</td>
-            <td class="info-value">#{{ $workOrder->id }}: {{ $workOrder->title }}</td>
+            <td class="info-value">{{ $workOrder->code }}: {{ $workOrder->title }}</td>
             <td class="info-label">P.IVA / CF</td>
             <td class="info-value">{{ $workOrder->site->customer->vat_number ?? '-' }}</td>
         </tr>
@@ -207,6 +209,29 @@
     <div class="summary-box">
         {{ $report->summary }}
     </div>
+
+    @if ($workedSeconds > 0)
+        <div class="section-title">Tempo lavorato</div>
+        <div class="summary-box">{{ intdiv($workedSeconds, 3600) }}h {{ str_pad((string) intdiv($workedSeconds % 3600, 60), 2, '0', STR_PAD_LEFT) }}m</div>
+    @endif
+
+    @if ($materials->isNotEmpty())
+        <div class="section-title">Materiali usati</div>
+        <table class="details-table">
+            <tbody>
+                @foreach ($materials as $material)
+                    <tr><td>{{ $material->name }}</td><td>{{ $material->quantity }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    @if ($notes->isNotEmpty())
+        <div class="section-title">Note del tecnico</div>
+        @foreach ($notes as $note)
+            <div class="summary-box">{{ $note->body }}</div>
+        @endforeach
+    @endif
 
     {{-- Dettagli dinamici --}}
     @if (! empty($report->details))
@@ -240,6 +265,9 @@
             </td>
             <td>
                 <div class="signature-line">
+                    @if ($report->customer_signature_image)
+                        <img src="{{ $report->customer_signature_image }}" alt="Firma del cliente" style="height: 55px;">
+                    @endif
                     <div class="signature-name">{{ $report->customer_signature ?: '-' }}</div>
                     Firma cliente (per accettazione)
                 </div>
@@ -257,7 +285,7 @@
             </td>
             <td style="vertical-align: middle; padding-left: 12px;">
                 <div class="footer-note">
-                    Documento generato automaticamente da Zeniith ISP Panel il {{ now()->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}.<br />
+                    Documento generato il {{ now()->toDisplayTimezone()->translatedFormat('d/m/Y H:i') }}.<br />
                     Codice di verifica: {{ $report->qr_payload }}. Conservare per eventuali contestazioni.
                 </div>
             </td>

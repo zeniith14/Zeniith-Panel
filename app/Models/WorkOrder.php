@@ -18,6 +18,13 @@ class WorkOrder extends Model
     /** @use HasFactory<WorkOrderFactory> */
     use HasDocumentSequence, HasFactory;
 
+    public const STATUS_LABELS = [
+        'scheduled' => 'Pianificato',
+        'in_progress' => 'In corso',
+        'completed' => 'Completato',
+        'cancelled' => 'Annullato',
+    ];
+
     protected $fillable = [
         'code',
         'customer_site_id',

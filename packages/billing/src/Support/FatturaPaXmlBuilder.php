@@ -2,6 +2,9 @@
 
 namespace Modules\Billing\Support;
 
+use App\Rules\FiscalCode;
+use App\Rules\VatNumber;
+use App\Support\CountryCode;
 use DOMDocument;
 use DOMElement;
 use InvalidArgumentException;
@@ -37,7 +40,7 @@ final class FatturaPaXmlBuilder
         $isPa = strlen($sdiCode) === 6;
         $formato = $isPa ? 'FPA12' : 'FPR12';
         // Cliente estero senza codice destinatario: lo SdI vuole XXXXXXX.
-        $isForeign = strtoupper((string) ($snapshot['country'] ?? 'IT') ?: 'IT') !== 'IT';
+        $isForeign = CountryCode::iso($snapshot['country'] ?? null) !== 'IT';
         $codiceDestinatario = $sdiCode !== '' ? $sdiCode : ($isForeign ? 'XXXXXXX' : '0000000');
         $pecDestinatario = $codiceDestinatario === '0000000' ? trim((string) ($snapshot['pec'] ?? '')) : '';
 
@@ -81,16 +84,7 @@ final class FatturaPaXmlBuilder
             throw new InvalidArgumentException('Impossibile generare l\'XML FatturaPA senza righe e dettaglio IVA.');
         }
 
-        $missingCompany = [];
-        if (blank($settings->company_name)) {
-            $missingCompany[] = 'ragione sociale';
-        }
-        if (blank($settings->cleanVatNumber())) {
-            $missingCompany[] = 'Partita IVA';
-        }
-        if (blank($settings->address) || blank($settings->postal_code) || blank($settings->city)) {
-            $missingCompany[] = 'indirizzo sede (via, CAP, comune)';
-        }
+        $missingCompany = $settings->missingForIssue();
 
         if ($missingCompany !== []) {
             throw new InvalidArgumentException('Configura i dati fiscali dell\'azienda prima di generare l\'XML (mancano: '.implode(', ', $missingCompany).').');
@@ -102,6 +96,18 @@ final class FatturaPaXmlBuilder
 
         if (blank($snapshot['vat_number'] ?? null) && blank($snapshot['fiscal_code'] ?? null)) {
             throw new InvalidArgumentException('Il cliente non ha Partita IVA né Codice Fiscale: completa l\'anagrafica prima di generare l\'XML.');
+        }
+
+        if (filled($snapshot['vat_number'] ?? null) && ! VatNumber::passes((string) $snapshot['vat_number'])) {
+            throw new InvalidArgumentException('La Partita IVA del cliente non è valida: correggi l\'anagrafica.');
+        }
+
+        if (filled($snapshot['fiscal_code'] ?? null) && ! FiscalCode::passes(trim((string) $snapshot['fiscal_code']))) {
+            throw new InvalidArgumentException('Il Codice Fiscale del cliente non è valido: correggi l\'anagrafica.');
+        }
+
+        if (CountryCode::iso($snapshot['country'] ?? null) === null) {
+            throw new InvalidArgumentException('Nazione della sede non riconosciuta: scrivi la sigla a due lettere (per esempio IT).');
         }
     }
 
@@ -161,9 +167,14 @@ final class FatturaPaXmlBuilder
         $da = $this->appendElement($doc, $cc, 'DatiAnagrafici');
 
         $cleanVat = $this->cleanVat((string) ($snapshot['vat_number'] ?? ''));
+        // La sigla del paese sta già in IdPaese.
+        $prefix = (string) CountryCode::iso($snapshot['country'] ?? null);
+        if ($prefix !== 'IT' && str_starts_with(strtoupper($cleanVat), $prefix)) {
+            $cleanVat = substr($cleanVat, 2);
+        }
         if ($cleanVat !== '') {
             $idFiscale = $this->appendElement($doc, $da, 'IdFiscaleIVA');
-            $this->appendText($doc, $idFiscale, 'IdPaese', strtoupper((string) ($snapshot['country'] ?? 'IT')));
+            $this->appendText($doc, $idFiscale, 'IdPaese', (string) CountryCode::iso($snapshot['country'] ?? null));
             $this->appendText($doc, $idFiscale, 'IdCodice', $cleanVat);
         }
 
@@ -184,7 +195,7 @@ final class FatturaPaXmlBuilder
         if (filled($snapshot['province'] ?? null)) {
             $this->appendText($doc, $sede, 'Provincia', strtoupper(mb_substr(trim((string) $snapshot['province']), 0, 2)));
         }
-        $this->appendText($doc, $sede, 'Nazione', strtoupper((string) ($snapshot['country'] ?? 'IT')));
+        $this->appendText($doc, $sede, 'Nazione', (string) CountryCode::iso($snapshot['country'] ?? null));
     }
 
     private function buildDatiGenerali(DOMDocument $doc, DOMElement $body, Invoice $invoice): void

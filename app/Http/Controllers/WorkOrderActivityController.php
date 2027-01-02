@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreWorkOrderNoteRequest;
 use App\Http\Requests\StoreWorkOrderTimeEntryRequest;
+use App\Models\CustomerSite;
 use App\Models\DocumentVersion;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\WorkOrderAuditLog;
@@ -40,6 +42,10 @@ class WorkOrderActivityController extends Controller
                 ? DocumentVersion::query()->where('work_order_id', $workOrder->id)->with('document:id,title')->latest('id')->get()
                 : collect(),
             'canMoveStatus' => Auth::user()->can('work_orders.move_status'),
+            'customerSites' => Auth::user()->can('work_orders.assign')
+                ? CustomerSite::query()->with('customer:id,name')->orderBy('customer_id')->orderBy('name')->get()
+                : collect(),
+            'assignableUsers' => Auth::user()->can('work_orders.assign') ? User::query()->orderBy('name')->get(['id', 'name']) : collect(),
             'canComplete' => Auth::user()->can('work_orders.complete'),
             'runningEntry' => $workOrder->timeEntries->first(fn ($entry) => $entry->ended_at === null && $entry->user_id === Auth::id()),
         ]);

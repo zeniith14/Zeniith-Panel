@@ -313,4 +313,19 @@ class TicketsTest extends TestCase
     {
         $this->assertSame($expected, Carbon::parse($actual)->setTimezone('Europe/Rome')->format('Y-m-d H:i'));
     }
+
+    public function test_a_reply_is_not_marked_as_emailed_when_mail_only_goes_to_the_log(): void
+    {
+        $this->actingAs($this->root());
+        $id = $this->open();
+        config(['mail.default' => 'log']);
+        Mail::fake();
+
+        $this->postJson(route('tickets.messages.store', $id), ['kind' => 'reply', 'body' => 'Arriviamo', 'send_email' => true])
+            ->assertJsonValidationErrors('send_email');
+        $this->postJson(route('tickets.messages.store', $id), ['kind' => 'reply', 'body' => 'Arriviamo'])->assertOk();
+
+        Mail::assertNothingQueued();
+        $this->assertSame(0, Ticket::query()->findOrFail($id)->messages()->whereNotNull('emailed_to')->count());
+    }
 }

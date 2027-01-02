@@ -35,9 +35,9 @@ class InterventionReportsControllerTest extends TestCase
             'customer_signature' => 'Cliente Test',
         ]);
 
-        $response->assertOk();
-        $response->assertHeader('Content-Type', 'application/pdf');
-        $response->assertHeader('Content-Disposition', "attachment; filename=\"rapporto-intervento-{$workOrder->id}.pdf\"");
+        $response->assertRedirect(route('intervention-reports.create', $workOrder));
+        $this->get(route('intervention-reports.pdf', $workOrder))->assertOk()
+            ->assertDownload("rapporto-intervento-{$workOrder->id}.pdf");
 
         // L'ordine di lavoro viene chiuso insieme al rapporto (stessa transazione).
         $this->assertSame('completed', $workOrder->fresh()->status);
@@ -69,13 +69,13 @@ class InterventionReportsControllerTest extends TestCase
             'technician_signature' => 'Mario Rossi',
         ];
 
-        $this->actingAs($technician)->post(route('intervention-reports.store', $workOrder), $payload)->assertOk();
+        $this->actingAs($technician)->post(route('intervention-reports.store', $workOrder), $payload)->assertRedirect();
         $firstDocumentId = InterventionReport::where('work_order_id', $workOrder->id)->firstOrFail()->document_id;
 
         $this->actingAs($technician)->post(route('intervention-reports.store', $workOrder), [
             ...$payload,
             'summary' => 'Rapporto corretto dopo un errore di battitura.',
-        ])->assertOk();
+        ])->assertRedirect();
 
         $report = InterventionReport::where('work_order_id', $workOrder->id)->firstOrFail();
         $this->assertSame('Rapporto corretto dopo un errore di battitura.', $report->summary);
@@ -97,5 +97,32 @@ class InterventionReportsControllerTest extends TestCase
 
         $response->assertForbidden();
         $this->assertDatabaseMissing('intervention_reports', ['work_order_id' => $workOrder->id]);
+    }
+
+    public function test_the_report_keeps_the_drawn_signature_and_the_assigned_technician(): void
+    {
+        $technician = User::factory()->create(['name' => 'Tecnico Prova', 'role' => 'root']);
+        $workOrder = WorkOrder::factory()->for(CustomerSite::factory(), 'site')->create(['technician_id' => $technician->id, 'technician_name' => null]);
+        $signature = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $payload = ['summary' => 'Fatto.', 'technician_signature' => 'Tecnico Prova'];
+
+        $this->actingAs($technician)->get(route('intervention-reports.create', $workOrder))->assertSee('Tecnico Prova')->assertDontSee('Non assegnato');
+        $this->post(route('intervention-reports.store', $workOrder), $payload + ['customer_signature_image' => $signature, 'include_notes' => '1'])->assertSessionHasNoErrors();
+        // Ricompilando senza rifirmare la firma resta.
+        $this->post(route('intervention-reports.store', $workOrder), $payload)->assertSessionHasNoErrors();
+        $this->assertSame($signature, InterventionReport::sole()->customer_signature_image);
+
+        $this->post(route('intervention-reports.store', $workOrder), $payload + ['customer_signature_image' => 'https://example.test/firma.png'])
+            ->assertSessionHasErrors('customer_signature_image');
+    }
+
+    public function test_a_work_order_with_a_report_cannot_be_deleted(): void
+    {
+        $root = User::factory()->create(['role' => 'root']);
+        $workOrder = WorkOrder::factory()->for(CustomerSite::factory(), 'site')->create();
+        InterventionReport::factory()->create(['work_order_id' => $workOrder->id]);
+
+        $this->actingAs($root)->delete(route('work-orders.destroy', $workOrder))->assertSessionHas('delete_error');
+        $this->assertModelExists($workOrder);
     }
 }

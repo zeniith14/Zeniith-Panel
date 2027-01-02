@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Support\Sales\DocumentTotals;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Modules\Billing\Models\BillingSetting;
 use Modules\Billing\Models\Invoice;
 
 /** Le fatture che gli altri moduli chiedono di preparare. */
@@ -24,7 +25,8 @@ final class BillingInvoiceDrafter implements InvoiceDrafter
             ]);
             $invoice->saveTotals($totals);
 
-            if ($issue) {
+            // Senza i dati fiscali dell'azienda resta in bozza, come da pannello.
+            if ($issue && BillingSetting::current()->missingForIssue() === []) {
                 $invoice->issue();
             }
 

@@ -5,7 +5,6 @@ namespace Modules\Analytics\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\SiteAssignment;
-use App\Support\LocalDate;
 use App\Support\Plugins\PluginRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -82,13 +81,15 @@ class AnalyticsController extends Controller
     private function billingSummary(): array
     {
         $months = collect(range(5, 0))->map(function (int $offset) {
-            $month = now()->subMonths($offset);
+            // Dal primo del mese: togliendo mesi al 31 se ne saltano alcuni.
+            $month = now()->startOfMonth()->subMonths($offset);
 
             return [
                 'label' => $month->translatedFormat('M Y'),
                 'invoiced' => (float) Invoice::query()
                     ->whereYear('issued_at', $month->year)
                     ->whereMonth('issued_at', $month->month)
+                    ->where('status', '!=', 'cancelled')
                     ->sum('amount'),
                 'collected' => (float) DB::table('invoice_payments')
                     ->whereYear('paid_at', $month->year)
@@ -97,13 +98,18 @@ class AnalyticsController extends Controller
             ];
         });
 
+        // Da incassare è il residuo delle fatture: al netto di incassi e storni.
+        $open = Invoice::query()
+            ->where('document_type', Invoice::TYPE_INVOICE)
+            ->where('status', 'unpaid')
+            ->with(['payments', 'creditNotes'])
+            ->get();
+        $residual = fn (Invoice $invoice): float => (float) $invoice->outstanding();
+
         return [
             'months' => $months,
-            'total_unpaid' => (float) Invoice::query()->where('status', 'unpaid')->sum('amount'),
-            'total_overdue' => (float) Invoice::query()
-                ->where('status', 'unpaid')
-                ->whereDate('due_date', '<', LocalDate::today())
-                ->sum('amount'),
+            'total_unpaid' => $open->sum($residual),
+            'total_overdue' => $open->filter(fn (Invoice $invoice): bool => $invoice->isOverdue())->sum($residual),
         ];
     }
 

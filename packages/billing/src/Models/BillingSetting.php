@@ -79,6 +79,28 @@ class BillingSetting extends Model
         return $clean;
     }
 
+    /**
+     * I dati senza cui non si può emettere né generare l'XML.
+     *
+     * @return list<string>
+     */
+    public function missingForIssue(): array
+    {
+        $missing = [];
+
+        if (blank($this->company_name)) {
+            $missing[] = 'ragione sociale';
+        }
+        if (blank($this->cleanVatNumber())) {
+            $missing[] = 'Partita IVA';
+        }
+        if (blank($this->address) || blank($this->postal_code) || blank($this->city)) {
+            $missing[] = 'indirizzo sede (via, CAP, comune)';
+        }
+
+        return $missing;
+    }
+
     public function fullAddress(): string
     {
         return trim(collect([

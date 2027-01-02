@@ -7,6 +7,7 @@ use App\Models\RecordActivity;
 use App\Models\WorkOrder;
 use App\Services\WorkOrderAuditLog;
 use App\Services\WorkOrderVisibilityService;
+use App\Support\MailSetup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -35,6 +36,11 @@ class TicketTimelineController extends Controller
         $emailTo = null;
 
         if ($kind === 'reply' && $request->boolean('send_email')) {
+            // Senza posta vera la risposta risulterebbe "inviata" senza esserlo.
+            if (! MailSetup::ready()) {
+                throw ValidationException::withMessages(['send_email' => MailSetup::NOT_READY.' Togli la spunta «Invia per email» per salvare la risposta solo nel ticket.']);
+            }
+
             $emailTo = $ticket->contact_email
                 ?? throw ValidationException::withMessages(['send_email' => 'Il ticket non ha un indirizzo email a cui rispondere.']);
         }

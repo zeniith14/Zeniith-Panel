@@ -6,7 +6,7 @@ import { formatMoment } from './format';
 import type { HelpdeskConfig, Ticket } from './types';
 import { Button, FOCUS, Icon, INPUT } from './ui';
 
-const STATUS: Record<string, string> = { scheduled: 'Programmato', in_progress: 'In corso', completed: 'Completato', cancelled: 'Annullato' };
+const STATUS: Record<string, string> = { scheduled: 'Pianificato', in_progress: 'In corso', completed: 'Completato', cancelled: 'Annullato' };
 
 interface Props {
     api: Api;

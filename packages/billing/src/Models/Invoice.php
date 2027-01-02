@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use LogicException;
 
 class Invoice extends Model
@@ -138,6 +139,8 @@ class Invoice extends Model
                 $original = $draft->credit_for_invoice_id !== null
                     ? self::query()->lockForUpdate()->find($draft->credit_for_invoice_id)
                     : null;
+
+                $original?->assertCreditFits((string) $draft->amount);
 
                 if ($original !== null && $original->status === 'unpaid') {
                     // La nota di credito compensa (in tutto o in parte) la fattura ancora aperta.
@@ -276,7 +279,38 @@ class Invoice extends Model
             return bcsub((string) $this->amount, $this->paidTotal(), 2);
         }
 
-        return bcsub(bcsub((string) $this->amount, $this->paidTotal(), 2), $this->creditedTotal(), 2);
+        $credited = $this->creditedTotal();
+        $balance = bcsub(bcsub((string) $this->amount, $this->paidTotal(), 2), $credited, 2);
+
+        // Se è stata stornata dopo l'incasso, il rimborso si registra sulla nota di credito.
+        return bccomp($credited, '0', 2) > 0 && bccomp($balance, '0', 2) < 0 ? '0.00' : $balance;
+    }
+
+    /** Quanto si può ancora incassare (fattura) o rimborsare (nota di credito), mai negativo. */
+    public function outstanding(): string
+    {
+        $balance = $this->balance();
+        $owed = $this->isCreditNote() ? bcsub('0', $balance, 2) : $balance;
+
+        return bccomp($owed, '0', 2) > 0 ? $owed : '0.00';
+    }
+
+    /** Quanto della fattura si può ancora stornare. */
+    public function creditableAmount(): string
+    {
+        $left = bcsub((string) $this->amount, $this->creditedTotal(), 2);
+
+        return bccomp($left, '0', 2) > 0 ? $left : '0.00';
+    }
+
+    /** @throws InvalidArgumentException se la nota di credito supera quello che resta da stornare. */
+    public function assertCreditFits(string $creditTotal): void
+    {
+        $credit = bccomp($creditTotal, '0', 2) < 0 ? bcsub('0', $creditTotal, 2) : $creditTotal;
+
+        if (bccomp($credit, $this->creditableAmount(), 2) > 0) {
+            throw new InvalidArgumentException('La nota di credito supera l’importo stornabile della fattura ('.number_format((float) $this->creditableAmount(), 2, ',', '.').' €).');
+        }
     }
 
     /** Saldo assoluto positivo utile per moduli di pagamento/rimborso. */

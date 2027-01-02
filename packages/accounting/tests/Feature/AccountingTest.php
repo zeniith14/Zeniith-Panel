@@ -14,11 +14,19 @@ use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Bill;
 use Modules\Accounting\Models\Entry;
 use Modules\Accounting\Support\Ledger;
+use Tests\Concerns\ConfiguresCompany;
 use Tests\TestCase;
 
 class AccountingTest extends TestCase
 {
-    use RefreshDatabase;
+    use ConfiguresCompany, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->configureCompany();
+    }
 
     public function test_double_entry_is_balanced_immutable_and_reversible(): void
     {

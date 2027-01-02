@@ -83,7 +83,8 @@ function TicketIndex({ api, config, onOpen, notify }: IndexProps) {
     const [board, setBoard] = useState<{ tickets: TicketSummary[]; total: number } | null>(null);
     const [list, setList] = useState<ListPage | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [creating, setCreating] = useState(false);
+    // "Nuovo ticket" dalla scheda cliente arriva con ?nuovo=1.
+    const [creating, setCreating] = useState(() => config.can.create && new URLSearchParams(location.search).has('nuovo'));
     const [discarding, setDiscarding] = useState(false);
     const [movedId, setMovedId] = useState<number | null>(null);
     const dirty = useRef(false);

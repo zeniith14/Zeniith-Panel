@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\DocumentLink;
+use App\Support\Decimal;
 use App\Support\LocalDate;
+use App\Support\MailSetup;
 use App\Support\Sales\LineBuilder;
 use App\Support\Sales\LineCalculator;
 use App\Support\Sequences\SequenceGenerator;
@@ -17,6 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
@@ -160,12 +163,12 @@ class InvoiceController extends Controller
                 'catalog_item_id' => $line->catalog_item_id,
                 'description' => $line->description,
                 'unit' => $line->unit,
-                'quantity' => (string) $line->quantity,
+                'quantity' => Decimal::plain($line->quantity),
                 // La nota di credito si compila coi segni della fattura: si salva a segni invertiti.
                 'unit_price' => $invoice->isCreditNote()
-                    ? bcsub('0', (string) $line->unit_price, 8)
-                    : (string) $line->unit_price,
-                'discount_percent' => (string) $line->discount_percent,
+                    ? Decimal::plain(bcsub('0', (string) $line->unit_price, 8), 2)
+                    : Decimal::plain($line->unit_price, 2),
+                'discount_percent' => Decimal::plain($line->discount_percent),
                 'tax_rate_id' => $line->tax_rate_id,
             ])->all(),
         ]);
@@ -267,8 +270,16 @@ class InvoiceController extends Controller
 
     public function issue(Invoice $invoice): RedirectResponse
     {
+        $missing = BillingSetting::current()->missingForIssue();
+
+        if ($missing !== []) {
+            return back()->withErrors(['issue' => $this->missingCompanyMessage($missing)]);
+        }
+
         try {
             $invoice->issue();
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['issue' => $exception->getMessage()]);
         } catch (LogicException $exception) {
             abort(403, $exception->getMessage());
         }
@@ -289,9 +300,9 @@ class InvoiceController extends Controller
                 'catalog_item_id' => $line->catalog_item_id,
                 'description' => $line->description,
                 'unit' => $line->unit,
-                'quantity' => (string) $line->quantity,
-                'unit_price' => (string) $line->unit_price,
-                'discount_percent' => (string) $line->discount_percent,
+                'quantity' => Decimal::plain($line->quantity),
+                'unit_price' => Decimal::plain($line->unit_price, 2),
+                'discount_percent' => Decimal::plain($line->discount_percent),
                 'tax_rate_id' => $line->tax_rate_id,
             ])->all()
             : [[
@@ -324,6 +335,18 @@ class InvoiceController extends Controller
 
         if (bccomp($totals->gross, '0', 2) >= 0) {
             return back()->withErrors(['lines' => 'L\'importo della nota di credito deve essere diverso da zero.'])->withInput();
+        }
+
+        try {
+            $invoice->assertCreditFits($totals->gross);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['lines' => $exception->getMessage()])->withInput();
+        }
+
+        $missing = $request->boolean('issue_now') ? BillingSetting::current()->missingForIssue() : [];
+
+        if ($missing !== []) {
+            return back()->withErrors(['issue' => $this->missingCompanyMessage($missing)])->withInput();
         }
 
         $creditNote = DB::transaction(function () use ($invoice, $data, $totals, $request): Invoice {
@@ -362,13 +385,23 @@ class InvoiceController extends Controller
         $data = $request->validated();
         $data['created_by'] = $request->user()->id;
 
-        // Per una nota di credito un rimborso viene salvato con segno negativo per allinearsi all'importo negativo.
-        if ($invoice->isCreditNote() && bccomp((string) $data['amount'], '0', 2) > 0) {
-            $data['amount'] = bcsub('0', (string) $data['amount'], 2);
-        }
+        DB::transaction(function () use ($invoice, $data): void {
+            // Bloccata: due incassi insieme non devono superare il residuo.
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            $owed = $locked->outstanding();
 
-        $invoice->payments()->create($data);
-        $invoice->refreshPaymentStatus();
+            if (bccomp((string) $data['amount'], $owed, 2) > 0) {
+                throw ValidationException::withMessages(['amount' => 'L’importo supera il residuo di '.number_format((float) $owed, 2, ',', '.').' €.']);
+            }
+
+            // Per una nota di credito il rimborso si salva col segno negativo, come l'importo.
+            if ($locked->isCreditNote()) {
+                $data['amount'] = bcsub('0', (string) $data['amount'], 2);
+            }
+
+            $locked->payments()->create($data);
+            $locked->refreshPaymentStatus();
+        });
 
         $message = $invoice->isCreditNote() ? 'Rimborso registrato.' : 'Pagamento registrato.';
 
@@ -464,6 +497,10 @@ class InvoiceController extends Controller
     ): RedirectResponse {
         abort_if($invoice->issued_at === null, 403, 'Emetti il documento prima di inviarlo per email.');
 
+        if (! MailSetup::ready()) {
+            return back()->withErrors(['email' => MailSetup::NOT_READY]);
+        }
+
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'message' => ['nullable', 'string', 'max:2000'],
@@ -506,6 +543,10 @@ class InvoiceController extends Controller
         abort_if($invoice->isCreditNote(), 403, 'Non puoi inviare un sollecito per una nota di credito.');
         abort_if($invoice->status !== 'unpaid', 403, 'Puoi sollecitare solo una fattura aperta.');
 
+        if (! MailSetup::ready()) {
+            return back()->withErrors(['email' => MailSetup::NOT_READY]);
+        }
+
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'message' => ['nullable', 'string', 'max:2000'],
@@ -525,6 +566,12 @@ class InvoiceController extends Controller
         ]);
 
         return back()->with('status', "Sollecito inviato a {$data['email']}.");
+    }
+
+    /** @param list<string> $missing */
+    private function missingCompanyMessage(array $missing): string
+    {
+        return 'Prima di emettere completa le Impostazioni fiscali (mancano: '.implode(', ', $missing).').';
     }
 
     /**

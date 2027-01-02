@@ -343,6 +343,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:intervention_reports.create')
         ->name('intervention-reports.store');
 
+    Route::get('/work-orders/{workOrder}/report/pdf', [InterventionReportsController::class, 'download'])
+        ->middleware('permission:intervention_reports.create')
+        ->name('intervention-reports.pdf');
+
     Route::get('/clients/{customer}/diagnostics', [DiagnosticsController::class, 'show'])
         ->middleware('permission:diagnostics.view')
         ->name('diagnostics.show');

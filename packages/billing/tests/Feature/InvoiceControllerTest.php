@@ -8,11 +8,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
 use Modules\Billing\Models\Invoice;
 use RuntimeException;
+use Tests\Concerns\ConfiguresCompany;
 use Tests\TestCase;
 
 class InvoiceControllerTest extends TestCase
 {
-    use RefreshDatabase;
+    use ConfiguresCompany, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->configureCompany();
+    }
 
     public function test_billing_index_lists_invoices(): void
     {

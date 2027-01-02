@@ -117,6 +117,30 @@
                         Pianifica attività
                     </button>
                 @endcan
+                @php
+                    $firstSite = $customer->sites->first();
+                    $newRecords = array_values(array_filter([
+                        \Illuminate\Support\Facades\Route::has('tickets.index') && auth()->user()->can('tickets.create')
+                            ? ['Ticket', 'help-circle', route('tickets.index', ['customer_id' => $customer->id, 'nuovo' => 1])] : null,
+                        auth()->user()->can('work_orders.assign') && auth()->user()->can('work_orders.view') && $firstSite
+                            ? ['Ordine di lavoro', 'document', route('work-orders.index', ['site_id' => $firstSite->id])] : null,
+                        \Illuminate\Support\Facades\Route::has('billing.invoices.index') && auth()->user()->can('billing.create')
+                            ? ['Fattura', 'credit-card', route('billing.invoices.index', ['customer_id' => $customer->id, 'nuovo' => 1])] : null,
+                    ]));
+                @endphp
+                @if ($newRecords !== [])
+                    <div x-data="{ open: false }" class="relative" @keydown.escape="open = false">
+                        <button type="button" @click="open = !open" :aria-expanded="open" class="{{ $secondary }}">
+                            <x-icon name="plus" class="h-4 w-4" />
+                            Nuovo
+                        </button>
+                        <div x-show="open" x-cloak x-transition.opacity.duration.150ms @click.outside="open = false" class="absolute left-0 z-20 mt-1 w-52 rounded-xl border border-ink-200 bg-white py-1 shadow-lg shadow-ink-900/10">
+                            @foreach ($newRecords as [$label, $icon, $url])
+                                <a href="{{ $url }}" class="{{ $menuItem }}"><x-icon :name="$icon" class="h-4 w-4" /> {{ $label }}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 @can('clients.edit')
                     <a href="{{ route('clients.edit', $customer) }}" class="{{ $secondary }}">
                         <x-icon name="cog" class="h-4 w-4" />
@@ -279,7 +303,7 @@
             @forelse ($customer->sites as $site)
                 <div class="overflow-hidden border border-ink-200 bg-white">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-100 bg-ink-50/50 px-5 py-3.5">
-                        <div class="flex items-center gap-2.5">
+                        <div class="flex min-w-0 flex-wrap items-center gap-2.5">
                             <x-icon name="map-pin" class="h-4.5 w-4.5 text-brand-500" />
                             <span class="font-medium text-ink-900">{{ $site->name }}</span>
                             <span class="text-[11px] font-semibold uppercase tracking-wide text-ink-400">

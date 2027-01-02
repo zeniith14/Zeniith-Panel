@@ -3,12 +3,12 @@
 @section('title', 'Dashboard')
 
 @section('content')
-
+    {{-- Il provisioning è roba da ISP: a modulo spento non si mostra. --}}
     @php
+        $hasProvisioning = \Illuminate\Support\Facades\Route::has('customer-services.index');
         $tourSteps = [
             ['selector' => '[data-tour="sidebar-nav"]', 'title' => 'Il menu laterale', 'text' => 'Da qui raggiungi tutte le sezioni del gestionale: Clienti, Ordini di lavoro, Network Status e, se sei root, Impostazioni e gestione utenti. Le voci che vedi dipendono dai permessi del tuo account.'],
-            ['selector' => '[data-tour="dashboard-stats"]', 'title' => 'Statistiche a colpo d’occhio', 'text' => 'Un riepilogo generale, sempre aggiornato: clienti attivi, sedi in provisioning, sedi attive, ordini di lavoro aperti.'],
-            ['selector' => '[data-tour="dashboard-provisioning"]', 'title' => 'Ultimi siti provisionati', 'text' => 'Lo stato più recente della state machine di provisioning delle sedi. Il bottone "Aggiorna" ricarica i dati.'],
+            ['selector' => '[data-tour="dashboard-stats"]', 'title' => 'Statistiche a colpo d’occhio', 'text' => 'Un riepilogo generale, sempre aggiornato: clienti attivi, sedi e ordini di lavoro aperti.'],
             ['selector' => '[data-tour="topbar-tutorial"]', 'title' => 'Puoi rifarlo quando vuoi', 'text' => 'Ogni pagina ha il suo tour: clicca di nuovo su "Tutorial" in qualsiasi momento per rivedere le spiegazioni di quella pagina.'],
         ];
     @endphp
@@ -19,7 +19,9 @@
     {{-- Stat cards: numeri reali, non un esempio - vedi DashboardController --}}
     <div data-tour="dashboard-stats" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card label="Clienti attivi" :value="number_format($activeCustomersCount, 0, ',', '.')" icon="users" accent="brand" />
+        @if ($hasProvisioning)
         <x-stat-card label="Sedi in provisioning" :value="number_format($provisioningSitesCount, 0, ',', '.')" icon="bolt" accent="amber" />
+        @endif
         <x-stat-card label="Sedi attive" :value="number_format($activeSitesCount, 0, ',', '.')" icon="signal" accent="emerald" />
         <x-stat-card
             label="Ordini di lavoro aperti"
@@ -30,6 +32,7 @@
         />
     </div>
 
+    @if ($hasProvisioning)
     <div
         data-tour="dashboard-provisioning"
         class="mt-4 overflow-hidden border border-ink-200 bg-white"
@@ -80,6 +83,7 @@
             @endforelse
         </div>
     </div>
+    @endif
 
 @endsection
 

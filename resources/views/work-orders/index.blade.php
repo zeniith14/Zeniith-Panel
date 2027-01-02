@@ -3,6 +3,7 @@
 @section('title', 'Ordini di lavoro')
 
 @section('content')
+    @if (session('delete_error'))<div role="alert" class="mb-4 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">{{ session('delete_error') }}</div>@endif
     @php
         $statusMeta = [
             'scheduled' => ['label' => 'Pianificato', 'class' => 'bg-info-50 text-info-700', 'dot' => 'bg-info-500'],

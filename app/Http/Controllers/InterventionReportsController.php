@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\CompanyProfile;
 use App\Http\Requests\StoreInterventionReportRequest;
 use App\Models\Document;
 use App\Models\InterventionReport;
 use App\Models\WorkOrder;
 use App\Services\WorkOrderVisibilityService;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Response;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InterventionReportsController extends Controller
 {
@@ -23,7 +25,7 @@ class InterventionReportsController extends Controller
         $this->authorizeVisibility($workOrder);
         abort_if($workOrder->customer_site_id === null, 422, 'Associa un cliente al work order prima di compilare il rapporto.');
 
-        $workOrder->load('site.customer', 'interventionReport');
+        $workOrder->load('site.customer', 'interventionReport.document', 'technician');
 
         return view('intervention-reports.create', [
             'workOrder' => $workOrder,
@@ -31,12 +33,8 @@ class InterventionReportsController extends Controller
         ]);
     }
 
-    /**
-     * Salva il rapporto, genera il PDF con DomPDF e lo restituisce in
-     * download (Content-Disposition: attachment) come risposta diretta
-     * del submit del form, senza bisogno di chiamate AJAX aggiuntive.
-     */
-    public function store(StoreInterventionReportRequest $request, WorkOrder $workOrder): Response
+    /** Salva il rapporto e genera il PDF, che poi si scarica dalla stessa pagina. */
+    public function store(StoreInterventionReportRequest $request, WorkOrder $workOrder): RedirectResponse
     {
         $this->authorizeVisibility($workOrder);
         abort_if($workOrder->customer_site_id === null, 422, 'Associa un cliente al work order prima di compilare il rapporto.');
@@ -46,16 +44,21 @@ class InterventionReportsController extends Controller
 
         $report = $this->saveReportAndCloseWorkOrder($workOrder, $validated, $details);
 
-        $workOrder->load('site.customer');
-        $binary = $this->renderPdf($report, $workOrder);
-        $path = $this->storePdf($workOrder, $binary);
+        $workOrder->load('site.customer', 'technician');
+        $path = $this->storePdf($workOrder, $this->renderPdf($report, $workOrder));
 
         $this->attachDocument($report, $workOrder, $path);
 
-        return response($binary, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.basename($path).'"',
-        ]);
+        return to_route('intervention-reports.create', $workOrder)->with('status', 'Rapporto salvato: il PDF è pronto da scaricare.');
+    }
+
+    public function download(WorkOrder $workOrder): StreamedResponse
+    {
+        $this->authorizeVisibility($workOrder);
+        $path = $workOrder->interventionReport?->document?->path;
+        abort_unless($path !== null && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, basename($path));
     }
 
     private function authorizeVisibility(WorkOrder $workOrder): void
@@ -97,6 +100,9 @@ class InterventionReportsController extends Controller
                     'details' => $details,
                     'technician_signature' => $validated['technician_signature'],
                     'customer_signature' => $validated['customer_signature'] ?? null,
+                    'include_notes' => (bool) ($validated['include_notes'] ?? false),
+                    // Ricompilando senza rifirmare resta la firma già raccolta.
+                    ...filled($validated['customer_signature_image'] ?? null) ? ['customer_signature_image' => $validated['customer_signature_image']] : [],
                     'status' => 'completed',
                     'completed_at' => now(),
                 ]
@@ -122,6 +128,10 @@ class InterventionReportsController extends Controller
         return Pdf::loadView('pdf.intervention', [
             'report' => $report,
             'workOrder' => $workOrder,
+            'company' => app(CompanyProfile::class),
+            'workedSeconds' => $workOrder->workedSeconds(),
+            'materials' => $workOrder->materialChecks()->with('material')->get()->pluck('material')->filter(),
+            'notes' => $report->include_notes ? $workOrder->notes()->with('user:id,name')->get()->reverse() : collect(),
         ])->setPaper('a4')->output();
     }
 

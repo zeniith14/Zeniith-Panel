@@ -126,9 +126,11 @@ class WorkOrdersController extends Controller
         ]);
         $this->audit->recordChanges($workOrder, $before);
 
-        return redirect()
-            ->route('work-orders.index')
-            ->with('status', 'Ordine di lavoro aggiornato correttamente.');
+        $target = $request->input('return_to') === 'show'
+            ? redirect()->route('work-orders.show', $workOrder)
+            : redirect()->route('work-orders.index');
+
+        return $target->with('status', 'Ordine di lavoro aggiornato correttamente.');
     }
 
     /**
@@ -159,6 +161,11 @@ class WorkOrdersController extends Controller
     public function destroy(WorkOrder $workOrder): RedirectResponse
     {
         $this->abortUnlessVisible($workOrder);
+
+        // Rapporto e ore se ne andrebbero con l'ordine: sono la prova del lavoro fatto.
+        if ($workOrder->interventionReport()->exists() || $workOrder->timeEntries()->exists()) {
+            return back()->with('delete_error', "L'ordine {$workOrder->code} ha un rapporto o ore registrate: non si può eliminare.");
+        }
 
         $workOrder->delete();
 

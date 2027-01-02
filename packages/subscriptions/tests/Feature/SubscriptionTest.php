@@ -15,11 +15,12 @@ use Modules\Billing\Mail\InvoiceMail;
 use Modules\Billing\Models\Invoice;
 use Modules\Subscriptions\Models\Subscription;
 use Modules\Subscriptions\Support\SubscriptionMetrics;
+use Tests\Concerns\ConfiguresCompany;
 use Tests\TestCase;
 
 class SubscriptionTest extends TestCase
 {
-    use RefreshDatabase;
+    use ConfiguresCompany, RefreshDatabase;
 
     private User $root;
 
@@ -30,6 +31,7 @@ class SubscriptionTest extends TestCase
         $this->travelTo('2027-03-15 10:00');
         $this->root = User::factory()->create(['role' => 'root']);
         $this->actingAs($this->root);
+        $this->configureCompany();
     }
 
     public function test_a_subscription_gets_its_code_and_bills_the_first_period_as_a_draft(): void

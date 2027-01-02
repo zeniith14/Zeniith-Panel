@@ -21,12 +21,9 @@
 
     @include('billing::partials.nav')
 
-    @if (session('status'))
-        <div class="mb-4 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700">{{ session('status') }}</div>
-    @endif
 
-    @if ($errors->has('xml') || $errors->has('email'))
-        <div class="mb-4 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">{{ $errors->first('xml') ?: $errors->first('email') }}</div>
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-critical-200 bg-critical-50 px-4 py-3 text-sm text-critical-700">{{ $errors->first() }}</div>
     @endif
 
     <div class="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -75,27 +72,27 @@
     </div>
 
     <div class="overflow-x-auto rounded-2xl border border-ink-100 bg-white">
-        <table class="w-full text-sm">
-            <thead class="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-400">
+        <table class="block w-full text-sm md:table">
+            <thead class="hidden bg-ink-50 md:table-header-group text-left text-xs uppercase tracking-wide text-ink-400">
                 <tr>
                     <th class="px-4 py-2.5">Numero</th>
                     <th class="px-4 py-2.5">Cliente</th>
-                    <th class="px-4 py-2.5">Descrizione</th>
+                    <th class="hidden px-4 py-2.5 md:table-cell">Descrizione</th>
                     <th class="px-4 py-2.5">Importo</th>
                     <th class="px-4 py-2.5">Saldo</th>
-                    <th class="px-4 py-2.5">Scadenza</th>
+                    <th class="hidden px-4 py-2.5 md:table-cell">Scadenza</th>
                     <th class="px-4 py-2.5">Stato / SDI</th>
                     <th class="px-4 py-2.5"></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-ink-100">
+            <tbody class="block divide-y divide-ink-100 md:table-row-group">
                 @php
                     $statusColors = ['draft' => 'bg-warning-50 text-warning-700', 'unpaid' => 'bg-ink-100 text-ink-600', 'overdue' => 'bg-critical-50 text-critical-700', 'paid' => 'bg-success-50 text-success-700', 'cancelled' => 'bg-ink-50 text-ink-400'];
                     $statusLabels = ['draft' => 'Bozza', 'unpaid' => 'Da pagare', 'overdue' => 'In ritardo', 'paid' => 'Pagata', 'cancelled' => 'Annullata'];
                 @endphp
                 @forelse ($invoices as $invoice)
-                    <tr class="hover:bg-ink-50/40">
-                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-700">
+                    <tr class="grid grid-cols-2 gap-x-3 gap-y-2 p-4 hover:bg-ink-50/40 md:table-row md:p-0">
+                        <td class="whitespace-nowrap font-mono md:px-4 md:py-3 text-xs text-ink-700">
                             <a href="{{ route('billing.invoices.show', $invoice) }}" class="font-semibold text-brand-700 hover:underline">
                                 {{ $invoice->number ?? ($invoice->isCreditNote() ? 'Bozza NC' : '-') }}
                             </a>
@@ -106,16 +103,16 @@
                                 <span class="block font-sans text-ink-500">era {{ $invoice->legacy_number }}</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="text-right md:px-4 md:py-3 md:text-left">
                             <a href="{{ route('clients.show', $invoice->customer) }}" class="font-medium text-brand-600 hover:underline">{{ $invoice->customer->name }}</a>
                         </td>
-                        <td class="px-4 py-3 text-ink-700">
+                        <td class="hidden px-4 py-3 text-ink-700 md:table-cell">
                             <a href="{{ route('billing.invoices.show', $invoice) }}" class="hover:underline">{{ $invoice->description }}</a>
                             @if ($invoice->creditForInvoice)
                                 <span class="block text-xs text-ink-400">Storno di {{ $invoice->creditForInvoice->number }}</span>
                             @endif
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-ink-700">
+                        <td class="whitespace-nowrap text-ink-700 md:px-4 md:py-3">
                             € {{ number_format((float) $invoice->amount, 2, ',', '.') }}
                             @if ($invoice->legacy_unsplit)
                                 <span class="block text-xs text-ink-400">senza dettaglio IVA</span>
@@ -123,9 +120,9 @@
                                 <span class="block text-xs text-ink-400">di cui IVA € {{ number_format((float) $invoice->taxSummaries->sum('tax_total'), 2, ',', '.') }}</span>
                             @endif
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-ink-700">€ {{ number_format((float) $invoice->balance(), 2, ',', '.') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-ink-500">{{ $invoice->due_date?->format('d/m/Y') ?? '-' }}</td>
-                        <td class="px-4 py-3">
+                        <td class="whitespace-nowrap text-right text-ink-700 md:px-4 md:py-3 md:text-left"><span class="block text-xs text-ink-400 md:hidden">Saldo</span>€ {{ number_format((float) $invoice->balance(), 2, ',', '.') }}</td>
+                        <td class="hidden whitespace-nowrap px-4 py-3 text-ink-500 md:table-cell">{{ $invoice->due_date?->format('d/m/Y') ?? '-' }}</td>
+                        <td class="col-span-2 md:px-4 md:py-3">
                             <span class="zn-badge {{ $statusColors[$invoice->displayStatus()] }}">{{ $statusLabels[$invoice->displayStatus()] }}</span>
                             @if ($invoice->issued_at && $invoice->sdi_status !== 'not_sent')
                                 <span class="mt-1 block text-[11px] text-ink-400">SDI: {{ \Modules\Billing\Models\Invoice::SDI_STATUSES[$invoice->sdi_status] ?? $invoice->sdi_status }}</span>
@@ -134,7 +131,7 @@
                                 <span class="block text-[11px] text-success-600">Inviata {{ $invoice->sent_at->toDisplayTimezone()->format('d/m') }}</span>
                             @endif
                         </td>
-                        <td class="space-x-2 whitespace-nowrap px-4 py-3 text-right">
+                        <td class="col-span-2 space-x-3 md:space-x-2 md:px-4 md:py-3 md:text-right">
                             <a href="{{ route('billing.invoices.show', $invoice) }}" class="text-xs font-medium text-ink-600 hover:underline">Apri</a>
                             <a href="{{ route('billing.invoices.pdf', $invoice) }}" target="_blank" class="text-xs font-medium text-ink-600 hover:underline">PDF</a>
                             @can('billing.create')
@@ -158,8 +155,8 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="8" class="px-4 py-6 text-center text-sm text-ink-400">Nessuna fattura.</td>
+                    <tr class="block md:table-row">
+                        <td colspan="8" class="block md:table-cell px-4 py-6 text-center text-sm text-ink-400">Nessuna fattura.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -239,7 +236,7 @@
 @endcan
 
 @can('billing.create')
-    <x-modal name="new-invoice" max-width="2xl" :show="$errors->hasAny(['lines', 'lines.*', 'description', 'customer_id'])">
+    <x-modal name="new-invoice" max-width="2xl" :show="$errors->hasAny(['lines', 'lines.*', 'description', 'customer_id']) || request()->boolean('nuovo')">
         <form method="POST" action="{{ route('billing.invoices.store') }}">
             @csrf
             <div class="border-b border-ink-100 px-6 py-5">

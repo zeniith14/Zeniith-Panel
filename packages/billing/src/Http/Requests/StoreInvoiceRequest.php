@@ -50,4 +50,10 @@ class StoreInvoiceRequest extends FormRequest
             'installments.*.note' => ['nullable', 'string', 'max:255'],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['lines.required' => 'Aggiungi almeno una riga, con descrizione e prezzo.'];
+    }
 }
